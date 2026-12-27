@@ -1,108 +1,54 @@
 name: Story Engine Render
-
-# Gate still approved (frame 150, blank-scan pass). Now: check ->
-# 3s motion test (frames 0-89) -> 10s full render. The 10s job only
-# runs if the 3s motion test passes its full every-frame blank scan.
-# Blank-frame fix stays: preserveDrawingBuffer + dpr 1 in code,
-# concurrency 1 here and in remotion.config.ts, --gl=swangle (no GPU
-# on Actions runners).
-
+# Three proof stories, same engine code, only story data changes.
+# Matrix jobs run in parallel on separate runners.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install dependencies (lockfile)
-        run: npm ci --no-audit --no-fund
-      - name: Validate hero story + asset licence gate
-        run: node tools/validate-story.mjs stories/kashmir-jeep/story.json
-      - name: Typecheck
-        run: npm run typecheck
-
-  render-3s:
+        with: {node-version: 22, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Validate stories + asset licence gate
+        run: node tools/validate-story.mjs stories/mountain-jeep/story.json stories/river-boat/story.json stories/city-road/story.json
+      - run: npm run typecheck
+  render:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        story: [mountain-jeep, river-boat, city-road]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+        with: {node-version: 22, cache: npm}
       - run: npm ci --no-audit --no-fund
-      - name: Install Chrome for Remotion + scan tools
+      - name: Tools
         run: |
           npx remotion browser ensure
           pip install --quiet pillow
           command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          ffmpeg -version | head -1
-      - name: Render 3s motion test (frames 0-89, swangle, concurrency 1)
+      - name: Render ${{ matrix.story }} (story data only)
         run: |
           mkdir -p out
-          npx remotion render src/index.ts KashmirJeep out/kashmir-jeep-3s.mp4 \
-            --frames=0-89 --gl=swangle --concurrency=1 \
+          python3 -c "import json; s=json.load(open('stories/${{ matrix.story }}/story.json')); json.dump({'story':s}, open('out/props.json','w'))"
+          time npx remotion render src/index.ts Story out/${{ matrix.story }}.mp4 \
+            --props=out/props.json --gl=swangle --concurrency=2 --timeout=180000 \
             --codec=h264 --crf=16 --x264-preset=medium --overwrite
           ls -lh out
-      - name: Blank/blue scan EVERY frame (ffmpeg extract + blank-scan.py)
-        run: |
-          mkdir -p out/frames-3s
-          ffmpeg -y -v error -i out/kashmir-jeep-3s.mp4 out/frames-3s/f%05d.png
-          echo "frames extracted: $(ls out/frames-3s | wc -l)"
-          python3 tools/blank-scan.py out/frames-3s/*.png > out/blank-scan-3s.txt
-          tail -3 out/blank-scan-3s.txt
+      - name: QC gate (blank zero, washed, crop proxy, ffprobe, SHA)
+        run: python3 tools/qc-video.py out/${{ matrix.story }}.mp4 | tee out/qc-${{ matrix.story }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kashmir-jeep-3s
+          name: ${{ matrix.story }}
           path: |
-            out/kashmir-jeep-3s.mp4
-            out/blank-scan-3s.txt
-
-  render-10s:
-    needs: render-3s
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Install Chrome for Remotion + scan tools
-        run: |
-          npx remotion browser ensure
-          pip install --quiet pillow
-          command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          ffmpeg -version | head -1
-      - name: Render 10s full video (300 frames, swangle, concurrency 1)
-        run: |
-          mkdir -p out
-          npx remotion render src/index.ts KashmirJeep out/kashmir-jeep-10s-v3.mp4 \
-            --gl=swangle --concurrency=1 \
-            --codec=h264 --crf=16 --x264-preset=medium --overwrite
-          ls -lh out
-      - name: Blank/blue scan EVERY frame (ffmpeg extract + blank-scan.py)
-        run: |
-          mkdir -p out/frames-10s
-          ffmpeg -y -v error -i out/kashmir-jeep-10s-v3.mp4 out/frames-10s/f%05d.png
-          echo "frames extracted: $(ls out/frames-10s | wc -l)"
-          python3 tools/blank-scan.py out/frames-10s/*.png > out/blank-scan-10s.txt
-          tail -3 out/blank-scan-10s.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: kashmir-jeep-10s-v3
-          path: |
-            out/kashmir-jeep-10s-v3.mp4
-            out/blank-scan-10s.txt
+            out/${{ matrix.story }}.mp4
+            out/qc-${{ matrix.story }}.json

@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "id": "city-road",
+    "title": "City road evening",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 23
+  },
+  "voice": {
+    "engine": "kokoro",
+    "voice": "hm_omega",
+    "speed": 1.0
+  },
+  "audio": {
+    "narration": "audio/city-road/narration.wav",
+    "sfx": "audio/city-road/sfx.wav",
+    "music": "audio/city-road/music.wav",
+    "sfxVolume": 0.26,
+    "musicVolume": 0.12
+  },
+  "scenes": [
+    {
+      "id": "city-road-main",
+      "durationSec": 10,
+      "narration": "Shaam ko sheher ki sadak par gaadi aage badh rahi thi, aur chaaron taraf roshni jal uthi thi.",
+      "renderer": "3d",
+      "environment": "city",
+      "lighting": "dusk",
+      "camera": {
+        "preset": "city-tracking",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "suv-four-door",
+          "path": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0.2,
+              0,
+              13
+            ]
+          ],
+          "animation": "drive",
+          "scale": 0.58,
+          "paint": "#33506e",
+          "rotationY": 3.14159
+        }
+      ],
+      "effects": {
+        "particles": null,
+        "fog": 0.014,
+        "bloom": 0.32
+      },
+      "captionKeywords": [
+        "sheher",
+        "sadak"
+      ]
+    }
+  ],
+  "facts": []
+}

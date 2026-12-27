@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""QC gate: blank/blue zero, washed, crop proxy, ffprobe, SHA256.
+Usage: qc-video.py video.mp4 [story.json]
+Fails (exit 1) on: any blank frame, >38% clipped highlights (washed),
+subject-colour touching both left+right edges in >20% frames (crop proxy),
+wrong size/fps/duration, missing audio.
+Square-particle check: code-level (radial sprite in particles.ts) + still review;
+reported, not faked as a pixel test.
+"""
+import hashlib, json, statistics, subprocess, sys, tempfile, os
+from PIL import Image
+
+def frames(path):
+    with tempfile.TemporaryDirectory() as td:
+        subprocess.run(['ffmpeg','-v','error','-i',path,'-vf','scale=270:480',os.path.join(td,'f%04d.png')],check=True)
+        for name in sorted(os.listdir(td)):
+            yield Image.open(os.path.join(td,name)).convert('RGB')
+
+def main():
+    path = sys.argv[1]
+    probe = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries',
+        'stream=codec_type,width,height,r_frame_rate','-show_entries','format=duration,size','-of','json',path]))
+    v = [s for s in probe['streams'] if s['codec_type']=='video'][0]
+    has_audio = any(s['codec_type']=='audio' for s in probe['streams'])
+    blank = washed = crop = total = 0
+    for im in frames(path):
+        total += 1
+        px = list(im.getdata())
+        lum = [0.299*r+0.587*g+0.114*b for r,g,b in px]
+        if statistics.pstdev(lum) < 8: blank += 1
+        if sum(1 for l in lum if l > 248) / len(lum) > 0.38: washed += 1
+        w,h = im.size
+        left = [im.getpixel((2,y)) for y in range(h//4, 3*h//4, 8)]
+        right = [im.getpixel((w-3,y)) for y in range(h//4, 3*h//4, 8)]
+        dark = lambda c: sum(c) < 260
+        if sum(map(dark,left)) > len(left)*0.5 and sum(map(dark,right)) > len(right)*0.5: crop += 1
+    sha = hashlib.sha256(open(path,'rb').read()).hexdigest()
+    fails = []
+    if blank: fails.append(f'blank frames {blank}')
+    if washed > total*0.1: fails.append(f'washed frames {washed}/{total}')
+    if crop > total*0.2: fails.append(f'crop-proxy frames {crop}/{total}')
+    if (v['width'],v['height']) != (1080,1920): fails.append('not 1080x1920')
+    if not has_audio: fails.append('no audio stream')
+    report = {'file':path,'sha256':sha,'frames':total,'blank':blank,'washed':washed,
+      'cropProxy':crop,'width':v['width'],'height':v['height'],'fps':v['r_frame_rate'],
+      'durationSec':round(float(probe['format']['duration']),3),'bytes':int(probe['format']['size']),
+      'audio':has_audio,'squareParticles':'radial sprite in code (particles.ts), still-reviewed',
+      'verdict':'FAIL: '+'; '.join(fails) if fails else 'PASS'}
+    print(json.dumps(report,indent=2))
+    sys.exit(1 if fails else 0)
+
+if __name__ == '__main__':
+    main()

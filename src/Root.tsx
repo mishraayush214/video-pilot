@@ -1,19 +1,26 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {StoryVideo} from './core/StoryScene';
-import jeepStory from '../stories/kashmir-jeep/story.json';
-import boatStory from '../stories/river-boat/story.json';
 import {Story} from './core/types';
+import mountain from '../stories/mountain-jeep/story.json';
+import river from '../stories/river-boat/story.json';
+import city from '../stories/city-road/story.json';
 
-const jeep = jeepStory as unknown as Story;
-const boat = boatStory as unknown as Story;
+// One generic composition: any story renders via --props=<story.json>.
+// Named compositions are conveniences for the three proof stories.
 const frames = (s: Story) => Math.round(s.scenes.reduce((a, sc) => a + sc.durationSec, 0) * s.meta.fps);
-
+const comp = (id: string, story: unknown) => {
+  const s = story as Story;
+  return <Composition id={id} component={StoryVideo} defaultProps={{story: s}}
+    durationInFrames={frames(s)} fps={s.meta.fps} width={s.meta.width} height={s.meta.height}
+    calculateMetadata={({props}) => ({durationInFrames: frames(props.story),
+      fps: props.story.meta.fps, width: props.story.meta.width, height: props.story.meta.height})} />;
+};
 export const Root: React.FC = () => (
   <>
-    <Composition id="KashmirJeep" component={StoryVideo} defaultProps={{story: jeep}}
-      durationInFrames={frames(jeep)} fps={jeep.meta.fps} width={1080} height={1920} />
-    <Composition id="RiverBoat" component={StoryVideo} defaultProps={{story: boat}}
-      durationInFrames={frames(boat)} fps={boat.meta.fps} width={1080} height={1920} />
+    {comp('Story', mountain)}
+    {comp('MountainJeep', mountain)}
+    {comp('RiverBoat', river)}
+    {comp('CityRoad', city)}
   </>
 );

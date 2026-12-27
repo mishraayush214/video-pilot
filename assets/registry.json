@@ -1,13 +1,60 @@
 {
   "assets": [
     {
-      "id": "jeep-cc0",
+      "id": "suv-four-door",
       "type": "glb",
       "status": "verified",
-      "source": "Kenney Car Kit 3.1 (kenney.nl) suv.glb, no brand/trademark",
-      "licence": "CC0",
-      "licenceFile": "assets/licences/License-kenney-car-kit.txt",
-      "file": "public/assets/suv.glb"
+      "source": "3DAssets Four Door SUV https://3dassets.dev/assets/battle-royale-town-and-airfield-suv-four-door-79414f02",
+      "licence": "CC0 1.0",
+      "licenceFile": "assets/licences/LICENCE-3dassets-suv.md",
+      "file": "public/assets/suv-four-door.glb",
+      "wheels": "separate nodes wheel-lf/rf/lr/rr, clip wheel-roll"
+    },
+    {
+      "id": "rally-suv",
+      "type": "glb",
+      "status": "verified",
+      "source": "Mint Rally Raid SUV https://mint.gg/free-3d-models/rally-raid-suv",
+      "licence": "CC0 1.0",
+      "licenceFile": "assets/licences/LICENCE-mint-cc0.md",
+      "file": "public/assets/rally-suv.glb",
+      "wheels": "static single mesh - parked/hero only"
+    },
+    {
+      "id": "boat",
+      "type": "glb",
+      "status": "verified",
+      "source": "Mint Classic Wooden Runabout https://mint.gg/free-3d-models/classic-wooden-runabout",
+      "licence": "CC0 1.0",
+      "licenceFile": "assets/licences/LICENCE-mint-cc0.md",
+      "file": "public/assets/boat.glb"
+    },
+    {
+      "id": "snow-pine",
+      "type": "glb",
+      "status": "verified",
+      "source": "Mint Snow Covered Pine Tree https://mint.gg/free-3d-models/snow-covered-pine-tree",
+      "licence": "CC0 1.0",
+      "licenceFile": "assets/licences/LICENCE-mint-cc0.md",
+      "file": "public/assets/snow-pine.glb"
+    },
+    {
+      "id": "apartment",
+      "type": "glb",
+      "status": "verified",
+      "source": "Mint Apartment Block https://mint.gg/free-3d-models/apartment-tower-block",
+      "licence": "CC0 1.0",
+      "licenceFile": "assets/licences/LICENCE-mint-cc0.md",
+      "file": "public/assets/apartment.glb"
+    },
+    {
+      "id": "indian-apartment",
+      "type": "glb",
+      "status": "verified",
+      "source": "Mint Indian Apartment Building https://mint.gg/free-3d-city-models",
+      "licence": "CC0 1.0",
+      "licenceFile": "assets/licences/LICENCE-mint-cc0.md",
+      "file": "public/assets/indian-apartment.glb"
     },
     {
       "id": "pine-cc0",
@@ -19,10 +66,19 @@
       "file": "public/assets/pine.glb"
     },
     {
+      "id": "jeep-cc0",
+      "type": "glb",
+      "status": "verified",
+      "source": "Kenney Car Kit suv.glb (legacy, toy look - not hero)",
+      "licence": "CC0",
+      "licenceFile": "assets/licences/License-kenney-car-kit.txt",
+      "file": "public/assets/suv.glb"
+    },
+    {
       "id": "snow-texture",
       "type": "texture",
       "status": "verified",
-      "source": "Poly Haven snow_02 (diff/nor/rough, resized 1k)",
+      "source": "Poly Haven snow_02",
       "licence": "CC0 https://polyhaven.com/license",
       "licenceFile": "assets/licences/LICENCE-polyhaven-snow_02.md",
       "file": "public/assets/snow-diff.jpg"
@@ -35,23 +91,7 @@
       "licence": "CC0 https://polyhaven.com/license",
       "licenceFile": "assets/licences/LICENCE-polyhaven-snowy_hillside.md",
       "file": "public/assets/snowy-hillside.hdr"
-    },
-    {
-      "id": "boat-cc0",
-      "type": "glb",
-      "status": "to-download",
-      "source": "Kenney watercraft / Quaternius",
-      "licence": "CC0 - verify before use",
-      "file": "public/assets/boat.glb"
-    },
-    {
-      "id": "river-hdri",
-      "type": "hdri",
-      "status": "to-download",
-      "source": "Poly Haven",
-      "licence": "CC0 https://polyhaven.com/license",
-      "file": "public/assets/river-sky.hdr"
     }
   ],
-  "rule": "Verified = CC0 source + licence file in repo + asset file present. Validator errors otherwise. No asset without a registry entry."
+  "rule": "Verified = CC0/free source + licence file in repo + asset file present. Validator errors otherwise. Generated images never enter the public repo."
 }

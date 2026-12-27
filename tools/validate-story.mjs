@@ -1,55 +1,50 @@
 #!/usr/bin/env node
-// Story validator: schema + asset licence gate. No dependencies.
+// Story validator + asset licence quality gate. No dependencies.
 import {readFileSync, existsSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const registry = JSON.parse(readFileSync(join(root, 'assets/registry.json'), 'utf8'));
 const byId = new Map(registry.assets.map((a) => [a.id, a]));
-const ENVS = ['snow-mountains', 'river-dawn', 'room', 'street-night'];
-const LIGHTING = ['golden', 'dawn', 'day', 'night', 'indoor'];
-const CAMERAS = ['tracking', 'push-in', 'wide', 'closeup', 'orbit'];
-const PARTICLES = ['snow', 'rain', 'dust', 'spray', 'sparks', null];
-const REFLECTIONS = ['ice-road', 'water', 'mirror', null];
-
+const ENVS = ['mountain', 'river', 'city'];
+const LIGHTING = ['golden', 'dawn', 'day', 'dusk', 'night'];
+const PRESETS = ['hero-arc', 'river-drift', 'city-tracking'];
+const RENDERERS = ['3d', 'depth-image'];
 export function validate(story) {
   const errors = [], warnings = [];
   const m = story.meta || {};
   if (!m.id) errors.push('meta.id missing');
   if (m.width !== 1080 || m.height !== 1920) errors.push('meta must be 1080x1920');
   if (![24, 30, 60].includes(m.fps)) errors.push('meta.fps must be 24/30/60');
+  if (!story.audio?.narration || !story.audio?.sfx || !story.audio?.music)
+    errors.push('audio narration/sfx/music paths required');
   if (!Array.isArray(story.scenes) || !story.scenes.length) errors.push('scenes empty');
+  for (const a of registry.assets) {
+    if (a.status === 'verified') {
+      if (!a.licence || !/CC0|free/i.test(a.licence)) errors.push(`asset ${a.id} licence not CC0/free: ${a.licence}`);
+      if (!a.licenceFile || !existsSync(join(root, a.licenceFile))) errors.push(`asset ${a.id} licence file missing`);
+      if (!a.file || !existsSync(join(root, a.file))) errors.push(`asset ${a.id} file missing: ${a.file}`);
+      if (!a.source) errors.push(`asset ${a.id} source missing`);
+    }
+  }
   (story.scenes || []).forEach((s, i) => {
     const p = `scenes[${i}](${s.id || '?'})`;
     if (!(s.durationSec > 0)) errors.push(`${p} durationSec must be > 0`);
     if (!s.narration) warnings.push(`${p} no narration`);
+    if (!RENDERERS.includes(s.renderer)) errors.push(`${p} unknown renderer ${s.renderer}`);
     if (!ENVS.includes(s.environment)) errors.push(`${p} unknown environment ${s.environment}`);
     if (!LIGHTING.includes(s.lighting)) errors.push(`${p} unknown lighting ${s.lighting}`);
-    if (!CAMERAS.includes(s.camera?.type)) errors.push(`${p} unknown camera ${s.camera?.type}`);
-    if (!PARTICLES.includes(s.effects?.particles ?? null)) errors.push(`${p} unknown particles`);
-    if (!REFLECTIONS.includes(s.effects?.reflection ?? null)) errors.push(`${p} unknown reflection`);
-    for (const a of registry.assets) {
-      if (a.status === 'verified') {
-        if (!a.licenceFile || !existsSync(join(root, a.licenceFile)))
-          errors.push(`asset ${a.id} verified but licence file missing: ${a.licenceFile}`);
-        if (!a.file || !existsSync(join(root, a.file)))
-          errors.push(`asset ${a.id} verified but file missing: ${a.file}`);
-      }
-    }
-    const hdri = byId.get(s.hdri);
-    if (s.hdri && !hdri) errors.push(`${p} hdri ${s.hdri} not in registry`);
-    if (hdri && hdri.status !== 'verified') errors.push(`${p} hdri ${s.hdri} not verified`);
+    if (!PRESETS.includes(s.camera?.preset)) errors.push(`${p} unknown camera preset ${s.camera?.preset}`);
+    if (s.renderer === 'depth-image' && !(s.layers?.length)) errors.push(`${p} depth-image needs layers`);
     (s.actors || []).forEach((a) => {
       const asset = byId.get(a.asset);
       if (!asset) errors.push(`${p} actor asset ${a.asset} not in registry`);
-      else if (asset.status !== 'verified')
-        errors.push(`${p} asset ${a.asset} not verified (no fallback actors allowed)`);
+      else if (asset.status !== 'verified') errors.push(`${p} asset ${a.asset} not verified (licence gate)`);
+      if (!Array.isArray(a.path) || !a.path.length) errors.push(`${p} actor ${a.asset} path missing`);
     });
   });
   return {errors, warnings};
 }
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let fail = 0;
   for (const path of process.argv.slice(2)) {

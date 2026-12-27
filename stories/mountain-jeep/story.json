@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "id": "mountain-jeep",
+    "title": "Kashmir snow jeep",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 7
+  },
+  "voice": {
+    "engine": "kokoro",
+    "voice": "hm_omega",
+    "speed": 1.0
+  },
+  "audio": {
+    "narration": "audio/mountain-jeep/narration.wav",
+    "sfx": "audio/mountain-jeep/sfx.wav",
+    "music": "audio/mountain-jeep/music.wav",
+    "sfxVolume": 0.3,
+    "musicVolume": 0.12
+  },
+  "scenes": [
+    {
+      "id": "mountain-jeep-main",
+      "durationSec": 10,
+      "narration": "Barf gir rahi thi, aur jeep pahadon ke beech aage badh rahi thi. Thandi hawa chal rahi thi, lekin safar rukne wala nahi tha.",
+      "renderer": "3d",
+      "environment": "mountain",
+      "lighting": "golden",
+      "camera": {
+        "preset": "hero-arc",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "suv-four-door",
+          "path": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0.2,
+              0,
+              13
+            ]
+          ],
+          "animation": "drive",
+          "scale": 0.58,
+          "paint": "#4a5d3a",
+          "rotationY": 3.14159
+        }
+      ],
+      "effects": {
+        "particles": "snow",
+        "fog": 0.014,
+        "bloom": 0.32
+      },
+      "captionKeywords": [
+        "jeep",
+        "pahadon"
+      ]
+    }
+  ],
+  "facts": []
+}

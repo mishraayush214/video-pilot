@@ -1,19 +1,31 @@
+// Story data contract. A story is pure data: the engine renders any story
+// that validates, with no code change between stories.
 export type Vec3 = [number, number, number];
-export interface ActorSpec {asset: string; fallback?: string; start: Vec3; path: Vec3[]; animation: string; scale: number}
+export interface ActorSpec {
+  asset: string;
+  path: Vec3[];
+  animation: 'drive' | 'float' | 'static';
+  scale: number;
+  rotationY?: number;
+  paint?: string;
+}
 export interface SceneSpec {
-  id: string; durationSec: number; narration: string;
-  environment: 'snow-mountains' | 'river-dawn' | 'room' | 'street-night';
-  hdri: string; lighting: 'golden' | 'dawn' | 'day' | 'night' | 'indoor';
-  camera: {type: string; from: Vec3; to: Vec3; lookAt: Vec3; lens: number};
+  id: string;
+  durationSec: number;
+  narration: string;
+  renderer: '3d' | 'depth-image';
+  environment: 'mountain' | 'river' | 'city';
+  lighting: 'golden' | 'dawn' | 'day' | 'dusk' | 'night';
+  camera: {preset: 'hero-arc' | 'river-drift' | 'city-tracking'; distance: number};
   actors: ActorSpec[];
-  effects: {particles: string | null; reflection: string | null; fog: number; motionBlur: boolean; grade: string; ao: boolean; bloom: number};
+  effects: {particles: 'snow' | 'dust' | null; fog: number; bloom: number};
   captionKeywords: string[];
-  sfx: {id: string; atSec: number; gainDb: number}[];
+  layers?: {file: string; depth: number; scale: number}[];
 }
 export interface Story {
   meta: {id: string; title: string; language: string; fps: number; width: number; height: number; seed: number};
-  voice: {engine: string; voice: string; speed: number; overrideFile: string | null};
-  music: {preset: string | null; duckDb: number};
+  voice: {engine: string; voice: string; speed: number};
+  audio: {narration: string; sfx: string; music: string; sfxVolume: number; musicVolume: number};
   scenes: SceneSpec[];
   facts: {claim: string; source: string}[];
 }
@@ -29,3 +41,4 @@ export const pathAt = (path: Vec3[], k: number): Vec3 => {
   const local = k * (path.length - 1) - seg;
   return lerp3(path[seg], path[seg + 1], local);
 };
+export const easeInOut = (x: number) => x * x * (3 - 2 * x);
