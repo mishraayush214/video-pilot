@@ -33,34 +33,29 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
-      - name: Render stills (frame 150 = 5s)
+      - name: Render stills (frame 150 = 5s), retry once if blank
         run: |
           mkdir -p out
-          npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-frame150.png --frame=150 --gl=swangle
-          npx remotion still src/index.ts RiverBoat out/river-boat-frame150.png --frame=150 --gl=swangle
-          ls -lh out
-      - name: Debug variant stills (isolate blank Kashmir canvas)
-        run: |
-          node -e "
-          const fs=require('fs');
-          const base=JSON.parse(fs.readFileSync('stories/kashmir-jeep/story.json','utf8'));
-          const variants={
-            noparticles:s=>{s.scenes[0].effects.particles=null},
-            noao:s=>{s.scenes[0].effects.ao=false;s.scenes[0].effects.bloom=0},
-            noreflection:s=>{s.scenes[0].effects.reflection=null},
-            nomotion:s=>{s.scenes[0].effects.motionBlur=false},
-            riverenv:s=>{s.scenes[0].environment='river-dawn';s.scenes[0].lighting='dawn'},
-            plain:s=>{const e=s.scenes[0].effects;e.particles=null;e.ao=false;e.bloom=0;e.reflection=null;e.motionBlur=false},
-          };
-          for(const [name,fn] of Object.entries(variants)){
-            const s=JSON.parse(JSON.stringify(base)); fn(s);
-            fs.writeFileSync('out/props-'+name+'.json', JSON.stringify({story:s}));
+          pip install --quiet pillow
+          check_png() {
+            python3 - "$1" <<'PY'
+          import sys
+          from PIL import Image
+          import statistics
+          im = Image.open(sys.argv[1]).convert('L')
+          top = im.crop((0, 0, im.width, 900)).resize((108, 90))
+          sd = statistics.pstdev(list(top.getdata()))
+          print(sys.argv[1], 'top-half stdev', round(sd, 2))
+          sys.exit(0 if sd > 12 else 1)
+          PY
           }
-          "
-          for v in noparticles noao noreflection nomotion riverenv plain; do
-            npx remotion still src/index.ts KashmirJeep out/debug-$v.png --frame=150 --gl=swangle --props="$(cat out/props-$v.json)"
-          done
-          ls -lh out/*.png
+          npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-frame150.png --frame=150 --gl=swangle
+          check_png out/kashmir-jeep-frame150.png || npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-frame150.png --frame=150 --gl=swangle
+          check_png out/kashmir-jeep-frame150.png
+          npx remotion still src/index.ts RiverBoat out/river-boat-frame150.png --frame=150 --gl=swangle
+          check_png out/river-boat-frame150.png || npx remotion still src/index.ts RiverBoat out/river-boat-frame150.png --frame=150 --gl=swangle
+          check_png out/river-boat-frame150.png
+          ls -lh out
       - uses: actions/upload-artifact@v4
         with:
           name: story-engine-stills
@@ -82,12 +77,31 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
-      - name: Render chunk (60 frames each, 300 total = 10s at 30fps)
+      - name: Render chunk (60 frames each, 300 total = 10s at 30fps), retry if blank
         run: |
           mkdir -p out
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet pillow
           START=$(( ${{ matrix.chunk }} * 60 ))
           END=$(( START + 59 ))
-          npx remotion render src/index.ts KashmirJeep out/chunk-${{ matrix.chunk }}.mp4 --gl=swangle --frames=${START}-${END} --concurrency=4
+          check_chunk() {
+            ffmpeg -y -v error -i out/chunk-${{ matrix.chunk }}.mp4 -vf "select='eq(n\,30)'" -vframes 1 out/qc-chunk.png
+            python3 - <<'PY'
+          import statistics, sys
+          from PIL import Image
+          im = Image.open('out/qc-chunk.png').convert('L')
+          top = im.crop((0, 0, im.width, 900)).resize((108, 90))
+          sd = statistics.pstdev(list(top.getdata()))
+          print('chunk mid-frame top-half stdev', round(sd, 2))
+          sys.exit(0 if sd > 12 else 1)
+          PY
+          }
+          for attempt in 1 2 3; do
+            echo "render attempt $attempt"
+            npx remotion render src/index.ts KashmirJeep out/chunk-${{ matrix.chunk }}.mp4 --gl=swangle --frames=${START}-${END} --concurrency=1
+            if check_chunk; then break; fi
+            if [ "$attempt" = "3" ]; then echo "chunk still blank after 3 attempts"; exit 1; fi
+          done
           ls -lh out
       - uses: actions/upload-artifact@v4
         with:
@@ -104,12 +118,28 @@ jobs:
           pattern: kashmir-jeep-chunk-*
           merge-multiple: true
           path: chunks
-      - name: Merge chunks with ffmpeg
+      - name: Merge chunks with ffmpeg and QC frames (fail if blank)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet pillow
           for i in 0 1 2 3 4; do echo "file '$PWD/chunks/chunk-$i.mp4'"; done > list.txt
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy kashmir-jeep-10s.mp4
           ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of default=noprint_wrappers=1 kashmir-jeep-10s.mp4
+          for n in 30 150 270; do
+            ffmpeg -y -v error -i kashmir-jeep-10s.mp4 -vf "select='eq(n\,$n)'" -vframes 1 qc-frame$n.png
+          done
+          python3 - <<'PY'
+          import statistics, sys
+          from PIL import Image
+          ok = True
+          for n in (30, 150, 270):
+              im = Image.open(f'qc-frame{n}.png').convert('L')
+              top = im.crop((0, 0, im.width, 900)).resize((108, 90))
+              sd = statistics.pstdev(list(top.getdata()))
+              print(f'frame {n} top-half stdev', round(sd, 2))
+              ok = ok and sd > 12
+          sys.exit(0 if ok else 1)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: kashmir-jeep-10s
