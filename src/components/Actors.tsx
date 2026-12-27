@@ -27,10 +27,10 @@ const GlbJeep: React.FC<{t: number}> = ({t}) => {
         <group key={i}>
           <mesh position={[hx, 0.52, 1.55]} rotation={[Math.PI / 2 + 0.1, 0, 0]}>
             <coneGeometry args={[0.42, 2.6, 24, 1, true]} />
-            <meshBasicMaterial color="#ffe9b8" transparent opacity={0.08} depthWrite={false}
+            <meshBasicMaterial color="#ffe9b8" transparent opacity={0.11} depthWrite={false}
               blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
           </mesh>
-          <pointLight position={[hx, 0.55, 1.45]} intensity={3.2} distance={6} color="#ffe2a8" />
+          <pointLight position={[hx, 0.55, 1.45]} intensity={3.8} distance={6} color="#ffe2a8" />
         </group>
       ))}
       <SnowSpray t={t} />
@@ -41,7 +41,7 @@ const GlbJeep: React.FC<{t: number}> = ({t}) => {
 // Deterministic snow spray kicked up behind the rear wheels.
 const SnowSpray: React.FC<{t: number}> = ({t}) => {
   const positions = useMemo(() => {
-    const count = 260;
+    const count = 360;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const side = i % 2 === 0 ? -0.42 : 0.42;
@@ -57,7 +57,7 @@ const SnowSpray: React.FC<{t: number}> = ({t}) => {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial color="#ffffff" size={0.04} transparent opacity={0.7} depthWrite={false} />
+      <pointsMaterial color="#ffffff" size={0.045} transparent opacity={0.75} depthWrite={false} />
     </points>
   );
 };

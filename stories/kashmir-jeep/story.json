@@ -76,7 +76,7 @@
         "motionBlur": false,
         "grade": "cinematic-warm",
         "ao": true,
-        "bloom": 0.3
+        "bloom": 0.42
       },
       "captionKeywords": [
         "jeep",

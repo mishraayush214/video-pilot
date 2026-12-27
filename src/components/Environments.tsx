@@ -10,7 +10,7 @@ import {useGlb, useTextures, useHdriEnvironment} from '../core/useAsset';
 
 export const LightingRig: React.FC<{preset: string}> = ({preset}) => {
   const conf: Record<string, {sun: [number, number, number]; color: string; intensity: number; hemi: number}> = {
-    golden: {sun: [-9, 11, -4], color: '#ffe3b8', intensity: 2.7, hemi: 0.55},
+    golden: {sun: [-10, 10, -5], color: '#ffdca6', intensity: 3.1, hemi: 0.45},
     dawn: {sun: [10, 6, -4], color: '#ffd9b0', intensity: 2.0, hemi: 0.7},
     day: {sun: [6, 14, -6], color: '#ffffff', intensity: 2.6, hemi: 1.0},
     night: {sun: [-6, 10, -8], color: '#9db8e8', intensity: 0.8, hemi: 0.35},
@@ -23,7 +23,10 @@ export const LightingRig: React.FC<{preset: string}> = ({preset}) => {
       <directionalLight position={c.sun} intensity={c.intensity} color={c.color} castShadow
         shadow-mapSize={[2048, 2048]} shadow-camera-left={-16} shadow-camera-right={16}
         shadow-camera-top={16} shadow-camera-bottom={-16} shadow-radius={5}
-        shadow-bias={-0.0004} />
+        shadow-bias={-0.0004} shadow-normalBias={0.02} />
+      {/* Cool sky fill from camera side: lifts shadow detail without
+          flattening the warm key light. No shadow = near-zero cost. */}
+      <directionalLight position={[9, 4, 12]} intensity={0.3} color="#c7dcf5" />
     </>
   );
 };
@@ -40,7 +43,7 @@ const SnowGround: React.FC = () => {
     if (!textures) return;
     for (const tex of textures) {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(22, 22);
+      tex.repeat.set(28, 28);
       tex.anisotropy = 8;
     }
     textures[0].colorSpace = THREE.SRGBColorSpace;
@@ -49,8 +52,11 @@ const SnowGround: React.FC = () => {
   return (
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 14]}>
       <planeGeometry args={[90, 90]} />
-      <meshStandardMaterial normalMap={nor} roughnessMap={rough}
-        roughness={1} metalness={0} color="#edf3f9" />
+      {/* No diffuse map: the CC0 snow diffuse reads dirty grey at this
+          scale and broke the approved clean-snow look (verified on a
+          local still). Normal+roughness detail only. */}
+      <meshStandardMaterial normalMap={nor} normalScale={new THREE.Vector2(0.7, 0.7)}
+        roughnessMap={rough} roughness={1} metalness={0} color="#f0f5fa" />
     </mesh>
   );
 };
@@ -91,7 +97,7 @@ const SnowRoad: React.FC = () => {
   );
 };
 
-const PineTrees: React.FC<{seed: number; count?: number}> = ({seed, count = 52}) => {
+const PineTrees: React.FC<{seed: number; count?: number}> = ({seed, count = 64}) => {
   const pineScene = useGlb('assets/pine.glb');
   const trees = useMemo(() => Array.from({length: count}, (_, i) => {
     let x = (seeded(seed, i) - 0.5) * 30;
@@ -157,7 +163,7 @@ const Cabin: React.FC<{position: [number, number, number]; rotationY?: number; s
     {[-0.6, 0.6].map((x) => (
       <mesh key={x} position={[x, 0.85, 0.96]}>
         <planeGeometry args={[0.45, 0.5]} />
-        <meshStandardMaterial color="#ffd98a" emissive="#ffb84d" emissiveIntensity={1.6} toneMapped={false} />
+        <meshStandardMaterial color="#ffd98a" emissive="#ffb84d" emissiveIntensity={2.0} toneMapped={false} />
       </mesh>
     ))}
     <mesh castShadow position={[0.8, 2.2, -0.4]}>
@@ -207,7 +213,7 @@ export const Environment: React.FC<{kind: string; seed: number; t: number; refle
   }
   return (
     <>
-      <Sky sunPosition={[-14, 9, -12]} turbidity={5} rayleigh={1.1} />
+      <Sky sunPosition={[-15, 7.5, -12]} turbidity={4} rayleigh={1.5} />
       <HdriGate />
       <SnowGround />
       <SnowRoad />
@@ -227,7 +233,7 @@ export const Environment: React.FC<{kind: string; seed: number; t: number; refle
 export const Particles: React.FC<{kind: string | null; seed: number; t: number}> = ({kind, seed, t}) => {
   const positions = useMemo(() => {
     if (!kind) return new Float32Array(0);
-    const count = kind === 'snow' ? 1100 : 500;
+    const count = kind === 'snow' ? 1600 : 500;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const fall = kind === 'rain' ? 3.2 : 1.15;
@@ -244,8 +250,8 @@ export const Particles: React.FC<{kind: string | null; seed: number; t: number}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial color="#ffffff" size={kind === 'snow' ? 0.055 : 0.04}
-        transparent opacity={0.9} depthWrite={false} />
+      <pointsMaterial color="#ffffff" size={kind === 'snow' ? 0.06 : 0.04}
+        transparent opacity={0.95} depthWrite={false} />
     </points>
   );
 };

@@ -1,8 +1,11 @@
-name: Story Engine Still Gate
+name: Story Engine Render
 
-# GATE: image-first phase. ONE still only (1080x1920) for strict review.
-# Full video render jobs are intentionally REMOVED until the still is
-# approved. Do not re-add render/merge jobs before that approval.
+# Gate still approved (frame 150, blank-scan pass). Now: check ->
+# 3s motion test (frames 0-89) -> 10s full render. The 10s job only
+# runs if the 3s motion test passes its full every-frame blank scan.
+# Blank-frame fix stays: preserveDrawingBuffer + dpr 1 in code,
+# concurrency 1 here and in remotion.config.ts, --gl=swangle (no GPU
+# on Actions runners).
 
 on:
   workflow_dispatch:
@@ -26,10 +29,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-  still:
+  render-3s:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,17 +40,65 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Install Chrome for Remotion
-        run: npx remotion browser ensure
-      - name: Render ONE gate still (frame 150 = 5s, swangle, no GPU on Actions)
+      - name: Install Chrome for Remotion + scan tools
+        run: |
+          npx remotion browser ensure
+          pip install --quiet pillow
+          ffmpeg -version | head -1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Render 3s motion test (frames 0-89, swangle, concurrency 1)
         run: |
           mkdir -p out
-          pip install --quiet pillow
-          npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-still.png --frame=150 --gl=swangle
+          npx remotion render src/index.ts KashmirJeep out/kashmir-jeep-3s.mp4 \
+            --frames=0-89 --gl=swangle --concurrency=1 \
+            --codec=h264 --crf=16 --x264-preset=medium --overwrite
           ls -lh out
-      - name: Blank/blue scan (fail build on even one blank frame)
-        run: python3 tools/blank-scan.py out/kashmir-jeep-still.png
+      - name: Blank/blue scan EVERY frame (ffmpeg extract + blank-scan.py)
+        run: |
+          mkdir -p out/frames-3s
+          ffmpeg -y -v error -i out/kashmir-jeep-3s.mp4 out/frames-3s/f%05d.png
+          echo "frames extracted: $(ls out/frames-3s | wc -l)"
+          python3 tools/blank-scan.py out/frames-3s/*.png > out/blank-scan-3s.txt
+          tail -3 out/blank-scan-3s.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: kashmir-jeep-gate-still
-          path: out/kashmir-jeep-still.png
+          name: kashmir-jeep-3s
+          path: |
+            out/kashmir-jeep-3s.mp4
+            out/blank-scan-3s.txt
+
+  render-10s:
+    needs: render-3s
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chrome for Remotion + scan tools
+        run: |
+          npx remotion browser ensure
+          pip install --quiet pillow
+          ffmpeg -version | head -1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Render 10s full video (300 frames, swangle, concurrency 1)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts KashmirJeep out/kashmir-jeep-10s-v2.mp4 \
+            --gl=swangle --concurrency=1 \
+            --codec=h264 --crf=16 --x264-preset=medium --overwrite
+          ls -lh out
+      - name: Blank/blue scan EVERY frame (ffmpeg extract + blank-scan.py)
+        run: |
+          mkdir -p out/frames-10s
+          ffmpeg -y -v error -i out/kashmir-jeep-10s-v2.mp4 out/frames-10s/f%05d.png
+          echo "frames extracted: $(ls out/frames-10s | wc -l)"
+          python3 tools/blank-scan.py out/frames-10s/*.png > out/blank-scan-10s.txt
+          tail -3 out/blank-scan-10s.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kashmir-jeep-10s-v2
+          path: |
+            out/kashmir-jeep-10s-v2.mp4
+            out/blank-scan-10s.txt

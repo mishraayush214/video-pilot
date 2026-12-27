@@ -25,11 +25,20 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> = 
   const {fps} = useVideoConfig();
   const t = localFrame / fps;
   const progress = Math.min(1, t / scene.durationSec);
-  // Camera beat: eased tracking move, not a linear slide.
-  const cam = lerp3(scene.camera.from, scene.camera.to, easeInOut(progress));
+  // Camera beat: eased tracking move with a gentle lateral arc (not a
+  // linear slide) and a lookAt that drifts with the actor, so the jeep
+  // stays composed instead of driving out of the frame centre.
+  const base = lerp3(scene.camera.from, scene.camera.to, easeInOut(progress));
+  const arc = Math.sin(progress * Math.PI);
+  const cam: [number, number, number] = [base[0] + arc * 0.45, base[1] + arc * 0.18, base[2]];
+  const look: [number, number, number] = [
+    scene.camera.lookAt[0],
+    scene.camera.lookAt[1] + progress * 0.15,
+    scene.camera.lookAt[2] + (progress - 0.5) * 1.6,
+  ];
   return (
     <>
-      <fog attach="fog" args={[scene.environment === 'river-dawn' ? '#c9d4de' : '#d3e0ee', 26, 78]} />
+      <fog attach="fog" args={[scene.environment === 'river-dawn' ? '#c9d4de' : '#dbe6f2', 24, 72]} />
       <LightingRig preset={scene.lighting} />
       <Environment kind={scene.environment} seed={story.meta.seed} t={t} reflection={scene.effects.reflection} />
       {scene.actors.map((a, i) => (
@@ -37,13 +46,13 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> = 
       ))}
       <Particles kind={scene.effects.particles} seed={story.meta.seed} t={t} />
       <PerspectiveCamera makeDefault position={cam} fov={scene.camera.lens}
-        onUpdate={(c) => c.lookAt(...scene.camera.lookAt)} />
+        onUpdate={(c) => c.lookAt(...look)} />
       <EffectComposer multisampling={0}>
         <>
-          {scene.effects.ao ? <N8AO aoRadius={0.6} intensity={1.4} /> : <></>}
+          {scene.effects.ao ? <N8AO aoRadius={0.7} intensity={1.6} /> : <></>}
           <Bloom mipmapBlur luminanceThreshold={1} intensity={scene.effects.bloom} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          <Vignette darkness={0.38} offset={0.3} />
+          <Vignette darkness={0.42} offset={0.28} />
         </>
       </EffectComposer>
     </>
@@ -84,7 +93,7 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> = 
         fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 800, fontSize: 56,
         lineHeight: 1.3, textAlign: 'center', color: '#fff',
         backgroundColor: 'rgba(8, 14, 24, 0.62)', borderRadius: 28,
-        padding: '22px 36px', maxWidth: 900,
+        padding: '22px 36px', maxWidth: 900, textShadow: '0 2px 10px rgba(0,0,0,0.55)',
       }}>
         {shown.map((w, i) => {
           const isKeyword = scene.captionKeywords.some((k) => w.toLowerCase().includes(k.toLowerCase()));

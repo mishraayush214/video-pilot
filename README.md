@@ -28,9 +28,16 @@ npx remotion render src/index.ts KashmirJeep out/jeep.mp4 --gl=swangle # no GPU,
 node tools/qc-report.mjs stories/kashmir-jeep/story.json out/jeep.mp4
 KOKORO_MODEL=... KOKORO_VOICES=... python3 tools/voice.py stories/kashmir-jeep/story.json
 
-## Gate phase (image-first)
-- ONE still only (1080x1920, frame 150) for strict review. The Actions
-  workflow renders no video until the still is approved.
+## Gate phase (image-first) -> video
+- The gate still (1080x1920, frame 150) passed blank-scan and was
+  approved for conversion to video with a small quality bump
+  (warmer golden key + cool fill, depth fog, camera arc with
+  actor-following lookAt, denser snow/pines/spray, finer snow normal detail,
+  stronger AO/bloom/vignette, CRF 16 encode).
+- Actions workflow: check -> 3s motion test (frames 0-89) -> 10s full
+  render, both --gl=swangle --concurrency=1, every frame blank-scanned
+  (ffmpeg extract + tools/blank-scan.py) before artifact upload.
+  The 10s job only runs if the 3s scan passes.
 - Real CC0 assets, licence-verified in assets/registry.json: Kenney Car
   Kit SUV + Nature Kit pine (CC0), Poly Haven snow texture + Snowy
   Hillside HDRI (CC0). Licence files in assets/licences/.
