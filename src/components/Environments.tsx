@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {Sky} from '@react-three/drei';
+import {Sky, ContactShadows} from '@react-three/drei';
 import * as THREE from 'three';
 import {seeded} from '../core/types';
 import {useGlb, useTextures, useHdriEnvironment} from '../core/useAsset';
@@ -48,10 +48,19 @@ const SnowGround: React.FC = () => {
     }
     textures[0].colorSpace = THREE.SRGBColorSpace;
   }, [textures]);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(90, 90, 72, 72);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i);
+      const road = Math.min(1, Math.max(0, (Math.abs(x) - 2.6) / 3));
+      pos.setZ(i, road * (Math.sin(x * 0.22) * Math.cos(y * 0.18) * 0.9 + Math.sin(x * 0.06 + y * 0.1) * 1.4));
+    }
+    g.computeVertexNormals(); return g;
+  }, []);
   if (!diff || !nor || !rough) return null;
   return (
-    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 14]}>
-      <planeGeometry args={[90, 90]} />
+    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 14]} geometry={geo}>
       {/* No diffuse map: the CC0 snow diffuse reads dirty grey at this
           scale and broke the approved clean-snow look (verified on a
           local still). Normal+roughness detail only. */}
@@ -63,12 +72,14 @@ const SnowGround: React.FC = () => {
 
 // Packed-snow road strip with tyre tracks (NOT a mirror road).
 const SnowRoad: React.FC = () => {
+  const textures = useTextures(['assets/snow-diff.jpg', 'assets/snow-nor.jpg', 'assets/snow-rough.jpg']);
+  const roadTex = useMemo(() => textures?.map((t) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(2, 26); c.needsUpdate = true; return c; }), [textures]);
   const treads = useMemo(() => Array.from({length: 64}, (_, i) => -6 + i * 0.55), []);
   return (
     <group>
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 12]}>
         <planeGeometry args={[3.3, 44]} />
-        <meshStandardMaterial color="#d7e2ee" roughness={0.92} />
+        <meshStandardMaterial color="#cfdce9" roughness={0.94} normalMap={roadTex?.[1] ?? null} normalScale={new THREE.Vector2(0.9, 0.9)} roughnessMap={roadTex?.[2] ?? null} />
       </mesh>
       {[-0.48, 0.48].map((x) => (
         <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.03, 12]}>
@@ -79,9 +90,9 @@ const SnowRoad: React.FC = () => {
       {treads.map((z, i) => (
         <group key={i}>
           {[-0.48, 0.48].map((x) => (
-            <mesh key={x} rotation={[-Math.PI / 2, 0, 0.35]} position={[x, 0.04, z]}>
+            <mesh key={x} rotation={[-Math.PI / 2, 0, x < 0 ? 0.5 : -0.5]} position={[x, 0.04, z]}>
               <planeGeometry args={[0.34, 0.09]} />
-              <meshStandardMaterial color="#9fb4c9" roughness={0.9} />
+              <meshStandardMaterial color="#8ea6bd" roughness={0.9} />
             </mesh>
           ))}
         </group>
@@ -196,7 +207,7 @@ const RoadSign: React.FC<{position: [number, number, number]; rotationY?: number
 );
 
 export const Environment: React.FC<{kind: string; seed: number; t: number; reflection: string | null}> =
-({kind, seed}) => {
+({kind, seed, t}) => {
   const isSnow = kind === 'snow-mountains';
   const isRiver = kind === 'river-dawn';
   if (!isSnow) {
@@ -217,13 +228,30 @@ export const Environment: React.FC<{kind: string; seed: number; t: number; refle
       <HdriGate />
       <SnowGround />
       <SnowRoad />
+      <ContactShadows position={[0, 0.06, 7]} scale={26} far={4} blur={2.4} opacity={0.42} resolution={512} frames={Infinity} />
       <Mountains />
       <PineTrees seed={seed} />
       <Cabin position={[-7.4, 0, 16]} rotationY={0.5} scale={0.9} />
+      {Array.from({length: 22}, (_, i) => {
+        const life = (seeded(9, i) + t * 0.14) % 1;
+        return (<mesh key={'smoke' + i} position={[-6.7 + life * 1.6, 2.4 + life * 2.6, 15.6]} scale={0.25 + life * 0.8}>
+          <sphereGeometry args={[1, 10, 10]} />
+          <meshStandardMaterial color="#e8edf2" transparent opacity={0.32 * (1 - life)} roughness={1} depthWrite={false} />
+        </mesh>);
+      })}
       <Cabin position={[8.2, 0, 23]} rotationY={-0.6} scale={1.1} />
       <Cabin position={[-8.5, 0, 26]} rotationY={0.35} scale={1.45} />
       <RoadSign position={[3.3, 0, 9]} rotationY={-0.35} />
       <RoadSign position={[-3.4, 0, 17]} rotationY={0.3} />
+      {Array.from({length: 26}, (_, i) => {
+        const x = (seeded(seed, i + 300) - 0.5) * 26; const z = -2 + seeded(seed, i + 340) * 36;
+        if (Math.abs(x) < 3.2) return null;
+        const s = 0.25 + seeded(seed, i + 380) * 0.8;
+        return (<mesh key={'rock' + i} castShadow receiveShadow position={[x, s * 0.35, z]} rotation={[i, i * 1.7, 0]} scale={[s, s * 0.75, s]}>
+          <icosahedronGeometry args={[1, 1]} />
+          <meshStandardMaterial color="#7d8b99" roughness={0.95} flatShading />
+        </mesh>);
+      })}
     </>
   );
 };

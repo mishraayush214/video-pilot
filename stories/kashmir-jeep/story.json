@@ -22,28 +22,28 @@
     {
       "id": "jeep-drive",
       "durationSec": 10,
-      "narration": "Barf gir rahi thi, aur jeep pahadon ke beech aage badh rahi thi.",
+      "narration": "Barf gir rahi thi, aur jeep pahadon ke beech aage badh rahi thi. Thandi hawa chal rahi thi, lekin safar rukne wala nahi tha.",
       "environment": "snow-mountains",
       "hdri": "snowy-hillside-hdri",
       "lighting": "golden",
       "camera": {
         "type": "tracking",
         "from": [
-          5.8,
-          2.7,
-          -8.8
+          3.4,
+          1.65,
+          -7.6
         ],
         "to": [
-          4.5,
-          3.1,
-          -7.4
+          2.3,
+          1.95,
+          5.2
         ],
         "lookAt": [
           0,
-          1.25,
-          4.6
+          1.05,
+          1.2
         ],
-        "lens": 38
+        "lens": 40
       },
       "actors": [
         {
@@ -62,7 +62,7 @@
             [
               0.3,
               0,
-              6
+              14
             ]
           ],
           "animation": "drive",

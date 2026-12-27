@@ -88,21 +88,21 @@ jobs:
       - name: Render 10s full video (300 frames, swangle, concurrency 1)
         run: |
           mkdir -p out
-          npx remotion render src/index.ts KashmirJeep out/kashmir-jeep-10s-v2.mp4 \
+          npx remotion render src/index.ts KashmirJeep out/kashmir-jeep-10s-v3.mp4 \
             --gl=swangle --concurrency=1 \
             --codec=h264 --crf=16 --x264-preset=medium --overwrite
           ls -lh out
       - name: Blank/blue scan EVERY frame (ffmpeg extract + blank-scan.py)
         run: |
           mkdir -p out/frames-10s
-          ffmpeg -y -v error -i out/kashmir-jeep-10s-v2.mp4 out/frames-10s/f%05d.png
+          ffmpeg -y -v error -i out/kashmir-jeep-10s-v3.mp4 out/frames-10s/f%05d.png
           echo "frames extracted: $(ls out/frames-10s | wc -l)"
           python3 tools/blank-scan.py out/frames-10s/*.png > out/blank-scan-10s.txt
           tail -3 out/blank-scan-10s.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kashmir-jeep-10s-v2
+          name: kashmir-jeep-10s-v3
           path: |
-            out/kashmir-jeep-10s-v2.mp4
+            out/kashmir-jeep-10s-v3.mp4
             out/blank-scan-10s.txt

@@ -56,3 +56,21 @@ KOKORO_MODEL=... KOKORO_VOICES=... python3 tools/voice.py stories/kashmir-jeep/s
   realistic jeep GLB exists in the allowed CC0 sources checked.
 - Voice/music are not in this phase; Kokoro word timestamps unproven.
 - River-boat story assets are not verified yet; it is parked.
+
+## Rio gaps + research addendum (v3)
+Implemented: warm golden fog, road snow normal/rough texture + chevron treads,
+clearcoat paint (MeshPhysicalMaterial), dark glass overlays, emissive tail-lights,
+5 shots/10s (rear chase, side, front 3/4, wheel close, wide reveal), matched
+wheel spin, tiny shake, caption box removed + shadow + higher safe area + chunk
+captions (no repetition), displaced terrain heightfield, rocks, cabin smoke,
+exhaust vapour, roof luggage, SMAA + grain, ContactShadows (local still blank-scan
+zero, ~66-69s/still swangle incl. startup).
+Audio: Kokoro-82M hm_omega Hindi Hinglish narration, measured 9.6s; engine/wind SFX
+and music pad synthesized in-house (no external sample, licence-free by construction),
+music ducked to 0.12 under narration.
+Licences: Kenney Car Kit SUV CC0, Kenney Nature Kit pine CC0, Poly Haven snow_02 CC0,
+Poly Haven Snowy Hillside HDRI CC0, Kokoro-82M Apache-2.0.
+Asset limit plainly: no free realistic/PBR jeep GLB found in allowed CC0 sources
+checked (Kenney, Poly Haven models too large/no jeep, Quaternius licence ambiguity);
+hero remains low-poly stylised, NOT realistic, no 90% claim. DOF/motion-blur not
+enabled: untested blank/time risk on swangle; SMAA+grain tested instead.

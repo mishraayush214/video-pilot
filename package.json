@@ -2,20 +2,13 @@
   "name": "story-engine",
   "version": "0.1.0",
   "private": true,
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
     "validate": "node tools/validate-story.mjs",
     "qc": "node tools/qc-report.mjs",
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts KashmirJeep out/kashmir-jeep.mp4 --gl=swangle",
-    "render:gpu": "remotion render src/index.ts KashmirJeep out/kashmir-jeep.mp4 --gl=angle",
-    "setup:local": "npm ci --no-audit --no-fund && npx remotion browser ensure",
-    "still:local": "node scripts/local-render.mjs still",
-    "motion3s:local": "node scripts/local-render.mjs motion3s",
-    "video10s:local": "node scripts/local-render.mjs video10s"
+    "render:gpu": "remotion render src/index.ts KashmirJeep out/kashmir-jeep.mp4 --gl=angle"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",
