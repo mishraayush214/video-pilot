@@ -11,16 +11,6 @@
       "wheels": "separate nodes wheel-lf/rf/lr/rr, clip wheel-roll"
     },
     {
-      "id": "rally-suv",
-      "type": "glb",
-      "status": "verified",
-      "source": "Mint Rally Raid SUV https://mint.gg/free-3d-models/rally-raid-suv",
-      "licence": "CC0 1.0",
-      "licenceFile": "assets/licences/LICENCE-mint-cc0.md",
-      "file": "public/assets/rally-suv.glb",
-      "wheels": "static single mesh - parked/hero only"
-    },
-    {
       "id": "boat",
       "type": "glb",
       "status": "verified",
