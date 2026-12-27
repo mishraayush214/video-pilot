@@ -33,7 +33,12 @@ def main():
         left = [im.getpixel((2,y)) for y in range(h//4, 3*h//4, 8)]
         right = [im.getpixel((w-3,y)) for y in range(h//4, 3*h//4, 8)]
         dark = lambda c: sum(c) < 260
-        if sum(map(dark,left)) > len(left)*0.5 and sum(map(dark,right)) > len(right)*0.5: crop += 1
+        # cropped subject = dark AND uniform edge columns; buildings/road
+        # edges have variance (windows, dashes) and must not false-positive
+        def uniform_dark(col):
+            lum = [sum(c) for c in col]
+            return sum(map(dark,col)) > len(col)*0.5 and statistics.pstdev(lum) < 60
+        if uniform_dark(left) and uniform_dark(right): crop += 1
     sha = hashlib.sha256(open(path,'rb').read()).hexdigest()
     fails = []
     if blank: fails.append(f'blank frames {blank}')

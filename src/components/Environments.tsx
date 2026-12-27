@@ -191,7 +191,7 @@ const River: React.FC<{seed: number; t: number}> = ({seed, t}) => (
       );
     })}
     <GlbScatter asset="pine-cc0" seed={seed + 9} count={36} minX={15} spreadX={18}
-      zMin={-4} zMax={42} sMin={2.2} sMax={3.8} tint="#5f7a63" />
+      zMin={-4} zMax={42} sMin={2.2} sMax={3.8} tint="#e2eee2" />
     <Cabin position={[-9.2, -0.35, 22]} rotationY={0.6} scale={1.0} />
   </>
 );

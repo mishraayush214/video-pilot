@@ -30,7 +30,7 @@
       "lighting": "dawn",
       "camera": {
         "preset": "river-drift",
-        "distance": 1.0
+        "distance": 1.3
       },
       "actors": [
         {
@@ -48,7 +48,8 @@
             ]
           ],
           "animation": "float",
-          "scale": 2.6
+          "scale": 1.85,
+          "paint": "#9aa78f"
         }
       ],
       "effects": {
