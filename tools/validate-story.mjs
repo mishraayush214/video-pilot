@@ -29,16 +29,22 @@ export function validate(story) {
     if (!CAMERAS.includes(s.camera?.type)) errors.push(`${p} unknown camera ${s.camera?.type}`);
     if (!PARTICLES.includes(s.effects?.particles ?? null)) errors.push(`${p} unknown particles`);
     if (!REFLECTIONS.includes(s.effects?.reflection ?? null)) errors.push(`${p} unknown reflection`);
+    for (const a of registry.assets) {
+      if (a.status === 'verified') {
+        if (!a.licenceFile || !existsSync(join(root, a.licenceFile)))
+          errors.push(`asset ${a.id} verified but licence file missing: ${a.licenceFile}`);
+        if (!a.file || !existsSync(join(root, a.file)))
+          errors.push(`asset ${a.id} verified but file missing: ${a.file}`);
+      }
+    }
     const hdri = byId.get(s.hdri);
     if (s.hdri && !hdri) errors.push(`${p} hdri ${s.hdri} not in registry`);
-    if (hdri && hdri.status !== 'verified') warnings.push(`${p} hdri ${s.hdri} not downloaded/verified, sky-dome fallback`);
+    if (hdri && hdri.status !== 'verified') errors.push(`${p} hdri ${s.hdri} not verified`);
     (s.actors || []).forEach((a) => {
       const asset = byId.get(a.asset);
       if (!asset) errors.push(`${p} actor asset ${a.asset} not in registry`);
-      else if (asset.status !== 'verified' && !a.fallback)
-        errors.push(`${p} asset ${a.asset} unverified and no fallback`);
       else if (asset.status !== 'verified')
-        warnings.push(`${p} asset ${a.asset} unverified, using fallback ${a.fallback}`);
+        errors.push(`${p} asset ${a.asset} not verified (no fallback actors allowed)`);
     });
   });
   return {errors, warnings};

@@ -28,9 +28,24 @@ npx remotion render src/index.ts KashmirJeep out/jeep.mp4 --gl=swangle # no GPU,
 node tools/qc-report.mjs stories/kashmir-jeep/story.json out/jeep.mp4
 KOKORO_MODEL=... KOKORO_VOICES=... python3 tools/voice.py stories/kashmir-jeep/story.json
 
+## Gate phase (image-first)
+- ONE still only (1080x1920, frame 150) for strict review. The Actions
+  workflow renders no video until the still is approved.
+- Real CC0 assets, licence-verified in assets/registry.json: Kenney Car
+  Kit SUV + Nature Kit pine (CC0), Poly Haven snow texture + Snowy
+  Hillside HDRI (CC0). Licence files in assets/licences/.
+- All async assets (GLB/HDRI/textures/fonts) are delayRender-gated via
+  manual loaders (src/core/useAsset.ts). Suspending drei loaders +
+  delayRender in the same component leaked handles and timed out.
+- tools/blank-scan.py scans every frame of a video (or a still) and
+  fails the build on even one blank/blue frame. The previous 10s video
+  had ~half its frames blank blue despite sampled QC; sampled QC is gone.
+- Captions: one fixed pill block, max two lines, no second layer.
+- Official Remotion Agent Skills installed in .agents/skills
+  (npx remotion skills add, source remotion-dev/skills).
+
 ## Honest gaps
-- CC0 GLB/HDRI assets not yet downloaded; procedural fallback actors +
-  sky dome render until registry entries are verified with License.txt.
-- Compile/render not verified in author sandbox (npm absent there).
-- Voice measured duration may differ from scene target; fit-voice retime
-  step must use timings.json before final render.
+- The Kenney SUV/pines are low-poly stylised, not realistic. No true
+  realistic jeep GLB exists in the allowed CC0 sources checked.
+- Voice/music are not in this phase; Kokoro word timestamps unproven.
+- River-boat story assets are not verified yet; it is parked.

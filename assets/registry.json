@@ -1,10 +1,57 @@
 {
   "assets": [
-    {"id": "jeep-cc0", "type": "glb", "status": "to-download", "source": "Quaternius or Kenney free pack", "licence": "CC0 - verify License.txt in download before use", "file": "public/assets/jeep.glb"},
-    {"id": "boat-cc0", "type": "glb", "status": "to-download", "source": "Kenney watercraft / Quaternius", "licence": "CC0 - verify License.txt in download before use", "file": "public/assets/boat.glb"},
-    {"id": "pine-cc0", "type": "glb", "status": "to-download", "source": "Kenney nature kit", "licence": "CC0 - verify License.txt in download before use", "file": "public/assets/pine.glb"},
-    {"id": "snow-hdri", "type": "hdri", "status": "to-download", "source": "Poly Haven", "licence": "CC0 https://polyhaven.com/license", "file": "public/assets/snow-sky.hdr"},
-    {"id": "river-hdri", "type": "hdri", "status": "to-download", "source": "Poly Haven", "licence": "CC0 https://polyhaven.com/license", "file": "public/assets/river-sky.hdr"}
+    {
+      "id": "jeep-cc0",
+      "type": "glb",
+      "status": "verified",
+      "source": "Kenney Car Kit 3.1 (kenney.nl) suv.glb, no brand/trademark",
+      "licence": "CC0",
+      "licenceFile": "assets/licences/License-kenney-car-kit.txt",
+      "file": "public/assets/suv.glb"
+    },
+    {
+      "id": "pine-cc0",
+      "type": "glb",
+      "status": "verified",
+      "source": "Kenney Nature Kit tree_pineTallD_detailed.glb",
+      "licence": "CC0",
+      "licenceFile": "assets/licences/License-kenney-nature-kit.txt",
+      "file": "public/assets/pine.glb"
+    },
+    {
+      "id": "snow-texture",
+      "type": "texture",
+      "status": "verified",
+      "source": "Poly Haven snow_02 (diff/nor/rough, resized 1k)",
+      "licence": "CC0 https://polyhaven.com/license",
+      "licenceFile": "assets/licences/LICENCE-polyhaven-snow_02.md",
+      "file": "public/assets/snow-diff.jpg"
+    },
+    {
+      "id": "snowy-hillside-hdri",
+      "type": "hdri",
+      "status": "verified",
+      "source": "Poly Haven Snowy Hillside 2k",
+      "licence": "CC0 https://polyhaven.com/license",
+      "licenceFile": "assets/licences/LICENCE-polyhaven-snowy_hillside.md",
+      "file": "public/assets/snowy-hillside.hdr"
+    },
+    {
+      "id": "boat-cc0",
+      "type": "glb",
+      "status": "to-download",
+      "source": "Kenney watercraft / Quaternius",
+      "licence": "CC0 - verify before use",
+      "file": "public/assets/boat.glb"
+    },
+    {
+      "id": "river-hdri",
+      "type": "hdri",
+      "status": "to-download",
+      "source": "Poly Haven",
+      "licence": "CC0 https://polyhaven.com/license",
+      "file": "public/assets/river-sky.hdr"
+    }
   ],
-  "rule": "Validator fails any story using an asset whose status is not 'verified' with a License.txt path recorded. Procedural fallback actors render until then, labelled in QC."
+  "rule": "Verified = CC0 source + licence file in repo + asset file present. Validator errors otherwise. No asset without a registry entry."
 }

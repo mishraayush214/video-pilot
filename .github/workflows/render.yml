@@ -1,4 +1,8 @@
-name: Render Story Engine
+name: Story Engine Still Gate
+
+# GATE: image-first phase. ONE still only (1080x1920) for strict review.
+# Full video render jobs are intentionally REMOVED until the still is
+# approved. Do not re-add render/merge jobs before that approval.
 
 on:
   workflow_dispatch:
@@ -14,14 +18,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Validate stories
-        run: node tools/validate-story.mjs stories/kashmir-jeep/story.json stories/river-boat/story.json
+          cache: npm
+      - name: Install dependencies (lockfile)
+        run: npm ci --no-audit --no-fund
+      - name: Validate hero story + asset licence gate
+        run: node tools/validate-story.mjs stories/kashmir-jeep/story.json
       - name: Typecheck
         run: npm run typecheck
 
-  stills:
+  still:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -30,117 +35,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
-      - name: Render stills (frame 150 = 5s), retry once if blank
+      - name: Render ONE gate still (frame 150 = 5s, swangle, no GPU on Actions)
         run: |
           mkdir -p out
           pip install --quiet pillow
-          check_png() {
-            python3 - "$1" <<'PY'
-          import sys
-          from PIL import Image
-          import statistics
-          im = Image.open(sys.argv[1]).convert('L')
-          top = im.crop((0, 0, im.width, 900)).resize((108, 90))
-          sd = statistics.pstdev(list(top.getdata()))
-          print(sys.argv[1], 'top-half stdev', round(sd, 2))
-          sys.exit(0 if sd > 12 else 1)
-          PY
-          }
-          npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-frame150.png --frame=150 --gl=swangle
-          check_png out/kashmir-jeep-frame150.png || npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-frame150.png --frame=150 --gl=swangle
-          check_png out/kashmir-jeep-frame150.png
-          npx remotion still src/index.ts RiverBoat out/river-boat-frame150.png --frame=150 --gl=swangle
-          check_png out/river-boat-frame150.png || npx remotion still src/index.ts RiverBoat out/river-boat-frame150.png --frame=150 --gl=swangle
-          check_png out/river-boat-frame150.png
+          npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-still.png --frame=150 --gl=swangle
           ls -lh out
+      - name: Blank/blue scan (fail build on even one blank frame)
+        run: python3 tools/blank-scan.py out/kashmir-jeep-still.png
       - uses: actions/upload-artifact@v4
         with:
-          name: story-engine-stills
-          path: out/*.png
-
-  render:
-    needs: check
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        chunk: [0, 1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
-      - name: Install Chrome for Remotion
-        run: npx remotion browser ensure
-      - name: Render chunk (60 frames each, 300 total = 10s at 30fps), retry if blank
-        run: |
-          mkdir -p out
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install --quiet pillow
-          START=$(( ${{ matrix.chunk }} * 60 ))
-          END=$(( START + 59 ))
-          check_chunk() {
-            ffmpeg -y -v error -i out/chunk-${{ matrix.chunk }}.mp4 -vf "select='eq(n\,30)'" -vframes 1 out/qc-chunk.png
-            python3 - <<'PY'
-          import statistics, sys
-          from PIL import Image
-          im = Image.open('out/qc-chunk.png').convert('L')
-          top = im.crop((0, 0, im.width, 900)).resize((108, 90))
-          sd = statistics.pstdev(list(top.getdata()))
-          print('chunk mid-frame top-half stdev', round(sd, 2))
-          sys.exit(0 if sd > 12 else 1)
-          PY
-          }
-          for attempt in 1 2 3; do
-            echo "render attempt $attempt"
-            npx remotion render src/index.ts KashmirJeep out/chunk-${{ matrix.chunk }}.mp4 --gl=swangle --frames=${START}-${END} --concurrency=1
-            if check_chunk; then break; fi
-            if [ "$attempt" = "3" ]; then echo "chunk still blank after 3 attempts"; exit 1; fi
-          done
-          ls -lh out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kashmir-jeep-chunk-${{ matrix.chunk }}
-          path: out/chunk-${{ matrix.chunk }}.mp4
-
-  merge:
-    needs: render
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: kashmir-jeep-chunk-*
-          merge-multiple: true
-          path: chunks
-      - name: Merge chunks with ffmpeg and QC frames (fail if blank)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install --quiet pillow
-          for i in 0 1 2 3 4; do echo "file '$PWD/chunks/chunk-$i.mp4'"; done > list.txt
-          ffmpeg -y -f concat -safe 0 -i list.txt -c copy kashmir-jeep-10s.mp4
-          ffprobe -v error -show_entries stream=width,height,r_frame_rate,nb_frames -show_entries format=duration,size -of default=noprint_wrappers=1 kashmir-jeep-10s.mp4
-          for n in 30 150 270; do
-            ffmpeg -y -v error -i kashmir-jeep-10s.mp4 -vf "select='eq(n\,$n)'" -vframes 1 qc-frame$n.png
-          done
-          python3 - <<'PY'
-          import statistics, sys
-          from PIL import Image
-          ok = True
-          for n in (30, 150, 270):
-              im = Image.open(f'qc-frame{n}.png').convert('L')
-              top = im.crop((0, 0, im.width, 900)).resize((108, 90))
-              sd = statistics.pstdev(list(top.getdata()))
-              print(f'frame {n} top-half stdev', round(sd, 2))
-              ok = ok and sd > 12
-          sys.exit(0 if ok else 1)
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kashmir-jeep-10s
-          path: kashmir-jeep-10s.mp4
+          name: kashmir-jeep-gate-still
+          path: out/kashmir-jeep-still.png
