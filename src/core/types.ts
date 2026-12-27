@@ -8,11 +8,15 @@ export interface ActorSpec {
   scale: number;
   rotationY?: number;
   paint?: string;
+  keepMap?: boolean; // keep source texture under paint tint (boat wood)
 }
 export interface SceneSpec {
   id: string;
   durationSec: number;
-  narration: string;
+  narration: string;        // Roman Hinglish, captions only
+  narrationTts: string;     // Devanagari, Kokoro input only (never Roman)
+  voiceStartSec?: number;   // measured narration window, caption sync
+  voiceEndSec?: number;
   renderer: '3d' | 'depth-image';
   environment: 'mountain' | 'river' | 'city';
   lighting: 'golden' | 'dawn' | 'day' | 'dusk' | 'night';

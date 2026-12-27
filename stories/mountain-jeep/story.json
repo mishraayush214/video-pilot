@@ -11,20 +11,21 @@
   "voice": {
     "engine": "kokoro",
     "voice": "hm_omega",
-    "speed": 1.0
+    "speed": 0.92
   },
   "audio": {
     "narration": "audio/mountain-jeep/narration.wav",
     "sfx": "audio/mountain-jeep/sfx.wav",
     "music": "audio/mountain-jeep/music.wav",
-    "sfxVolume": 0.3,
-    "musicVolume": 0.12
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
   },
   "scenes": [
     {
       "id": "mountain-jeep-main",
       "durationSec": 10,
-      "narration": "Barf gir rahi thi, aur jeep pahadon ke beech aage badh rahi thi. Thandi hawa chal rahi thi, lekin safar rukne wala nahi tha.",
+      "narration": "Ruko... barf mein jeep fisli toh? Tyre dhans rahe the, saamne sirf safed pahad. Par jeep ruki nahi, dheere dheere badhti gayi.",
+      "narrationTts": "रुको... बर्फ़ में जीप फिसली तो? टायर धँस रहे थे, सामने सिर्फ़ सफ़ेद पहाड़. पर जीप रुकी नहीं, धीरे धीरे बढ़ती गई.",
       "renderer": "3d",
       "environment": "mountain",
       "lighting": "golden",
@@ -39,18 +40,18 @@
             [
               0,
               0,
-              0
+              -4
             ],
             [
               0.2,
               0,
-              13
+              26
             ]
           ],
           "animation": "drive",
-          "scale": 0.58,
-          "paint": "#4a5d3a",
-          "rotationY": 3.14159
+          "scale": 1.0,
+          "paint": "#1f4d4a",
+          "rotationY": 0
         }
       ],
       "effects": {
@@ -59,9 +60,12 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "jeep",
-        "pahadon"
-      ]
+        "fisli",
+        "dhans",
+        "ruki"
+      ],
+      "voiceStartSec": 0.15,
+      "voiceEndSec": 9.44
     }
   ],
   "facts": []

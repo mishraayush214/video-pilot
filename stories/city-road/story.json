@@ -11,20 +11,21 @@
   "voice": {
     "engine": "kokoro",
     "voice": "hm_omega",
-    "speed": 1.0
+    "speed": 0.92
   },
   "audio": {
     "narration": "audio/city-road/narration.wav",
     "sfx": "audio/city-road/sfx.wav",
     "music": "audio/city-road/music.wav",
-    "sfxVolume": 0.26,
-    "musicVolume": 0.12
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
   },
   "scenes": [
     {
       "id": "city-road-main",
       "durationSec": 10,
-      "narration": "Shaam ko sheher ki sadak par gaadi aage badh rahi thi, aur chaaron taraf roshni jal uthi thi.",
+      "narration": "Sabko shaam ko ghar ki jaldi kyun? City lights jal gayi, gaadi ghar ki taraf badhi. Din lamba ho, ghar paas lagta hai.",
+      "narrationTts": "सबको शाम को घर की जल्दी क्यों? सिटी लाइट्स जल गई, गाड़ी घर की तरफ बढ़ी. दिन लंबा हो, घर पास लगता है.",
       "renderer": "3d",
       "environment": "city",
       "lighting": "dusk",
@@ -39,18 +40,18 @@
             [
               0,
               0,
-              0
+              -4
             ],
             [
               0.2,
               0,
-              13
+              26
             ]
           ],
           "animation": "drive",
-          "scale": 0.58,
-          "paint": "#33506e",
-          "rotationY": 3.14159
+          "scale": 1.0,
+          "paint": "#2a4258",
+          "rotationY": 0
         }
       ],
       "effects": {
@@ -59,9 +60,12 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "sheher",
-        "sadak"
-      ]
+        "ghar",
+        "jaldi",
+        "kyun"
+      ],
+      "voiceStartSec": 0.15,
+      "voiceEndSec": 8.96
     }
   ],
   "facts": []

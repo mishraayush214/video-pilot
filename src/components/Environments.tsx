@@ -6,49 +6,182 @@ import {assetFile} from '../core/assets';
 import {softDotTexture} from './particles';
 
 // Scene templates selected by story data: mountain | river | city.
-// Terrain is a heightfield with vertex colour by height+slope (research §2/§3),
-// replacing cone "paper mountains". Foreground exclusion: nothing tall within
-// |x| < 4.2 of the road/river centre line (V3 foreground-covering defect).
+// Visual rules (research/VISUAL_RESEARCH.md): gradient sky with fog colour
+// exactly equal to horizon colour, one warm key + cool hemisphere fill +
+// rim, shadow camera follows the lead actor, palette-locked colours,
+// foreground/mid/background layers in every shot, real-world scale.
 
-export const LightingRig: React.FC<{preset: string}> = ({preset}) => {
-  const conf: Record<string, {sun: [number, number, number]; color: string; intensity: number; hemi: number; bg: string}> = {
-    golden: {sun: [-14, 4.5, -6], color: '#ff9a4d', intensity: 4.0, hemi: 0.2, bg: '#eebd8f'},
-    dawn: {sun: [12, 5, -6], color: '#ffc490', intensity: 2.8, hemi: 0.5, bg: '#f0c9a0'},
-    day: {sun: [8, 16, -8], color: '#fff2e0', intensity: 3.0, hemi: 0.7, bg: '#bcd6ee'},
-    dusk: {sun: [-12, 4, 8], color: '#ff9a5c', intensity: 2.6, hemi: 0.35, bg: '#e8a878'},
-    night: {sun: [-6, 12, -8], color: '#9db8e8', intensity: 0.9, hemi: 0.3, bg: '#1c2a3e'},
-  };
-  const c = conf[preset] ?? conf.day;
+
+// Procedural canvas textures (free, no assets): snow/ground noise breakup,
+// pavement grid, water streaks. They multiply material colour.
+const canvasTexture = (draw: (ctx: CanvasRenderingContext2D, size: number) => void,
+  repeat: [number, number]): THREE.CanvasTexture => {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  draw(canvas.getContext('2d')!, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+};
+const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => {
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 5200; i++) {
+    const v = 228 + Math.floor(seeded(i, 7) * 27);
+    ctx.fillStyle = `rgb(${v - 12},${v - 4},${v + 4})`;
+    ctx.fillRect(seeded(i, 11) * size, seeded(i, 13) * size, 2, 2);
+  }
+}, repeat);
+const pavementTexture = () => canvasTexture((ctx, size) => {
+  ctx.fillStyle = '#e8e8e8'; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 2600; i++) {
+    const v = 195 + Math.floor(seeded(i, 17) * 45);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 2, 2);
+  }
+  ctx.strokeStyle = 'rgba(70,74,80,0.55)'; ctx.lineWidth = 3;
+  ctx.strokeRect(0, 0, size, size);
+  ctx.beginPath(); ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
+  ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
+}, [26, 26]);
+const waterTexture = () => canvasTexture((ctx, size) => {
+  ctx.fillStyle = '#c4d4da'; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 130; i++) {
+    const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
+    const len = 18 + seeded(i, 37) * 60;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.35)' : 'rgba(60,90,105,0.18)';
+    ctx.lineWidth = 1 + seeded(i, 41) * 2;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+  }
+}, [2, 10]);
+
+export interface LightingConf {
+  zenith: string; mid: string; horizon: string;
+  sun: [number, number, number]; sunColor: string; sunIntensity: number;
+  hemiSky: string; hemiGround: string; hemi: number;
+  rim: [number, number, number]; rimColor: string; rimIntensity: number;
+  envIntensity: number; fogNear: number; fogFar: number;
+}
+
+export const LIGHTING: Record<string, LightingConf> = {
+  golden: {zenith: '#6f96c4', mid: '#e8b07e', horizon: '#f2c894',
+    sun: [14, 4.5, 6], sunColor: '#ffb87a', sunIntensity: 3.0,
+    hemiSky: '#8fb0d8', hemiGround: '#d8c4a8', hemi: 0.48,
+    rim: [-10, 6, 16], rimColor: '#ffd2a0', rimIntensity: 0.85,
+    envIntensity: 0.35, fogNear: 32, fogFar: 110},
+  dawn: {zenith: '#7ba7c9', mid: '#ecc493', horizon: '#f0d9ac',
+    sun: [14, 4.2, -6], sunColor: '#ffc490', sunIntensity: 2.6,
+    hemiSky: '#a8c4dc', hemiGround: '#d8c8a8', hemi: 0.5,
+    rim: [-10, 6, 14], rimColor: '#ffe0b8', rimIntensity: 0.9,
+    envIntensity: 0.4, fogNear: 34, fogFar: 115},
+  day: {zenith: '#6f9fd0', mid: '#bcd6ee', horizon: '#e3ecf2',
+    sun: [10, 18, -8], sunColor: '#fff1dd', sunIntensity: 3.0,
+    hemiSky: '#bcd2ea', hemiGround: '#cfc4ae', hemi: 0.55,
+    rim: [-8, 8, 14], rimColor: '#ffffff', rimIntensity: 0.4,
+    envIntensity: 0.55, fogNear: 40, fogFar: 130},
+  dusk: {zenith: '#4a5a86', mid: '#c98a6a', horizon: '#e8a878',
+    sun: [15, 3.0, 8], sunColor: '#ff9a5c', sunIntensity: 2.2,
+    hemiSky: '#7d84b8', hemiGround: '#c9a184', hemi: 0.4,
+    rim: [-10, 5, 16], rimColor: '#ffb088', rimIntensity: 0.9,
+    envIntensity: 0.25, fogNear: 28, fogFar: 95},
+  night: {zenith: '#101c30', mid: '#24344e', horizon: '#3a4a63',
+    sun: [-8, 14, -8], sunColor: '#a9c2e8', sunIntensity: 0.8,
+    hemiSky: '#33415e', hemiGround: '#2a2e38', hemi: 0.18,
+    rim: [8, 6, 14], rimColor: '#ffd9a0', rimIntensity: 0.5,
+    envIntensity: 0.12, fogNear: 22, fogFar: 80},
+};
+
+const SkyDome: React.FC<{conf: LightingConf}> = ({conf}) => {
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {
+      zenith: {value: new THREE.Color(conf.zenith)},
+      mid: {value: new THREE.Color(conf.mid)},
+      horizon: {value: new THREE.Color(conf.horizon)},
+      below: {value: new THREE.Color(conf.horizon).multiplyScalar(0.92)},
+      sunDir: {value: new THREE.Vector3(...conf.sun).normalize()},
+      sunColor: {value: new THREE.Color(conf.sunColor)},
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vDir;
+      uniform vec3 zenith; uniform vec3 mid; uniform vec3 horizon;
+      uniform vec3 below; uniform vec3 sunDir; uniform vec3 sunColor;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec3 dir = normalize(vDir);
+        float h = dir.y;
+        vec3 col = mix(horizon, mid, smoothstep(0.02, 0.18, h));
+        col = mix(col, zenith, smoothstep(0.18, 0.55, h));
+        col = mix(below, col, smoothstep(-0.08, 0.02, h));
+        float s = max(dot(dir, sunDir), 0.0);
+        col += sunColor * (pow(s, 24.0) * 0.55 + pow(s, 350.0) * 1.2);
+        col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }), [conf]);
+  return (
+    <mesh material={material} position={[0, 0, 14]} renderOrder={-10} frustumCulled={false}>
+      <sphereGeometry args={[280, 32, 16]} />
+    </mesh>
+  );
+};
+
+export const LightingRig: React.FC<{preset: string; lead: [number, number, number]}> =
+({preset, lead}) => {
+  const conf = LIGHTING[preset] ?? LIGHTING.day;
+  const target = useMemo(() => new THREE.Object3D(), []);
+  // Shadow frustum follows the lead actor, snapped to a 1 m grid so texels
+  // do not swim. 2048 map over +/-14 m = 73 texels/m.
+  const snapX = Math.round(lead[0]), snapZ = Math.round(lead[2]);
   return (
     <>
-      <color attach="background" args={[c.bg]} />
-      <hemisphereLight args={['#bcd2ea', '#e6ddcf', c.hemi]} />
-      <directionalLight position={c.sun} intensity={c.intensity} color={c.color} castShadow
-        shadow-mapSize={[1024, 1024]} shadow-camera-left={-18} shadow-camera-right={18}
-        shadow-camera-top={18} shadow-camera-bottom={-18} shadow-radius={4}
-        shadow-bias={-0.0004} shadow-normalBias={0.02} />
-      <directionalLight position={[9, 5, 14]} intensity={0.22} color="#c7dcf5" />
+      <SkyDome conf={conf} />
+      <hemisphereLight args={[conf.hemiSky, conf.hemiGround, conf.hemi]} />
+      <primitive object={target} position={[snapX, 0, snapZ]} />
+      <directionalLight target={target}
+        position={[snapX + conf.sun[0], conf.sun[1], snapZ + conf.sun[2]]}
+        intensity={conf.sunIntensity} color={conf.sunColor} castShadow
+        shadow-mapSize={[2048, 2048]} shadow-camera-left={-14} shadow-camera-right={14}
+        shadow-camera-top={14} shadow-camera-bottom={-14}
+        shadow-camera-near={1} shadow-camera-far={60}
+        shadow-radius={3} shadow-bias={-0.0002} shadow-normalBias={0.03} />
+      <directionalLight position={[lead[0] + conf.rim[0], conf.rim[1], lead[2] + conf.rim[2]]}
+        intensity={conf.rimIntensity} color={conf.rimColor} />
     </>
   );
 };
 
-const HdriGate: React.FC = () => { useHdriEnvironment('assets/snowy-hillside.hdr'); return null; };
+const HdriGate: React.FC<{intensity: number}> = ({intensity}) => {
+  useHdriEnvironment('assets/snowy-hillside.hdr', intensity);
+  return null;
+};
 
 // Layered-sine heightfield; valley carved along x=0 so the road/river sits flat.
-const heightAt = (x: number, z: number, amp: number) => {
-  const valley = Math.min(1, Math.max(0, (Math.abs(x) - 3.2) / 9));
+export const heightAt = (x: number, z: number, amp: number) => {
+  const valley = Math.min(1, Math.max(0, (Math.abs(x) - 6) / 10));
   const v = valley * valley;
   const hills = Math.sin(x * 0.16 + z * 0.05) * Math.cos(z * 0.11) * 2.2
     + Math.sin(x * 0.045 - z * 0.03) * 5.5
     + Math.sin((x + z) * 0.35) * 0.5;
-  const far = Math.max(0, (z - 34) / 26) * 13 * (0.6 + 0.4 * Math.sin(x * 0.08));
+  const far = Math.max(0, (z - 34) / 26) * 20 * (0.6 + 0.4 * Math.sin(x * 0.08));
   return v * hills * amp + far - 0.12;
 };
 
 const Terrain: React.FC<{palette: {low: string; rock: string; high: string}; amp?: number}> =
 ({palette, amp = 1}) => {
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(110, 120, 56, 56);
+    const g = new THREE.PlaneGeometry(110, 120, 128, 128);
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position;
     const colors = new Float32Array(pos.count * 3);
@@ -61,37 +194,67 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string}; amp
       const dx = heightAt(x + 0.8, z, amp) - heightAt(x - 0.8, z, amp);
       const dz = heightAt(x, z + 0.8, amp) - heightAt(x, z - 0.8, amp);
       const up = 1 / Math.sqrt(1 + (dx * dx + dz * dz) / 2.56);
-      const rockW = Math.min(1, Math.max(0, (0.86 - up) * 3.2));
+      const rockW = Math.min(1, Math.max(0, (0.80 - up) * 3.2));
       const highW = Math.min(1, Math.max(0, (y - 3.2) / 6)) * Math.min(1, Math.max(0, (up - 0.45) * 2.4));
       c.copy(low).lerp(rock, rockW).lerp(high, highW);
-      colors.set([c.r, c.g, c.b], i * 3);
+      // Deterministic value breakup so facets never read as flat paper.
+      const n = 0.92 + seeded(Math.round(x * 3), Math.round(z * 3)) * 0.16;
+      colors.set([c.r * n, c.g * n, c.b * n], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
   }, [palette, amp]);
+  const map = useMemo(() => noiseTexture([26, 26]), []);
   return (
     <mesh receiveShadow geometry={geo}>
-      <meshStandardMaterial vertexColors roughness={0.96} metalness={0} />
+      <meshStandardMaterial vertexColors map={map} roughness={0.88} metalness={0} envMapIntensity={0.35} />
+    </mesh>
+  );
+};
+
+// Distant ridge silhouette layer; fog does the aerial perspective.
+const Ridge: React.FC<{z: number; baseH: number; varH: number; color: string; seed: number}> =
+({z, baseH, varH, color, seed}) => {
+  const geo = useMemo(() => {
+    const seg = 56, positions: number[] = [], indices: number[] = [];
+    for (let i = 0; i <= seg; i++) {
+      const x = -130 + (260 * i) / seg;
+      const h = baseH + varH * (0.5 + 0.5 * Math.sin(i * 0.7 + seed) * Math.sin(i * 0.23 + seed * 2));
+      positions.push(x, -3, 0, x, h, 0);
+      if (i < seg) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    return g;
+  }, [baseH, varH, seed]);
+  return (
+    <mesh geometry={geo} position={[0, 0, z]}>
+      <meshBasicMaterial color={color} side={THREE.DoubleSide} />
     </mesh>
   );
 };
 
 const Road: React.FC<{color: string; track: string; width?: number; dashes?: boolean}> =
-({color, track, width = 3.6, dashes = false}) => (
+({color, track, width = 4.4, dashes = false}) => (
   <group>
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 14]}>
-      <planeGeometry args={[width, 52]} />
-      <meshStandardMaterial color={color} roughness={0.92} />
+      <planeGeometry args={[width, 64]} />
+      <meshStandardMaterial color={color} roughness={0.72} envMapIntensity={0.45} />
     </mesh>
-    {[-0.85, 0.85].map((x) => (
+    {[-0.87, 0.87].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.035, 14]}>
-        <planeGeometry args={[0.42, 52]} />
-        <meshStandardMaterial color={track} roughness={0.88} />
+        <planeGeometry args={[0.5, 64]} />
+        <meshStandardMaterial color={track} roughness={0.6} envMapIntensity={0.45} />
       </mesh>
     ))}
-    {dashes ? Array.from({length: 26}, (_, i) => (
-      <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.045, -8 + i * 1.9]}>
+    {dashes ? Array.from({length: 34}, (_, i) => (
+      <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.045, -14 + i * 1.9]}>
         <planeGeometry args={[0.14, 0.9]} />
         <meshStandardMaterial color="#e8e2d2" roughness={0.8} />
       </mesh>
@@ -99,169 +262,355 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
   </group>
 );
 
-const GlbScatter: React.FC<{asset: string; seed: number; count: number; minX: number;
-  spreadX: number; zMin: number; zMax: number; sMin: number; sMax: number; yBase?: number; tint?: string}> =
-({asset, seed, count, minX, spreadX, zMin, zMax, sMin, sMax, yBase = 0, tint}) => {
-  const scene = useGlb(assetFile(asset));
-  const items = useMemo(() => Array.from({length: count}, (_, i) => {
-    // Band placement: |x| >= minX always, so scatter never enters the
-    // camera corridor (|x| <= 14) and cannot cover the actor.
-    const sign = seeded(seed, i + 3) < 0.55 ? -1 : 1;
-    const x = sign * (minX + seeded(seed, i) * spreadX);
-    const z = zMin + seeded(seed, i + 50) * (zMax - zMin);
-    const s = sMin + seeded(seed, i + 90) * (sMax - sMin);
-    const clone = scene ? scene.clone(true) : new THREE.Group();
-    clone.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (mesh.isMesh) {
-        mesh.castShadow = false; mesh.receiveShadow = true;
-        if (tint) {
-          const m = (mesh.material as THREE.MeshStandardMaterial).clone();
-          if ('color' in m) m.color.multiply(new THREE.Color(tint));
-          mesh.material = m;
+// Soft contact shadow: grounds anything standing on the ground.
+export const ContactBlob: React.FC<{scale: [number, number]; opacity?: number; y?: number}> =
+({scale, opacity = 0.38, y = 0.015}) => (
+  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} scale={[scale[0], scale[1], 1]}
+    renderOrder={1}>
+    <planeGeometry args={[1, 1]} />
+    <meshBasicMaterial color="#000000" map={softDotTexture()} transparent
+      opacity={opacity} depthWrite={false} />
+  </mesh>
+);
+
+interface ScatterSpec {
+  asset: string; seed: number; count: number; minX: number; spreadX: number;
+  zMin: number; zMax: number; sMin: number; sMax: number;
+  /** GLB origin offset: y = heightAt + yFactor * scale - sink. */
+  yFactor: number; amp?: number; castShadow?: boolean;
+  materialOverride?: Record<string, string>; tintJitter?: boolean; tintColor?: string; sink?: number;
+}
+
+// Cloned GLB scatter (hero band only; far density is instanced).
+const GlbScatter: React.FC<ScatterSpec> = (spec) => {
+  const scene = useGlb(assetFile(spec.asset));
+  const items = useMemo(() => {
+    if (!scene) return [];
+    return Array.from({length: spec.count}, (_, i) => {
+      const sign = seeded(spec.seed, i + 3) < 0.55 ? -1 : 1;
+      const x = sign * (spec.minX + seeded(spec.seed, i) * spec.spreadX);
+      const z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
+      const s = spec.sMin + seeded(spec.seed, i + 90) * (spec.sMax - spec.sMin);
+      const clone = scene.clone(true);
+      const tint = 0.92 + seeded(spec.seed, i + 170) * 0.08;
+      clone.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = spec.castShadow ?? false;
+        mesh.receiveShadow = true;
+        const m = mesh.material as THREE.MeshStandardMaterial;
+        const override = spec.materialOverride?.[(m.name || '').toLowerCase()];
+        if (override) {
+          mesh.material = new THREE.MeshStandardMaterial(
+            {color: override, roughness: 0.95, envMapIntensity: 0.4});
+        } else if (spec.tintJitter && 'color' in m) {
+          const cm = m.clone();
+          cm.color.multiplyScalar(tint);
+          if (spec.tintColor) cm.color.multiply(new THREE.Color(spec.tintColor));
+          cm.roughness = 0.95; cm.metalness = 0; cm.envMapIntensity = 0.4;
+          mesh.material = cm;
         }
-      }
+      });
+      const groundY = spec.amp === 0 ? 0 : heightAt(x, z, spec.amp ?? 1);
+      const y = groundY + spec.yFactor * s - (spec.sink ?? 0.35);
+      return {x, y, z, s, clone,
+        sx: 0.9 + seeded(spec.seed, i + 210) * 0.2,
+        sy: 0.95 + seeded(spec.seed, i + 250) * 0.3,
+        rot: seeded(spec.seed, i + 130) * Math.PI * 2};
     });
-    return {x, z, s, clone, rot: seeded(seed, i + 130) * Math.PI * 2};
-  }), [seed, count, minX, spreadX, zMin, zMax, sMin, sMax, scene]);
+  }, [spec, scene]);
   return (
     <>{items.map((it, i) => (
-      <group key={i} position={[it.x, yBase, it.z]} scale={it.s} rotation={[0, it.rot, 0]}>
+      <group key={i} position={[it.x, it.y, it.z]}
+        scale={[it.s * it.sx, it.s * it.sy, it.s * it.sx]} rotation={[0, it.rot, 0]}>
         <primitive object={it.clone} />
       </group>
     ))}</>
   );
 };
 
+// Instanced Kenney pine forest (170 tris/tree): far density in 2 draw calls,
+// instance colour lerps toward fog colour with distance (aerial perspective).
+const PineForest: React.FC<{seed: number; count: number; minX: number; spreadX: number;
+  zMin: number; zMax: number; sMin: number; sMax: number; amp?: number;
+  nearColor: string; farColor: string; barkColor: string; fixedX?: number}> = (spec) => {
+  const scene = useGlb(assetFile('pine-cc0'));
+  const meshes = useMemo(() => {
+    if (!scene) return null;
+    const geos: Record<string, THREE.BufferGeometry> = {};
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh) geos[(mesh.material as THREE.Material).name] = mesh.geometry;
+    });
+    const leafGeo = geos['leafsDark'], barkGeo = geos['woodBarkDark'];
+    if (!leafGeo || !barkGeo) return null;
+    const leaf = new THREE.InstancedMesh(leafGeo,
+      new THREE.MeshStandardMaterial({roughness: 0.95, envMapIntensity: 0.4}), spec.count);
+    const bark = new THREE.InstancedMesh(barkGeo,
+      new THREE.MeshStandardMaterial({color: spec.barkColor, roughness: 0.95, envMapIntensity: 0.4}),
+      spec.count);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
+      e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    const near = new THREE.Color(spec.nearColor), far = new THREE.Color(spec.farColor),
+      c = new THREE.Color();
+    for (let i = 0; i < spec.count; i++) {
+      const sign = seeded(spec.seed, i + 3) < 0.5 ? -1 : 1;
+      const x = spec.fixedX !== undefined
+        ? sign * spec.fixedX
+        : sign * (spec.minX + Math.pow(seeded(spec.seed, i), 1.4) * spec.spreadX);
+      const z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
+      const s = spec.sMin + seeded(spec.seed, i + 90) * (spec.sMax - spec.sMin);
+      const y = (spec.amp === 0 ? 0 : heightAt(x, z, spec.amp ?? 1)) - 0.7;
+      e.set(0, seeded(spec.seed, i + 130) * Math.PI * 2, 0);
+      q.setFromEuler(e);
+      v.set(x, y, z);
+      sc.set(s * (0.9 + seeded(spec.seed, i + 210) * 0.2),
+             s * (0.95 + seeded(spec.seed, i + 250) * 0.3),
+             s * (0.9 + seeded(spec.seed, i + 290) * 0.2));
+      m4.compose(v, q, sc);
+      leaf.setMatrixAt(i, m4);
+      bark.setMatrixAt(i, m4);
+      const distK = Math.min(1, Math.abs(x) / 42);
+      c.copy(near).lerp(far, distK * 0.85)
+        .multiplyScalar(0.85 + seeded(spec.seed, i + 330) * 0.3);
+      leaf.setColorAt(i, c);
+    }
+    leaf.instanceMatrix.needsUpdate = true;
+    bark.instanceMatrix.needsUpdate = true;
+    if (leaf.instanceColor) leaf.instanceColor.needsUpdate = true;
+    leaf.receiveShadow = true; bark.receiveShadow = true;
+    leaf.frustumCulled = false; bark.frustumCulled = false;
+    return [leaf, bark];
+  }, [spec, scene]);
+  if (!meshes) return null;
+  return <>{meshes.map((m, i) => <primitive key={i} object={m} />)}</>;
+};
+
+// Instanced rocks: cheap set dressing that kills emptiness.
+const Rocks: React.FC<{seed: number; count: number; minX: number; spreadX: number;
+  amp?: number; color: string; sMax?: number}> = (spec) => {
+  const mesh = useMemo(() => {
+    const geo = new THREE.IcosahedronGeometry(0.5, 0);
+    const mat = new THREE.MeshStandardMaterial(
+      {roughness: 0.95, flatShading: true, envMapIntensity: 0.3});
+    const inst = new THREE.InstancedMesh(geo, mat, spec.count);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
+      v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+    const base = new THREE.Color(spec.color);
+    for (let i = 0; i < spec.count; i++) {
+      const sign = seeded(spec.seed, i + 3) < 0.5 ? -1 : 1;
+      let ax = spec.minX + seeded(spec.seed, i) * spec.spreadX;
+      // Keep the camera corridor (7<|x|<11.5) clear of foreground rocks.
+      if (spec.amp !== 0 && ax > 7 && ax < 11.5) ax = 11.5 + seeded(spec.seed, i + 400) * 3;
+      const x = sign * ax;
+      const z = -8 + seeded(spec.seed, i + 50) * 52;
+      const s = 0.25 + seeded(spec.seed, i + 90) * ((spec.sMax ?? 0.95) - 0.25);
+      e.set(seeded(spec.seed, i + 130) * 0.6, seeded(spec.seed, i + 170) * Math.PI * 2,
+            seeded(spec.seed, i + 210) * 0.6);
+      q.setFromEuler(e);
+      v.set(x, (spec.amp === 0 ? 0 : heightAt(x, z, spec.amp ?? 1)) + s * 0.02, z);
+      sc.set(s, s * (0.6 + seeded(spec.seed, i + 250) * 0.5), s);
+      m4.compose(v, q, sc);
+      inst.setMatrixAt(i, m4);
+      c.copy(base).multiplyScalar(0.85 + seeded(spec.seed, i + 290) * 0.3);
+      inst.setColorAt(i, c);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false;
+    return inst;
+  }, [spec]);
+  return <primitive object={mesh} />;
+};
+
 const Cabin: React.FC<{position: [number, number, number]; rotationY?: number; scale?: number}> =
 ({position, rotationY = 0, scale = 1}) => (
   <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+    <ContactBlob scale={[3.6, 3.0]} opacity={0.3} />
     <mesh castShadow receiveShadow position={[0, 0.75, 0]}>
-      <boxGeometry args={[2.4, 1.5, 1.9]} /><meshStandardMaterial color="#6e4a2f" roughness={0.9} />
+      <boxGeometry args={[2.4, 1.5, 1.9]} />
+      <meshStandardMaterial color="#6e4a2f" roughness={0.9} envMapIntensity={0.35} />
     </mesh>
     <mesh castShadow position={[0, 1.9, 0]} rotation={[0, Math.PI / 4, 0]}>
-      <coneGeometry args={[1.8, 0.85, 4]} /><meshStandardMaterial color="#e6eef6" roughness={1} flatShading />
+      <coneGeometry args={[1.8, 0.85, 4]} />
+      <meshStandardMaterial color="#e6eef6" roughness={1} flatShading envMapIntensity={0.35} />
     </mesh>
     {[-0.6, 0.6].map((x) => (
       <mesh key={x} position={[x, 0.85, 0.96]}>
         <planeGeometry args={[0.45, 0.5]} />
-        <meshStandardMaterial color="#ffd98a" emissive="#ffb84d" emissiveIntensity={1.6} toneMapped={false} />
+        <meshStandardMaterial color="#ffd98a" emissive="#ffb84d" emissiveIntensity={2.2}
+          toneMapped={false} />
       </mesh>
     ))}
   </group>
 );
 
-const MOUNTAIN_PALETTE = {low: '#eef3f9', rock: '#6d7f92', high: '#ffffff'};
-const RIVER_PALETTE = {low: '#5d7a52', rock: '#6b6a5e', high: '#8fa3b0'};
+const MOUNTAIN_PALETTE = {low: '#eef2f6', rock: '#5d6b7d', high: '#f7f3ea'};
+const RIVER_PALETTE = {low: '#5c7350', rock: '#6b6a5e', high: '#7d94a4'};
+
 const Mountain: React.FC<{seed: number}> = ({seed}) => (
   <>
-    <HdriGate />
+    <HdriGate intensity={LIGHTING.golden.envIntensity} />
     <Terrain palette={MOUNTAIN_PALETTE} />
-    <Road color="#d7e1ec" track="#b4c5d8" />
-    {[-2.15, 2.15].map((x) => (
-      <mesh key={x} castShadow receiveShadow position={[x, 0.12, 14]} rotation={[Math.PI / 2, 0, 0]}>
-        <capsuleGeometry args={[0.17, 48, 6, 12]} />
-        <meshStandardMaterial color="#f2f6fb" roughness={1} />
-      </mesh>
-    ))}
-    <GlbScatter asset="snow-pine" seed={seed} count={9} minX={15} spreadX={16}
-      zMin={-4} zMax={40} sMin={2.0} sMax={3.4} yBase={0.9} />
-    <Cabin position={[-8.6, -0.35, 18]} rotationY={0.5} scale={0.95} />
-    <Cabin position={[9.4, -0.35, 26]} rotationY={-0.6} scale={1.15} />
+    <Ridge z={62} baseH={9} varH={11} color="#6d87a3" seed={3} />
+    <Ridge z={88} baseH={15} varH={15} color="#93a9bd" seed={7} />
+    <Road color="#ccd6e0" track="#93a5b8" />
+    <GlbScatter asset="snow-pine" seed={seed} count={8} minX={6.5} spreadX={5.5}
+      zMin={-4} zMax={40} sMin={3.4} sMax={5.0} yFactor={0.95}
+      castShadow tintJitter />
+    <PineForest seed={seed + 40} count={260} minX={10} spreadX={26}
+      zMin={-12} zMax={58} sMin={3.5} sMax={6.5}
+      nearColor="#274a44" farColor="#7d97a3" barkColor="#4a3a2c" />
+    <Rocks seed={seed + 80} count={90} minX={3.2} spreadX={11} color="#6d7f92" sMax={0.7} />
+    <Cabin position={[-9.5, heightAt(-9.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
+    <Cabin position={[10.5, heightAt(10.5, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
   </>
 );
 
-const River: React.FC<{seed: number; t: number}> = ({seed, t}) => (
+const River: React.FC<{seed: number; t: number; lead: [number, number, number]}> =
+({seed, t, lead}) => {
+  const waterMap = useMemo(() => waterTexture(), []);
+  waterMap.offset.y = -((t * 0.02) % 1);
+  return (
   <>
-    <HdriGate />
+    <HdriGate intensity={LIGHTING.dawn.envIntensity} />
     <Terrain palette={RIVER_PALETTE} amp={0.75} />
+    <Ridge z={66} baseH={7} varH={9} color="#68879a" seed={5} />
+    <Ridge z={92} baseH={12} varH={13} color="#93aeb8" seed={9} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 14]}>
-      <planeGeometry args={[7.5, 56]} />
-      <meshPhysicalMaterial color="#2e5a6e" roughness={0.12} metalness={0.05}
-        clearcoat={0.7} clearcoatRoughness={0.18} envMapIntensity={1.5} />
+      <planeGeometry args={[10, 64]} />
+      <meshPhysicalMaterial color="#38667a" map={waterMap} roughness={0.14} metalness={0}
+        clearcoat={0.6} clearcoatRoughness={0.15} envMapIntensity={1.3} />
     </mesh>
+    {[-5.6, 5.6].map((x) => (
+      <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.04, 14]}>
+        <planeGeometry args={[1.8, 64]} />
+        <meshStandardMaterial color="#4a5a4c" roughness={0.95} envMapIntensity={0.3} />
+      </mesh>
+    ))}
+    {/* Sun glitter streaks drifting downstream. */}
     {Array.from({length: 40}, (_, i) => {
-      const z = -8 + ((i * 1.37 + t * 1.1) % 48);
-      const x = (seeded(seed, i + 400) - 0.5) * 6.4;
+      const z = -10 + ((i * 1.37 + t * 1.1) % 52);
+      const x = (seeded(seed, i + 400) - 0.5) * 8.4;
       return (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.09, z]}>
           <planeGeometry args={[0.5 + seeded(seed, i) * 0.9, 0.07]} />
-          <meshBasicMaterial color="#cfe4ee" transparent opacity={0.35} depthWrite={false} />
+          <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
+            opacity={0.18 + 0.22 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
-    <GlbScatter asset="pine-cc0" seed={seed + 9} count={36} minX={15} spreadX={18}
-      zMin={-4} zMax={42} sMin={2.2} sMax={3.8} tint="#e2eee2" />
-    <Cabin position={[-9.2, -0.35, 22]} rotationY={0.6} scale={1.0} />
+    {/* Wake: two fading foam strips behind the boat. */}
+    <group position={[lead[0], 0.085, lead[2] - 1.9]}>
+      {[-1, 1].map((s) => (
+        <mesh key={s} rotation={[-Math.PI / 2, 0, s * 0.21]} position={[s * 0.8, 0, -1.9]}>
+          <planeGeometry args={[0.22, 3.8]} />
+          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.08} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+    <GlbScatter asset="pine-cc0" seed={seed + 9} count={6} minX={6.2} spreadX={2.5}
+      zMin={-4} zMax={38} sMin={3.6} sMax={5.2} yFactor={0} amp={0.75} castShadow sink={0.7}
+      materialOverride={{leafsdark: '#33523e', woodbarkdark: '#5a4632'}} />
+    <PineForest seed={seed + 49} count={220} minX={10} spreadX={22}
+      zMin={-12} zMax={56} sMin={3.5} sMax={6.5} amp={0.75}
+      nearColor="#2c5546" farColor="#7d97a3" barkColor="#5a4632" />
+    <Rocks seed={seed + 89} count={40} minX={5.2} spreadX={5} amp={0.75} color="#6b6a5e" />
+    <Cabin position={[-10, heightAt(-10, 24, 0.75) - 0.1, 24]} rotationY={0.6} scale={1.6} />
   </>
-);
+  );
+};
 
-const StreetLight: React.FC<{position: [number, number, number]}> = ({position}) => (
+const StreetLight: React.FC<{position: [number, number, number]; leadZ: number}> =
+({position, leadZ}) => (
   <group position={position}>
     <mesh castShadow position={[0, 2.2, 0]}>
-      <cylinderGeometry args={[0.05, 0.07, 4.4, 8]} />
+      <cylinderGeometry args={[0.035, 0.05, 4.4, 8]} />
       <meshStandardMaterial color="#3c4248" roughness={0.6} metalness={0.6} />
     </mesh>
     <mesh position={[0, 4.45, 0]}>
       <sphereGeometry args={[0.16, 12, 12]} />
-      <meshStandardMaterial color="#ffe6b0" emissive="#ffc46b" emissiveIntensity={2.4} toneMapped={false} />
+      <meshStandardMaterial color="#ffe6b0" emissive="#ffc46b" emissiveIntensity={2.4}
+        toneMapped={false} />
     </mesh>
-    <pointLight position={[0, 4.4, 0]} intensity={6} distance={11} color="#ffd9a0" />
+    {/* Only the nearest lamps carry a real point light (swangle budget). */}
+    {Math.abs(position[2] - leadZ) < 11 ? (
+      <pointLight position={[0, 4.4, 0]} intensity={14} distance={12} decay={2} color="#ffd9a0" />
+    ) : null}
   </group>
 );
 
-const City: React.FC<{seed: number}> = ({seed}) => (
+const City: React.FC<{seed: number; lead: [number, number, number]}> = ({seed, lead}) => {
+  const groundMap = useMemo(() => pavementTexture(), []);
+  return (
   <>
-    <HdriGate />
+    <HdriGate intensity={LIGHTING.dusk.envIntensity} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 16]}>
-      <planeGeometry args={[90, 90]} />
-      <meshStandardMaterial color="#565b60" roughness={0.97} />
+      <planeGeometry args={[120, 110]} />
+      <meshStandardMaterial color="#6a6e73" map={groundMap} roughness={0.97} envMapIntensity={0.3} />
     </mesh>
-    <Road color="#33373c" track="#2b2f34" width={5.2} dashes />
-    {[-3.1, 3.1].map((x) => (
+    <Road color="#4d545c" track="#3d434a" width={6.4} dashes />
+    {[-3.75, 3.75].map((x) => (
       <mesh key={x} receiveShadow position={[x, 0.07, 14]}>
-        <boxGeometry args={[1.1, 0.14, 52]} />
-        <meshStandardMaterial color="#8b9096" roughness={0.95} />
+        <boxGeometry args={[1.1, 0.14, 64]} />
+        <meshStandardMaterial color="#7d8288" roughness={0.95} envMapIntensity={0.3} />
       </mesh>
     ))}
-    <GlbScatter asset="apartment" seed={seed + 21} count={7} minX={15.5} spreadX={10}
-      zMin={-2} zMax={40} sMin={7.5} sMax={10.5} yBase={7.1} />
-    <GlbScatter asset="indian-apartment" seed={seed + 33} count={6} minX={16.5} spreadX={12}
-      zMin={2} zMax={44} sMin={6.5} sMax={9} yBase={6.2} />
-    {Array.from({length: 8}, (_, i) => (
-      <StreetLight key={i} position={[i % 2 === 0 ? -3.4 : 3.4, 0, -2 + i * 5.6]} />
+    <GlbScatter asset="apartment" seed={seed + 21} count={6} minX={14} spreadX={10}
+      zMin={-6} zMax={44} sMin={8} sMax={11} yFactor={0.95} amp={0} tintJitter tintColor="#9fb2cc" />
+    <GlbScatter asset="indian-apartment" seed={seed + 33} count={5} minX={15} spreadX={11}
+      zMin={-2} zMax={48} sMin={7.5} sMax={10} yFactor={0.95} amp={0} tintJitter tintColor="#9fb2cc" />
+    <Rocks seed={seed + 61} count={48} minX={4.2} spreadX={0.3} amp={0} color="#35543e" sMax={0.55} />
+    {Array.from({length: 10}, (_, i) => (
+      <StreetLight key={i} leadZ={lead[2]}
+        position={[i % 2 === 0 ? -3.9 : 3.9, 0, -6 + i * 5.6]} />
     ))}
   </>
-);
+  );
+};
 
-export const Environment: React.FC<{kind: string; seed: number; t: number}> = ({kind, seed, t}) => {
-  if (kind === 'river') return <River seed={seed} t={t} />;
-  if (kind === 'city') return <City seed={seed} />;
+export const Environment: React.FC<{kind: string; seed: number; t: number;
+  lead: [number, number, number]}> = ({kind, seed, t, lead}) => {
+  if (kind === 'river') return <River seed={seed} t={t} lead={lead} />;
+  if (kind === 'city') return <City seed={seed} lead={lead} />;
   return <Mountain seed={seed} />;
 };
 
 // Deterministic particles with soft round sprite (no square snow).
-export const Particles: React.FC<{kind: string | null; seed: number; t: number}> = ({kind, seed, t}) => {
-  const positions = useMemo(() => {
-    if (!kind) return new Float32Array(0);
-    const count = kind === 'snow' ? 1500 : 420;
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const fall = kind === 'snow' ? 1.05 : 0.35;
-      arr[i * 3] = (seeded(seed, i + 21) - 0.5) * 24 + Math.sin(t * 0.9 + i) * 0.35;
-      arr[i * 3 + 1] = 10.5 - ((seeded(seed, i) * 10.5 + t * fall * (0.7 + seeded(seed, i + 9) * 0.6)) % 10.5);
-      arr[i * 3 + 2] = -3 + seeded(seed, i + 41) * 34;
+// Snow has two depth layers and a gentle wind drift.
+export const Particles: React.FC<{kind: string | null; seed: number; t: number}> =
+({kind, seed, t}) => {
+  const layers = useMemo(() => {
+    if (!kind) return [];
+    const make = (count: number, fall: number, seedOff: number) => {
+      const arr = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        arr[i * 3] = (seeded(seed, i + 21 + seedOff) - 0.5) * 28
+          + Math.sin(t * 0.9 + i) * 0.35 - t * 0.4;
+        arr[i * 3 + 1] = 10.5 - ((seeded(seed, i + seedOff) * 10.5
+          + t * fall * (0.7 + seeded(seed, i + 9 + seedOff) * 0.6)) % 10.5);
+        arr[i * 3 + 2] = -6 + seeded(seed, i + 41 + seedOff) * 44;
+      }
+      return arr;
+    };
+    if (kind === 'snow') {
+      return [
+        {positions: make(300, 1.15, 0), size: 0.11, opacity: 0.95},
+        {positions: make(1200, 0.95, 5000), size: 0.05, opacity: 0.6},
+      ];
     }
-    return arr;
+    return [{positions: make(420, 0.35, 0), size: 0.05, opacity: 0.7}];
   }, [kind, seed, t]);
   if (!kind) return null;
   return (
-    <points>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color="#ffffff" size={kind === 'snow' ? 0.085 : 0.05}
-        map={softDotTexture()} transparent opacity={0.9} depthWrite={false} sizeAttenuation />
-    </points>
+    <>{layers.map((layer, i) => (
+      <points key={i}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[layer.positions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial color="#ffffff" size={layer.size} map={softDotTexture()}
+          transparent opacity={layer.opacity} depthWrite={false} sizeAttenuation />
+      </points>
+    ))}</>
   );
 };

@@ -31,6 +31,13 @@ export function validate(story) {
     const p = `scenes[${i}](${s.id || '?'})`;
     if (!(s.durationSec > 0)) errors.push(`${p} durationSec must be > 0`);
     if (!s.narration) warnings.push(`${p} no narration`);
+    // Narration gate: TTS text must be Devanagari (Roman input is
+    // mispronounced as English by the Hindi phonemizer).
+    if (!s.narrationTts) errors.push(`${p} narrationTts (Devanagari) missing`);
+    else if (/[A-Za-z]/.test(s.narrationTts)) errors.push(`${p} narrationTts contains Latin letters`);
+    else if (!/[ऀ-ॿ]/.test(s.narrationTts)) errors.push(`${p} narrationTts is not Devanagari`);
+    const words = (s.narration || '').split(/\s+/).filter(Boolean).length;
+    if (words > 24) warnings.push(`${p} narration ${words} words > 24 budget for ${s.durationSec}s at speed 0.92`);
     if (!RENDERERS.includes(s.renderer)) errors.push(`${p} unknown renderer ${s.renderer}`);
     if (!ENVS.includes(s.environment)) errors.push(`${p} unknown environment ${s.environment}`);
     if (!LIGHTING.includes(s.lighting)) errors.push(`${p} unknown lighting ${s.lighting}`);

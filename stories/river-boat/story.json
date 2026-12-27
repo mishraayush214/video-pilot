@@ -11,26 +11,27 @@
   "voice": {
     "engine": "kokoro",
     "voice": "hm_omega",
-    "speed": 1.0
+    "speed": 0.92
   },
   "audio": {
     "narration": "audio/river-boat/narration.wav",
     "sfx": "audio/river-boat/sfx.wav",
     "music": "audio/river-boat/music.wav",
-    "sfxVolume": 0.22,
-    "musicVolume": 0.12
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
   },
   "scenes": [
     {
       "id": "river-boat-main",
       "durationSec": 10,
-      "narration": "Subah ki pehli roshni mein naav nadi par dheere dheere chal rahi thi, aur kinare par dhundh chhayi thi.",
+      "narration": "Itni subah, boat ja kahan rahi hai? Dhundh mein kinara dikh hi nahi raha. Phir bhi boat chalti rahi... jaise raasta yaad ho.",
+      "narrationTts": "इतनी सुबह, बोट जा कहाँ रही है? धुंध में किनारा दिख ही नहीं रहा. फिर भी बोट चलती रही... जैसे रास्ता याद हो.",
       "renderer": "3d",
       "environment": "river",
       "lighting": "dawn",
       "camera": {
         "preset": "river-drift",
-        "distance": 1.3
+        "distance": 1.0
       },
       "actors": [
         {
@@ -38,18 +39,19 @@
           "path": [
             [
               0,
-              0.12,
-              0
+              0.3,
+              -3
             ],
             [
               -0.3,
-              0.12,
-              9
+              0.3,
+              19
             ]
           ],
           "animation": "float",
-          "scale": 1.85,
-          "paint": "#9aa78f"
+          "scale": 2.15,
+          "paint": "#e8d8c8",
+          "keepMap": true
         }
       ],
       "effects": {
@@ -58,9 +60,12 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "naav",
-        "nadi"
-      ]
+        "kahan",
+        "dhundh",
+        "yaad"
+      ],
+      "voiceStartSec": 0.15,
+      "voiceEndSec": 9.0
     }
   ],
   "facts": []

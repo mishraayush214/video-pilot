@@ -68,7 +68,7 @@ export const useTextures = (files: string[]): THREE.Texture[] | null => {
   return textures;
 };
 
-export const useHdriEnvironment = (file: string): void => {
+export const useHdriEnvironment = (file: string, intensity = 0.35): void => {
   const {delayRender, continueRender, cancelRender} = useDelayRender();
   const [handle] = useState(() => delayRender(`load ${file}`, {timeoutInMilliseconds: 90000}));
   const [ready, setReady] = useState(false);
@@ -84,7 +84,10 @@ export const useHdriEnvironment = (file: string): void => {
         const pmrem = new THREE.PMREMGenerator(gl);
         const env = pmrem.fromEquirectangular(texture).texture;
         scene.environment = env;
-        scene.environmentIntensity = 0.55;
+        scene.environmentIntensity = intensity;
+        // Rotate the HDRI bright area toward the sun azimuth so clearcoat
+        // highlights agree with the visible sky.
+        scene.environmentRotation = new THREE.Euler(0, Math.PI * 0.75, 0);
         texture.dispose();
         pmrem.dispose();
         setReady(true);
@@ -94,7 +97,7 @@ export const useHdriEnvironment = (file: string): void => {
       (err) => cancelRender(err instanceof Error ? err : new Error(`HDRI load failed: ${file}`)),
     );
     return () => { alive = false; };
-  }, [file, gl, scene, invalidate, cancelRender]);
+  }, [file, gl, scene, invalidate, cancelRender, intensity]);
   useEffect(() => {
     if (ready) continueRender(handle);
   }, [ready, handle, continueRender]);

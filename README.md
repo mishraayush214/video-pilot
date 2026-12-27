@@ -4,6 +4,9 @@ Reusable Remotion + Three.js video engine. A story is pure data
 (`stories/<id>/story.json`); the engine renders any validated story with no
 code change between stories. Research first: `research/RESEARCH_REPORT.md`,
 asset licences: `research/ASSET_RESEARCH.md` + `assets/registry.json`.
+Phase 2 research + self-review loop: `research/NARRATION_RESEARCH.md`,
+`SCRIPT_RESEARCH.md`, `CAMERA_RESEARCH.md`, `VISUAL_RESEARCH.md`,
+`LOOP_LOG.md`.
 
 ## Build one story (validate -> voice/SFX/music -> render -> QC)
 ```bash
@@ -12,15 +15,20 @@ node tools/build-story.mjs stories/river-boat/story.json out/river-boat.mp4
 node tools/build-story.mjs stories/city-road/story.json out/city-road.mp4
 ```
 Render step inside: `npx remotion render src/index.ts Story <out> --props=out/<id>.props.json --gl=swangle --concurrency=2 --timeout=180000`
+CI (`.github/workflows/render.yml`) renders all three stories, applies an
+ffmpeg finishing grade (split-tone, vignette, grain), then runs the QC gate.
 
 ## Story data
 - `renderer`: `3d` | `depth-image` (layered image parallax; generated images stay local, never in the public repo)
-- `environment`: `mountain` | `river` | `city` templates
-- `camera.preset`: `hero-arc` | `river-drift` | `city-tracking` (vehicle stays readable, never cropped)
-- `actors`: registry asset ids + path + animation (`drive` spins separate wheel nodes, `float`, `static`)
-- `narration` + `captionKeywords`: Kokoro hm_omega voice (Apache-2.0) + synced captions, automatic SFX/music
+- `environment`: `mountain` | `river` | `city` templates (gradient sky, fog = horizon, ACES, shadow-follow, instanced forest)
+- `camera.preset`: `hero-arc` | `river-drift` | `city-tracking` — 6 moving shots per 10 s (polar arc/push, eased, cut every <=1.8 s)
+- `actors`: registry asset ids + path + animation (`drive` spins wheel nodes at omega = v/r, `float`, `static`); model nose is +Z, path moves +Z, `rotationY` 0
+- `narration`: Roman Hinglish, captions only (2-3 word kinetic chunks, keyword highlight, hook from 0.0 s)
+- `narrationTts`: Devanagari, Kokoro input only. Roman TTS text is a validator error (Hindi phonemizer mispronounces it). Voice hm_omega speed 0.92, pauses, no time squeeze (overrun fails the build), loudnorm -16 LUFS / TP -1.5, music/SFX ducked under voice
+- `voiceStartSec`/`voiceEndSec`: measured narration window for caption sync
 
 ## Gates
 - Licence gate: validator fails if any used asset is not verified CC0/free with licence file + source.
-- QC gate (`tools/qc-video.py`): blank/blue frames = 0, washed check, crop proxy, 1080x1920, audio present, SHA256.
+- Narration gate: `narrationTts` must be Devanagari with no Latin letters.
+- QC gate (`tools/qc-video.py`): blank frames = 0, washed check, crop proxy, 1080x1920, audio present, loudness band, SHA256.
 - Free only. No publishing, no secrets, no Muse video generation.

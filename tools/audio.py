@@ -1,50 +1,150 @@
 #!/usr/bin/env python3
 """Automatic audio: Kokoro voice (Apache-2.0, hm_omega) + synthesised SFX/music.
+
 Usage: python3 tools/audio.py stories/<id>/story.json
-Writes public/audio/<id>/{narration,sfx,music}.wav (10s, 24kHz mono).
-SFX/music are generated locally (no licence risk), ducked in the mix by volume.
+Writes public/audio/<id>/{narration,sfx,music}.wav (scene duration, 24 kHz mono).
+
+Narration rules (research/NARRATION_RESEARCH.md):
+- TTS input is the Devanagari `narrationTts` field, never the Roman caption
+  text (Roman input is mispronounced as English by the Hindi phonemizer).
+  Latin letters in narrationTts are a hard error.
+- Speed 0.92, sentence_pause 0.40, clause_pause 0.15, per-scene synthesis.
+- No time squeeze, ever. If the voice overruns the scene budget the build
+  fails: cut words or lengthen the scene.
+- Finishing: peak-normalise, highpass + compressor + two-pass loudnorm
+  I=-16 LUFS / TP=-1.5 dBTP via ffmpeg.
+- Music/SFX are ducked under the narration envelope (baked into the wavs).
 """
-import json, math, os, sys, wave
+import json, os, re, subprocess, sys, tempfile, wave
 import numpy as np
 
 SR = 24000
 ROOT = os.path.join(os.path.dirname(__file__), '..')
+HEAD_SEC = 0.15          # voice starts here; captions use the same offset
+TAIL_MIN_SEC = 0.35      # minimum silence after voice inside the scene
+
 
 def write_wav(path, audio):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pcm = (np.clip(audio, -1, 1) * 32767).astype('<i2')
     with wave.open(path, 'w') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
+def read_wav(path):
+    with wave.open(path, 'r') as w:
+        assert w.getframerate() == SR and w.getnchannels() == 1
+        return np.frombuffer(w.readframes(w.getnframes()), dtype='<i2').astype(np.float32) / 32767.0
+
+
+def trim_silence(audio, thresh=0.01, keep=0.05):
+    idx = np.where(np.abs(audio) > thresh)[0]
+    if len(idx) == 0:
+        return audio
+    start = max(0, idx[0] - int(keep * SR))
+    end = min(len(audio), idx[-1] + int(keep * SR))
+    return audio[start:end]
+
+
+def master_narration(audio):
+    """Peak-normalise to -1.5 dBTP, then ffmpeg comp + two-pass loudnorm -16 LUFS."""
+    peak = float(np.max(np.abs(audio))) or 1.0
+    audio = audio * (10 ** (-1.5 / 20) / peak)
+    chain = ('highpass=f=70,'
+             'acompressor=threshold=-18dB:ratio=3:attack=5:release=120:makeup=2,'
+             'loudnorm=I=-16:TP=-1.5:LRA=7')
+    with tempfile.TemporaryDirectory() as td:
+        raw, out = os.path.join(td, 'raw.wav'), os.path.join(td, 'out.wav')
+        write_wav(raw, audio)
+        # Pass 1: measure.
+        p = subprocess.run(['ffmpeg', '-v', 'info', '-i', raw, '-af',
+                            chain + ':print_format=json', '-f', 'null', '-'],
+                           capture_output=True, text=True)
+        m = re.search(r'\{\s*"input_i".*?\}', p.stderr, re.S)
+        if not m:
+            raise RuntimeError('loudnorm measure failed:\n' + p.stderr[-1500:])
+        meas = json.loads(m.group(0))
+        # Pass 2: linear loudnorm with measured values.
+        chain2 = chain + (f":measured_I={meas['input_i']}:measured_TP={meas['input_tp']}"
+                          f":measured_LRA={meas['input_lra']}:measured_thresh={meas['input_thresh']}"
+                          f":offset={meas['target_offset']}:linear=true")
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', chain2,
+                        '-ar', str(SR), out], check=True)
+        mastered = read_wav(out)
+    # Loudnorm may pad/trim a few ms; restore exact length.
+    if len(mastered) < len(audio):
+        mastered = np.pad(mastered, (0, len(audio) - len(mastered)))
+    return mastered[:len(audio)], float(meas['input_i'])
+
 
 def voice(story, out):
-    kokoro_dir = os.environ.get('KOKORO_DIR', os.path.expanduser('~/workspace/video-analysis/gandhi-30s/kokoro'))
+    kokoro_dir = os.environ.get(
+        'KOKORO_DIR', os.path.expanduser('~/workspace/video-analysis/gandhi-30s/kokoro'))
     sys.path.insert(0, os.path.join(kokoro_dir, 'pylibs'))
     from kokoro_onnx import Kokoro
-    k = Kokoro(os.path.join(kokoro_dir, 'kokoro-v1.0.onnx'), os.path.join(kokoro_dir, 'voices-v1.0.bin'))
-    text = ' '.join(s['narration'] for s in story['scenes'])
-    audio, sr = k.create(text, voice=story['voice']['voice'], speed=story['voice']['speed'], lang='hi')
-    audio = np.asarray(audio, dtype=np.float32)
-    if sr != SR:  # linear resample
-        n = int(len(audio) * SR / sr)
-        audio = np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio).astype(np.float32)
+    k = Kokoro(os.path.join(kokoro_dir, 'kokoro-v1.0.onnx'),
+               os.path.join(kokoro_dir, 'voices-v1.0.bin'))
     total = int(sum(s['durationSec'] for s in story['scenes']) * SR)
-    if len(audio) > total:  # fit: gentle time-compress by resampling
-        audio = np.interp(np.linspace(0, len(audio) - 1, total), np.arange(len(audio)), audio).astype(np.float32)
     buf = np.zeros(total, dtype=np.float32)
-    buf[:min(len(audio), total)] = audio[:total]
-    write_wav(out, buf)
-    return round(len(audio) / SR, 2)
+    cursor = int(HEAD_SEC * SR)
+    info = []
+    for scene in story['scenes']:
+        text = scene.get('narrationTts')
+        if not text:
+            raise SystemExit(f"scene {scene['id']}: narrationTts (Devanagari) missing")
+        if re.search(r'[A-Za-z]', text):
+            raise SystemExit(f"scene {scene['id']}: narrationTts contains Latin letters: {text}")
+        audio, sr = k.create(text, voice=story['voice']['voice'],
+                             speed=story['voice']['speed'], lang='hi',
+                             sentence_pause=0.40, clause_pause=0.15)
+        audio = trim_silence(np.asarray(audio, dtype=np.float32))
+        if sr != SR:
+            raise SystemExit(f'unexpected Kokoro sample rate {sr}')
+        budget = int(scene['durationSec'] * SR) - int((HEAD_SEC + TAIL_MIN_SEC) * SR)
+        if len(audio) > budget:
+            raise SystemExit(
+                f"scene {scene['id']}: voice {len(audio)/SR:.2f}s overruns budget "
+                f"{budget/SR:.2f}s. Cut words; never squeeze.")
+        buf[cursor:cursor + len(audio)] = audio
+        info.append({'scene': scene['id'], 'voiceSec': round(len(audio) / SR, 2),
+                     'words': len(scene['narration'].split())})
+        cursor += int(scene['durationSec'] * SR)
+    mastered, raw_lufs = master_narration(buf)
+    write_wav(out, mastered)
+    return info, raw_lufs, mastered
+
+
+def duck_envelope(narration, duck_db, attack=0.08, release=0.35):
+    """Gain envelope: 1.0 in silence, 10^(duck_db/20) while voice is active."""
+    win = int(0.05 * SR)
+    energy = np.convolve(narration ** 2, np.ones(win) / win, mode='same')
+    active = (np.sqrt(energy) > 0.02).astype(np.float32)
+    # Smooth with attack/release one-pole filters (forward + backward pass).
+    def smooth(x, tau):
+        a = 1 - np.exp(-1 / (tau * SR))
+        y = np.empty_like(x); acc = 0.0
+        for i, v in enumerate(x):
+            acc += a * (v - acc); y[i] = acc
+        return y
+    env = smooth(active, attack)
+    env = smooth(env[::-1], release)[::-1]
+    env = np.clip(env * 1.6, 0, 1)  # reach full duck during speech
+    floor = 10 ** (duck_db / 20)
+    return (1 - env * (1 - floor)).astype(np.float32)
+
 
 def sfx(env, dur=10.0):
     t = np.arange(int(dur * SR)) / SR
     rng = np.random.default_rng(7)
     noise = rng.standard_normal(len(t)).astype(np.float32)
-    # one-pole lowpass
+
     def lp(x, a):
         y = np.empty_like(x); acc = 0.0
         for i, v in enumerate(x):
             acc += a * (v - acc); y[i] = acc
         return y
+
     if env == 'river':
         base = lp(noise, 0.04) * 0.5
         lap = (np.sin(2 * np.pi * 0.7 * t) * 0.5 + 0.5) * lp(noise, 0.2) * 0.12
@@ -59,6 +159,7 @@ def sfx(env, dur=10.0):
     fade = np.minimum(1, np.minimum(t / 0.6, (dur - t) / 0.8))
     return (out * fade * 0.8).astype(np.float32)
 
+
 def music(dur=10.0):
     t = np.arange(int(dur * SR)) / SR
     chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63),
@@ -72,14 +173,27 @@ def music(dur=10.0):
             out[mask] += (np.sin(2 * np.pi * f * t[mask]) + 0.4 * np.sin(2 * np.pi * f * 2 * t[mask])) * env
     return (out / 6.0).astype(np.float32)
 
+
+def normalise_peak(audio, db):
+    peak = float(np.max(np.abs(audio))) or 1.0
+    return audio * (10 ** (db / 20) / peak)
+
+
 def main():
     story = json.load(open(sys.argv[1]))
     sid = story['meta']['id']; env = story['scenes'][0]['environment']
+    dur = sum(s['durationSec'] for s in story['scenes'])
     base = os.path.join(ROOT, 'public', 'audio', sid)
-    dur = voice(story, os.path.join(base, 'narration.wav'))
-    write_wav(os.path.join(base, 'sfx.wav'), sfx(env))
-    write_wav(os.path.join(base, 'music.wav'), music())
-    print(json.dumps({'story': sid, 'voiceSec': dur, 'env': env}))
+    info, raw_lufs, narration = voice(story, os.path.join(base, 'narration.wav'))
+    # Music sits well under voice: peak -22 dBFS, ducked a further -12 dB
+    # while speaking. SFX peak -19 dBFS, ducked -8 dB. Renderer volumes = 1.
+    mus = normalise_peak(music(dur), -22) * duck_envelope(narration, -12)
+    sfxa = normalise_peak(sfx(env, dur), -19) * duck_envelope(narration, -8)
+    write_wav(os.path.join(base, 'music.wav'), mus)
+    write_wav(os.path.join(base, 'sfx.wav'), sfxa)
+    print(json.dumps({'story': sid, 'scenes': info, 'rawLufs': raw_lufs,
+                      'targetLufs': -16, 'env': env}))
+
 
 if __name__ == '__main__':
     main()
