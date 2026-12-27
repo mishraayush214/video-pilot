@@ -1,0 +1,10 @@
+{
+  "assets": [
+    {"id": "jeep-cc0", "type": "glb", "status": "to-download", "source": "Quaternius or Kenney free pack", "licence": "CC0 - verify License.txt in download before use", "file": "public/assets/jeep.glb"},
+    {"id": "boat-cc0", "type": "glb", "status": "to-download", "source": "Kenney watercraft / Quaternius", "licence": "CC0 - verify License.txt in download before use", "file": "public/assets/boat.glb"},
+    {"id": "pine-cc0", "type": "glb", "status": "to-download", "source": "Kenney nature kit", "licence": "CC0 - verify License.txt in download before use", "file": "public/assets/pine.glb"},
+    {"id": "snow-hdri", "type": "hdri", "status": "to-download", "source": "Poly Haven", "licence": "CC0 https://polyhaven.com/license", "file": "public/assets/snow-sky.hdr"},
+    {"id": "river-hdri", "type": "hdri", "status": "to-download", "source": "Poly Haven", "licence": "CC0 https://polyhaven.com/license", "file": "public/assets/river-sky.hdr"}
+  ],
+  "rule": "Validator fails any story using an asset whose status is not 'verified' with a License.txt path recorded. Procedural fallback actors render until then, labelled in QC."
+}

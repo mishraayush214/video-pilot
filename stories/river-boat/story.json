@@ -1,0 +1,17 @@
+{
+  "meta": {"id": "river-boat", "title": "River boat dawn", "language": "hinglish", "fps": 30, "width": 1080, "height": 1920, "seed": 11},
+  "voice": {"engine": "kokoro", "voice": "hm_omega", "speed": 1.0, "overrideFile": null},
+  "music": {"preset": null, "duckDb": -18},
+  "scenes": [
+    {
+      "id": "boat-dawn", "durationSec": 10, "narration": "Subah ki pehli roshni mein naav nadi par dheere dheere chal rahi thi.",
+      "environment": "river-dawn", "hdri": "river-hdri", "lighting": "dawn",
+      "camera": {"type": "push-in", "from": [-3, 1.8, -9], "to": [-1, 2.0, -6.5], "lookAt": [0, 0.8, 4], "lens": 40},
+      "actors": [{"asset": "boat-cc0", "fallback": "procedural-boat", "start": [0, 0, 0], "path": [[0,0,0],[-0.3,0,5]], "animation": "float", "scale": 1}],
+      "effects": {"particles": "dust", "reflection": "water", "fog": 0.012, "motionBlur": false, "grade": "cinematic-cool", "ao": true, "bloom": 0.25},
+      "captionKeywords": ["naav", "nadi"],
+      "sfx": [{"id": "water", "atSec": 0.5, "gainDb": -14}]
+    }
+  ],
+  "facts": []
+}

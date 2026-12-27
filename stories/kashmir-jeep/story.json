@@ -1,0 +1,17 @@
+{
+  "meta": {"id": "kashmir-jeep", "title": "Kashmir snow jeep", "language": "hinglish", "fps": 30, "width": 1080, "height": 1920, "seed": 7},
+  "voice": {"engine": "kokoro", "voice": "hm_omega", "speed": 1.0, "overrideFile": null},
+  "music": {"preset": null, "duckDb": -18},
+  "scenes": [
+    {
+      "id": "jeep-drive", "durationSec": 10, "narration": "Barf gir rahi thi, aur jeep pahadon ke beech aage badh rahi thi.",
+      "environment": "snow-mountains", "hdri": "snow-hdri", "lighting": "golden",
+      "camera": {"type": "tracking", "from": [2.5, 2.1, -8.5], "to": [0, 2.4, -6.2], "lookAt": [0, 1, 4], "lens": 42},
+      "actors": [{"asset": "jeep-cc0", "fallback": "procedural-jeep", "start": [0, 0, 0], "path": [[0,0,0],[0.4,0,6]], "animation": "drive", "scale": 1}],
+      "effects": {"particles": "snow", "reflection": "ice-road", "fog": 0.018, "motionBlur": true, "grade": "cinematic-warm", "ao": true, "bloom": 0.35},
+      "captionKeywords": ["jeep", "pahadon"],
+      "sfx": [{"id": "engine", "atSec": 0.5, "gainDb": -12}]
+    }
+  ],
+  "facts": []
+}
