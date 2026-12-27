@@ -44,7 +44,8 @@ jobs:
         run: |
           npx remotion browser ensure
           pip install --quiet pillow
-          ffmpeg -version | head -1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -version | head -1
       - name: Render 3s motion test (frames 0-89, swangle, concurrency 1)
         run: |
           mkdir -p out
@@ -60,6 +61,7 @@ jobs:
           python3 tools/blank-scan.py out/frames-3s/*.png > out/blank-scan-3s.txt
           tail -3 out/blank-scan-3s.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: kashmir-jeep-3s
           path: |
@@ -81,7 +83,8 @@ jobs:
         run: |
           npx remotion browser ensure
           pip install --quiet pillow
-          ffmpeg -version | head -1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -version | head -1
       - name: Render 10s full video (300 frames, swangle, concurrency 1)
         run: |
           mkdir -p out
@@ -97,6 +100,7 @@ jobs:
           python3 tools/blank-scan.py out/frames-10s/*.png > out/blank-scan-10s.txt
           tail -3 out/blank-scan-10s.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: kashmir-jeep-10s-v2
           path: |
