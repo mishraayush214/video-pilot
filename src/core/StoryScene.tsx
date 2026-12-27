@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig, interpolate} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
+import {PerspectiveCamera} from '@react-three/drei';
 import {EffectComposer, N8AO, Bloom, ToneMapping, Vignette} from '@react-three/postprocessing';
 import {ToneMappingMode} from 'postprocessing';
 import * as THREE from 'three';
@@ -26,7 +27,7 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> = 
         <Actor key={i} spec={a} t={t} progress={progress} motionBlur={scene.effects.motionBlur} />
       ))}
       <Particles kind={scene.effects.particles} seed={story.meta.seed} t={t} />
-      <perspectiveCamera makeDefault position={cam} fov={scene.camera.lens}
+      <PerspectiveCamera makeDefault position={cam} fov={scene.camera.lens}
         onUpdate={(c) => c.lookAt(...scene.camera.lookAt)} />
       <EffectComposer multisampling={0}>
         <>

@@ -100,7 +100,7 @@ export const Particles: React.FC<{kind: string | null; seed: number; t: number}>
   // drei Sparkles animates internally; offset by frame-derived t keeps story timing deterministic at scene level.
   return (
     <group position={[Math.sin(t * 0.7) * 0.6, 3.2 - ((t * c.speed) % 2.4), 8]}>
-      <Sparkles count={c.count} scale={[22, 11, 30]} size={c.size} speed={c.speed} color={c.color} opacity={c.opacity} seed={seed} />
+      <Sparkles count={c.count} scale={[22, 11, 30]} size={c.size} speed={c.speed} color={c.color} opacity={c.opacity} />
     </group>
   );
 };
