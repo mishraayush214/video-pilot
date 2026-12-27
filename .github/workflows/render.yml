@@ -39,6 +39,28 @@ jobs:
           npx remotion still src/index.ts KashmirJeep out/kashmir-jeep-frame150.png --frame=150 --gl=swangle
           npx remotion still src/index.ts RiverBoat out/river-boat-frame150.png --frame=150 --gl=swangle
           ls -lh out
+      - name: Debug variant stills (isolate blank Kashmir canvas)
+        run: |
+          node -e "
+          const fs=require('fs');
+          const base=JSON.parse(fs.readFileSync('stories/kashmir-jeep/story.json','utf8'));
+          const variants={
+            noparticles:s=>{s.scenes[0].effects.particles=null},
+            noao:s=>{s.scenes[0].effects.ao=false;s.scenes[0].effects.bloom=0},
+            noreflection:s=>{s.scenes[0].effects.reflection=null},
+            nomotion:s=>{s.scenes[0].effects.motionBlur=false},
+            riverenv:s=>{s.scenes[0].environment='river-dawn';s.scenes[0].lighting='dawn'},
+            plain:s=>{const e=s.scenes[0].effects;e.particles=null;e.ao=false;e.bloom=0;e.reflection=null;e.motionBlur=false},
+          };
+          for(const [name,fn] of Object.entries(variants)){
+            const s=JSON.parse(JSON.stringify(base)); fn(s);
+            fs.writeFileSync('out/props-'+name+'.json', JSON.stringify({story:s}));
+          }
+          "
+          for v in noparticles noao noreflection nomotion riverenv plain; do
+            npx remotion still src/index.ts KashmirJeep out/debug-$v.png --frame=150 --gl=swangle --props="$(cat out/props-$v.json)"
+          done
+          ls -lh out/*.png
       - uses: actions/upload-artifact@v4
         with:
           name: story-engine-stills
