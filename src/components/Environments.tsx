@@ -84,9 +84,9 @@ export const LIGHTING: Record<string, LightingConf> = {
     envIntensity: 0.55, fogNear: 40, fogFar: 130},
   dusk: {zenith: '#4a5a86', mid: '#c98a6a', horizon: '#e8a878',
     sun: [15, 3.0, 8], sunColor: '#ff9a5c', sunIntensity: 2.2,
-    hemiSky: '#7d84b8', hemiGround: '#c9a184', hemi: 0.4,
+    hemiSky: '#7d84b8', hemiGround: '#c9a184', hemi: 0.48,
     rim: [-10, 5, 16], rimColor: '#ffb088', rimIntensity: 0.9,
-    envIntensity: 0.25, fogNear: 28, fogFar: 95},
+    envIntensity: 0.32, fogNear: 28, fogFar: 95},
   night: {zenith: '#101c30', mid: '#24344e', horizon: '#3a4a63',
     sun: [-8, 14, -8], sunColor: '#a9c2e8', sunIntensity: 0.8,
     hemiSky: '#33415e', hemiGround: '#2a2e38', hemi: 0.18,
@@ -289,7 +289,8 @@ const GlbScatter: React.FC<ScatterSpec> = (spec) => {
     return Array.from({length: spec.count}, (_, i) => {
       const sign = seeded(spec.seed, i + 3) < 0.55 ? -1 : 1;
       const x = sign * (spec.minX + seeded(spec.seed, i) * spec.spreadX);
-      const z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
+      let z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
+      if (spec.amp !== 0 && heightAt(x, z, spec.amp ?? 1) > 5) z = Math.max(spec.zMin, z - 20);
       const s = spec.sMin + seeded(spec.seed, i + 90) * (spec.sMax - spec.sMin);
       const clone = scene.clone(true);
       const tint = 0.92 + seeded(spec.seed, i + 170) * 0.08;
@@ -358,8 +359,11 @@ const PineForest: React.FC<{seed: number; count: number; minX: number; spreadX: 
       const x = spec.fixedX !== undefined
         ? sign * spec.fixedX
         : sign * (spec.minX + Math.pow(seeded(spec.seed, i), 1.4) * spec.spreadX);
-      const z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
+      let z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
       const s = spec.sMin + seeded(spec.seed, i + 90) * (spec.sMax - spec.sMin);
+      // Keep trees off the far high slope: bases there read as floating
+      // against the hillside behind them.
+      if (spec.amp !== 0 && heightAt(x, z, spec.amp ?? 1) > 5) z = Math.max(spec.zMin, z - 28);
       const y = (spec.amp === 0 ? 0 : heightAt(x, z, spec.amp ?? 1)) - 0.7;
       e.set(0, seeded(spec.seed, i + 130) * Math.PI * 2, 0);
       q.setFromEuler(e);
@@ -403,7 +407,8 @@ const Rocks: React.FC<{seed: number; count: number; minX: number; spreadX: numbe
       // Keep the camera corridor (7<|x|<11.5) clear of foreground rocks.
       if (spec.amp !== 0 && ax > 7 && ax < 11.5) ax = 11.5 + seeded(spec.seed, i + 400) * 3;
       const x = sign * ax;
-      const z = -8 + seeded(spec.seed, i + 50) * 52;
+      let z = -8 + seeded(spec.seed, i + 50) * 52;
+      if (spec.amp !== 0 && heightAt(x, z, spec.amp ?? 1) > 5) z -= 20;
       const s = 0.25 + seeded(spec.seed, i + 90) * ((spec.sMax ?? 0.95) - 0.25);
       e.set(seeded(spec.seed, i + 130) * 0.6, seeded(spec.seed, i + 170) * Math.PI * 2,
             seeded(spec.seed, i + 210) * 0.6);

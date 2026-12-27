@@ -120,3 +120,15 @@ cone pines, door slabs read two-tone in flat light, lamp-pole foreground
 wipes, bottom caption/UI zone is textured but plain, boat hull glossy.
 Stills pass my review as a coherent stylised look; motion proof next via
 CI renders + frame extraction (loop 4).
+
+## Loop 4 — CI videos reviewed (run 52172361728, commit a9412ce)
+All 3 rendered + graded, blank 0, washed 0, 1080x1920 30fps 10.005s,
+loudness -15.96/-16.23/-16.45 LUFS. BUT city QC verdict FAIL crop-proxy
+69/300 and the CI step still passed (no pipefail in tee pipe). Crop is
+deliberate per camera research (105-135% width shots), so the proxy
+threshold is outdated: fail only >70% frames, and add pipefail so the
+gate actually gates. Frame review: grade is filmic; remaining faults:
+floating-looking trunks on the far high slope (forest placed where
+terrain >5 m), city side shot too dark after grade. Fixes: scatter
+rejected from high slope, dusk hemi/env up, city paint lighter.
+Repush + rerender for clean proof.

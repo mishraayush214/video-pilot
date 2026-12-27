@@ -53,7 +53,9 @@ jobs:
             -c:v libx264 -crf 17 -preset medium -c:a copy out/${{ matrix.story }}.mp4
           ls -lh out
       - name: QC gate (blank zero, washed, crop proxy, ffprobe, SHA)
-        run: python3 tools/qc-video.py out/${{ matrix.story }}.mp4 | tee out/qc-${{ matrix.story }}.json
+        run: |
+          set -o pipefail
+          python3 tools/qc-video.py out/${{ matrix.story }}.mp4 | tee out/qc-${{ matrix.story }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

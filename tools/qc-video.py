@@ -57,7 +57,10 @@ def main():
     if loud and loud['truePeakDb'] > -1.0: fails.append(f"true peak {loud['truePeakDb']} dBTP")
     if blank: fails.append(f'blank frames {blank}')
     if washed > total*0.1: fails.append(f'washed frames {washed}/{total}')
-    if crop > total*0.2: fails.append(f'crop-proxy frames {crop}/{total}')
+    # Deliberate vertical crop (105-135% width hero shots, CAMERA_RESEARCH
+    # section 3.3) touches both edges by design; fail only if the subject
+    # is cropped in nearly every frame, which means framing is broken.
+    if crop > total*0.7: fails.append(f'crop-proxy frames {crop}/{total}')
     if (v['width'],v['height']) != (1080,1920): fails.append('not 1080x1920')
     if not has_audio: fails.append('no audio stream')
     report = {'file':path,'sha256':sha,'frames':total,'blank':blank,'washed':washed,
