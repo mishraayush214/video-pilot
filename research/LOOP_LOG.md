@@ -197,3 +197,43 @@ hook shot, water grey-teal with glitter dashes (glitter planes shrunk
 foreground wipe in tracking (thin, motion punctuation); buildings
 orange at dusk; low-poly stylised look unchanged. Stills pass my review
 as a coherent stylised pilot; motion/audio proof via CI render next.
+
+## Engine v7 — foreground/sky/city/water loop (2026-12-28)
+Navya/Rio: loop continue, verdict wait nahi. Har loop actual rendered
+video end-to-end judge (dense frames + audio proxies; sun nahi sakta,
+plain bola jayega), industry-ready yes/no verdict har Rio report me.
+v6 frames khud dekhe (mountain/river hook, mountain wide, city tracking):
+FAULTS: (1) bottom ~33% flat snow/water/asphalt, koi foreground layer
+nahi; (2) river/mountain sky top-third khaali, koi cloud/bird nahi;
+(3) city lamp pole frame centre se wipe, buildings orange; (4) river
+water grey-teal, glitter dashes; (5) door slabs two-tone; (6) hook text
+box heavy grey slab. Caption timing: energy segmentation se measure
+kiya (tools/caption-timing.py) — twist caption drift mountain +0.25 s
+late, river -0.25 s early, city -0.16 s early vs spoken segment start;
+pauses max 0.30 s (dead air bar ke andar). ASR installed nahi
+(whisper/faster-whisper/vosk absent check kiya) — energy proxy hai,
+word-level ASR nahi, plain.
+v7 FIXES: near-band foreground props (snow mounds + fence posts /
+reeds+lily pads+foam bank edge / traffic cones+planters), drifting
+cloud clusters + flapping birds sab envs me, city lamps x3.9->4.6
+thinner/sparser, building tint #9fb2cc->#7e97bd, dusk sun kam orange,
+water #1f627f + texture base teal + glitter opacity aadhi, paint
+clearcoat 0.65->0.32 (door two-tone kam), hook box opacity 0.30->0.18,
+road tracks darker/wider.
+Still review 1 (mountain f15 local, bina grade): FAULT — fence rail
+continuous brown bar jeep ke across kat gaya; snow mound foreground me
+bada flat cream blob. Fix pending baaki stills ke baad: rail hatao,
+posts chhote/door, mounds chhote + blue-shadow tint.
+v7 still review 2 (6 local stills, bina grade): city planter bush hook
+frame pura block kar raha tha (camera planter ke andar) — planters
+hataye, crosswalk stripes + yellow/black curb paint + cones rakhe;
+city hook ab cone/curb foreground ke saath saaf hai, lamp edge par.
+Mountain wide: clouds + bird dikhe, fence rail hataya, mounds/posts
+foreground layer ban gaye (pancake mound ab bhi stylised hai). River:
+reed camera ke paas mota green pole banta tha — patla/chhota/door
+kiya; hook shot me sky ab bhi khaali tha kyunki clouds/birds sirf +z
+the aur hook camera -z dekhta hai — dono taraf distribute kiye.
+Water ab bhi grey-blue hai local still me (grade CI me aata hai);
+bow foam add kiya. Door slabs ab bhi body se halke (geometry light),
+kam hua, khatm nahi. Industry-ready: NO — low-poly toy look, Kokoro
+emotion ceiling, bottom foreground behtar par ab bhi plain zone hai.

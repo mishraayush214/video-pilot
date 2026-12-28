@@ -231,7 +231,7 @@ const HookText: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
         lineHeight: 1.08, textAlign: 'center', color: '#fff', maxWidth: 950,
         textTransform: 'uppercase', letterSpacing: 0.5,
         transform: `scale(${pop})`, opacity,
-        backgroundColor: 'rgba(8,12,18,0.30)', borderRadius: 26, padding: '18px 34px',
+        backgroundColor: 'rgba(8,12,18,0.18)', borderRadius: 26, padding: '18px 34px',
         WebkitTextStroke: '2px rgba(0,0,0,0.85)',
         textShadow: '0 5px 14px rgba(0,0,0,0.9)'}}>
         {scene.hookText}
