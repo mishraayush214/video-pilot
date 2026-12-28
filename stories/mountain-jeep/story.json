@@ -66,19 +66,21 @@
         "ulta",
         "nikli"
       ],
-      "voiceStartSec": 0.05,
-      "voiceEndSec": 9.34,
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 7.75,
       "hookText": "RUKO! JEEP PHISLI!",
       "captionChunkStarts": [
-        0.14,
-        1.19,
-        2.06,
-        3.53,
-        4.7,
-        5.54,
-        6.29,
-        7.94,
-        8.72
+        0.09,
+        0.57,
+        1.44,
+        2.31,
+        2.94,
+        3.87,
+        4.44,
+        5.37,
+        5.82,
+        6.51,
+        7.05
       ],
       "characters": [
         {

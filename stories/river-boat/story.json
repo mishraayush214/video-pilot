@@ -66,19 +66,19 @@
         "suraj",
         "dikha"
       ],
-      "voiceStartSec": 0.05,
-      "voiceEndSec": 9.03,
+      "voiceStartSec": 0.0,
+      "voiceEndSec": 6.96,
       "hookText": "SUBAH 5 BAJE, AKELI KYUN?",
       "captionChunkStarts": [
-        0.05,
-        1.55,
-        2.99,
-        3.95,
-        4.79,
-        5.87,
-        6.44,
-        7.58,
-        8.57
+        0.0,
+        1.02,
+        1.65,
+        2.64,
+        3.03,
+        3.93,
+        4.5,
+        5.49,
+        6.18
       ],
       "characters": [
         {

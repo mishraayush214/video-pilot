@@ -66,19 +66,19 @@
         "hara",
         "bhaag"
       ],
-      "voiceStartSec": 0.05,
-      "voiceEndSec": 9.51,
+      "voiceStartSec": 0.12,
+      "voiceEndSec": 8.13,
       "hookText": "DELHI 7 BAJE: RUKI KYUN?",
       "captionChunkStarts": [
-        0.14,
-        1.37,
-        2.66,
-        3.86,
-        4.82,
-        6.02,
-        7.34,
-        8.3,
-        9.02
+        0.12,
+        1.02,
+        1.59,
+        2.73,
+        3.27,
+        4.29,
+        5.0,
+        6.3,
+        7.2
       ],
       "characters": [
         {
