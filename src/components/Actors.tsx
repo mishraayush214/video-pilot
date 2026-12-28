@@ -43,16 +43,18 @@ const upgradeMaterials = (root: THREE.Object3D, paint?: string, keepMap?: boolea
       // Body paint: dielectric clearcoat over base colour.
       // Paint drops the source map (olive door texture tinted the paint);
       // keepMap actors (boat) keep their wood texture under a light tint.
+      const isDoor = (mesh.name || '').includes('door');
       mesh.material = new THREE.MeshPhysicalMaterial({
         map: keepMap ? (m.map ?? null) : null,
-        // Door slabs protrude and catch hemisphere light the curved body
-        // does not, reading a shade lighter; darken door paint to match.
-        color: paint ? new THREE.Color(paint).multiplyScalar(
-          (mesh.name || '').includes('door') ? 0.8 : 1)
+        // v10: flat door slabs face the hemisphere/camera and read a full
+        // shade lighter than the curved body in side shots (v9 city sheet,
+        // 0.8x was not enough). Doors: 0.62x paint, rougher, no clearcoat,
+        // low env so they sit at body value.
+        color: paint ? new THREE.Color(paint).multiplyScalar(isDoor ? 0.62 : 1)
           : (m.map ? '#ffffff' : m.color),
-        roughness: keepMap ? 0.55 : 0.68, metalness: 0,
-        clearcoat: keepMap ? 0.35 : 0.12, clearcoatRoughness: 0.3,
-        envMapIntensity: keepMap ? 1.1 : 0.38});
+        roughness: keepMap ? 0.55 : isDoor ? 0.85 : 0.68, metalness: 0,
+        clearcoat: keepMap ? 0.35 : isDoor ? 0 : 0.12, clearcoatRoughness: 0.3,
+        envMapIntensity: keepMap ? 1.1 : isDoor ? 0.15 : 0.38});
     }
   });
 };

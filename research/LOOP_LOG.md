@@ -296,3 +296,22 @@ patla + spacing 11.5, door paint 0.8x + clearcoat 0.12.
 Still review 1: tufts giant yellow pyramids — chhote/dark kiye; water
 ab bhi slate front me — roughness 0.65/env 0.06; door ab bhi halka tha —
 0.8x darken. Industry-ready verdict CI dense frames ke baad.
+
+## Engine v10 — procedural pines, ghat bank, door match, Chatterbox CI try (2026-12-28)
+Research pehle: research/TTS_CI_V10.md (Chatterbox Hindi MIT, PerTh watermark
+har output par, retired Aug 2026; CI runner public repo 4CPU/16GB free;
+PyPI par V3 nahi, source pin + CPU torch zaroori) aur
+research/ROCKETBOX_EZTREE_V10.md. TTS try ab manual workflow_dispatch
+.github/workflows/tts-ci-test.yml + tools/tts_ci_test.py se CI par hoga
+(default voice, koi reference clip public repo me nahi, model commit nahi).
+SPRINGLab F5-Hindi CC-BY-4.0 par reference clip+transcript mandatory —
+consented voice public repo me daalna Navya/Rio decision, isliye held.
+Visual: Kenney cone pine geometry hata kar own procedural pine (7 drooping
+jittered tiers + core, 3 variants, instanced) mountain+river; river hero
+pines bhi procedural. River bank foreground redesign: Varanasi ghat stone
+steps dono bank, mooring posts, floating diyas, dirt path + bushes near
+bank, grass tufts 2600 tiny dense (giant pyramid fault still me pakda, fix).
+City door slabs 0.62x + rough/no-clearcoat/low-env (still me body match).
+Snow mounds chhote/sunk, city ground halka. Still review 3 frames khud
+dekhe: pines ab bhi stylised tiered, bank behtar par plain zone bacha hai,
+industry-ready verdict CI dense frames ke baad.

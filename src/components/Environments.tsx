@@ -4,6 +4,7 @@ import {seeded} from '../core/types';
 import {useGlb, useHdriEnvironment} from '../core/useAsset';
 import {assetFile} from '../core/assets';
 import {softDotTexture} from './particles';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Scene templates selected by story data: mountain | river | city.
 // Visual rules (research/VISUAL_RESEARCH.md): gradient sky with fog colour
@@ -42,7 +43,7 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
     ctx.fillStyle = `rgb(${v},${v},${v})`;
     ctx.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 2, 2);
   }
-  ctx.strokeStyle = 'rgba(70,74,80,0.55)'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(70,74,80,0.34)'; ctx.lineWidth = 3;
   ctx.strokeRect(0, 0, size, size);
   ctx.beginPath(); ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
   ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
@@ -330,64 +331,133 @@ const GlbScatter: React.FC<ScatterSpec> = (spec) => {
   );
 };
 
-// Instanced Kenney pine forest (170 tris/tree): far density in 2 draw calls,
-// instance colour lerps toward fog colour with distance (aerial perspective).
+// v10 procedural pine (EZ-Tree route evaluated in research; own code, no
+// asset licence at all): 7 drooping branch tiers with per-vertex jitter so
+// the silhouette is irregular, not a perfect toy cone. Unit height 2.1 and
+// width ~0.68 match the old Kenney pine footprint, so placement/scale data
+// is unchanged. Three seeded variants, instanced (6 draw calls total).
+const pineLeafGeometry = (variant: number): THREE.BufferGeometry => {
+  const tiers: THREE.BufferGeometry[] = [];
+  const tierCount = 7;
+  for (let i = 0; i < tierCount; i++) {
+    const t = i / (tierCount - 1);
+    const r = 0.31 * (1 - t * 0.74) * (0.92 + seeded(variant * 31 + i, 5) * 0.16);
+    const h = 0.34 - t * 0.1;
+    const g = new THREE.ConeGeometry(r, h, 9, 1, true);
+    const pos = g.attributes.position;
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+      const rim = y < -h / 2 + 0.01;
+      const j = 0.82 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.36;
+      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.03);
+      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.03);
+      if (rim) pos.setY(v, y - 0.02 - seeded(variant + i, v + 120) * 0.04);
+    }
+    g.computeVertexNormals();
+    g.translate((seeded(variant, i + 200) - 0.5) * 0.05,
+      0.52 + t * 1.42, (seeded(variant, i + 300) - 0.5) * 0.05);
+    tiers.push(g);
+  }
+  const core = new THREE.ConeGeometry(0.19, 1.75, 8, 1, true);
+  core.translate(0, 1.28, 0);
+  tiers.push(core);
+  const tip = new THREE.ConeGeometry(0.07, 0.34, 7, 1, true);
+  tip.translate(0, 2.02, 0);
+  tiers.push(tip);
+  return mergeGeometries(tiers)!;
+};
+const pineBarkGeometry = (): THREE.BufferGeometry => {
+  const g = new THREE.CylinderGeometry(0.035, 0.075, 0.85, 7);
+  g.translate(0, 0.42, 0);
+  return g;
+};
+
 const PineForest: React.FC<{seed: number; count: number; minX: number; spreadX: number;
   zMin: number; zMax: number; sMin: number; sMax: number; amp?: number;
   nearColor: string; farColor: string; barkColor: string; fixedX?: number}> = (spec) => {
-  const scene = useGlb(assetFile('pine-cc0'));
   const meshes = useMemo(() => {
-    if (!scene) return null;
-    const geos: Record<string, THREE.BufferGeometry> = {};
-    scene.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (mesh.isMesh) geos[(mesh.material as THREE.Material).name] = mesh.geometry;
-    });
-    const leafGeo = geos['leafsDark'], barkGeo = geos['woodBarkDark'];
-    if (!leafGeo || !barkGeo) return null;
-    const leaf = new THREE.InstancedMesh(leafGeo,
-      new THREE.MeshStandardMaterial({roughness: 0.95, envMapIntensity: 0.4}), spec.count);
-    const bark = new THREE.InstancedMesh(barkGeo,
-      new THREE.MeshStandardMaterial({color: spec.barkColor, roughness: 0.95, envMapIntensity: 0.4}),
-      spec.count);
+    const variants = [0, 1, 2].map(pineLeafGeometry);
+    const barkGeo = pineBarkGeometry();
+    const per = Math.ceil(spec.count / variants.length);
+    const out: THREE.InstancedMesh[] = [];
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(),
       e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const near = new THREE.Color(spec.nearColor), far = new THREE.Color(spec.farColor),
       c = new THREE.Color();
-    for (let i = 0; i < spec.count; i++) {
-      const sign = seeded(spec.seed, i + 3) < 0.5 ? -1 : 1;
-      const x = spec.fixedX !== undefined
-        ? sign * spec.fixedX
-        : sign * (spec.minX + Math.pow(seeded(spec.seed, i), 1.4) * spec.spreadX);
-      let z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
-      const s = spec.sMin + seeded(spec.seed, i + 90) * (spec.sMax - spec.sMin);
-      // Keep trees off the far high slope: bases there read as floating
-      // against the hillside behind them.
-      if (spec.amp !== 0 && heightAt(x, z, spec.amp ?? 1) > 5) z = Math.max(spec.zMin, z - 28);
-      const y = (spec.amp === 0 ? 0 : heightAt(x, z, spec.amp ?? 1)) - 0.7;
-      e.set(0, seeded(spec.seed, i + 130) * Math.PI * 2, 0);
-      q.setFromEuler(e);
-      v.set(x, y, z);
-      sc.set(s * (0.9 + seeded(spec.seed, i + 210) * 0.2),
-             s * (0.95 + seeded(spec.seed, i + 250) * 0.3),
-             s * (0.9 + seeded(spec.seed, i + 290) * 0.2));
-      m4.compose(v, q, sc);
-      leaf.setMatrixAt(i, m4);
-      bark.setMatrixAt(i, m4);
-      const distK = Math.min(1, Math.abs(x) / 42);
-      c.copy(near).lerp(far, distK * 0.85)
-        .multiplyScalar(0.85 + seeded(spec.seed, i + 330) * 0.3);
-      leaf.setColorAt(i, c);
-    }
-    leaf.instanceMatrix.needsUpdate = true;
-    bark.instanceMatrix.needsUpdate = true;
-    if (leaf.instanceColor) leaf.instanceColor.needsUpdate = true;
-    leaf.receiveShadow = true; bark.receiveShadow = true;
-    leaf.frustumCulled = false; bark.frustumCulled = false;
-    return [leaf, bark];
-  }, [spec, scene]);
-  if (!meshes) return null;
+    variants.forEach((leafGeo, variant) => {
+      const n = Math.min(per, spec.count - variant * per);
+      if (n <= 0) return;
+      const leaf = new THREE.InstancedMesh(leafGeo,
+        new THREE.MeshStandardMaterial({roughness: 0.95, flatShading: true,
+          side: THREE.DoubleSide, envMapIntensity: 0.4}), n);
+      const bark = new THREE.InstancedMesh(barkGeo,
+        new THREE.MeshStandardMaterial({color: spec.barkColor, roughness: 0.95,
+          envMapIntensity: 0.4}), n);
+      for (let k = 0; k < n; k++) {
+        const i = variant * per + k;
+        const sign = seeded(spec.seed, i + 3) < 0.5 ? -1 : 1;
+        const x = spec.fixedX !== undefined
+          ? sign * spec.fixedX
+          : sign * (spec.minX + Math.pow(seeded(spec.seed, i), 1.4) * spec.spreadX);
+        let z = spec.zMin + seeded(spec.seed, i + 50) * (spec.zMax - spec.zMin);
+        const s = spec.sMin + seeded(spec.seed, i + 90) * (spec.sMax - spec.sMin);
+        if (spec.amp !== 0 && heightAt(x, z, spec.amp ?? 1) > 5) z = Math.max(spec.zMin, z - 28);
+        const y = (spec.amp === 0 ? 0 : heightAt(x, z, spec.amp ?? 1)) - 0.7;
+        e.set((seeded(spec.seed, i + 410) - 0.5) * 0.05,
+          seeded(spec.seed, i + 130) * Math.PI * 2,
+          (seeded(spec.seed, i + 420) - 0.5) * 0.05);
+        q.setFromEuler(e);
+        v.set(x, y, z);
+        sc.set(s * (0.9 + seeded(spec.seed, i + 210) * 0.2),
+               s * (0.95 + seeded(spec.seed, i + 250) * 0.3),
+               s * (0.9 + seeded(spec.seed, i + 290) * 0.2));
+        m4.compose(v, q, sc);
+        leaf.setMatrixAt(k, m4);
+        bark.setMatrixAt(k, m4);
+        const distK = Math.min(1, Math.abs(x) / 42);
+        c.copy(near).lerp(far, distK * 0.85)
+          .multiplyScalar(0.82 + seeded(spec.seed, i + 330) * 0.36);
+        leaf.setColorAt(k, c);
+      }
+      leaf.instanceMatrix.needsUpdate = true;
+      bark.instanceMatrix.needsUpdate = true;
+      if (leaf.instanceColor) leaf.instanceColor.needsUpdate = true;
+      leaf.receiveShadow = true; bark.receiveShadow = true;
+      leaf.castShadow = true;
+      leaf.frustumCulled = false; bark.frustumCulled = false;
+      out.push(leaf, bark);
+    });
+    return out;
+  }, [spec]);
   return <>{meshes.map((m, i) => <primitive key={i} object={m} />)}</>;
+};
+
+// Hero procedural pines near the bank/road (replaces cone GLB scatter).
+const HeroPines: React.FC<{seed: number; count: number; minX: number; spreadX: number;
+  amp?: number; color: string; barkColor: string}> = (spec) => {
+  const geos = useMemo(() => [0, 1, 2].map(pineLeafGeometry), []);
+  const barkGeo = useMemo(pineBarkGeometry, []);
+  return <>{Array.from({length: spec.count}, (_, i) => {
+    const sign = seeded(spec.seed, i + 3) < 0.55 ? -1 : 1;
+    const x = sign * (spec.minX + seeded(spec.seed, i) * spec.spreadX);
+    const z = -4 + seeded(spec.seed, i + 50) * 42;
+    const s = 3.6 + seeded(spec.seed, i + 90) * 1.6;
+    const y = heightAt(x, z, spec.amp ?? 1) - 0.55;
+    const tint = new THREE.Color(spec.color)
+      .multiplyScalar(0.88 + seeded(spec.seed, i + 170) * 0.24);
+    return (
+      <group key={i} position={[x, y, z]} scale={[s, s * (0.95 + seeded(spec.seed, i + 250) * 0.25), s]}
+        rotation={[0, seeded(spec.seed, i + 130) * Math.PI * 2, 0]}>
+        <mesh geometry={geos[i % 3]} castShadow receiveShadow>
+          <meshStandardMaterial color={tint} roughness={0.95} flatShading
+            side={THREE.DoubleSide} envMapIntensity={0.4} />
+        </mesh>
+        <mesh geometry={barkGeo} castShadow>
+          <meshStandardMaterial color={spec.barkColor} roughness={0.95} envMapIntensity={0.4} />
+        </mesh>
+      </group>
+    );
+  })}</>;
 };
 
 // Instanced rocks: cheap set dressing that kills emptiness.
@@ -502,10 +572,10 @@ const SnowMounds: React.FC<{seed: number}> = ({seed}) => (
     const sign = seeded(seed, i + 900) < 0.5 ? -1 : 1;
     const x = sign * (3.4 + seeded(seed, i + 910) * 2.4);
     const z = -8 + seeded(seed, i + 920) * 52;
-    const sc = 0.3 + seeded(seed, i + 930) * 0.42;
+    const sc = 0.18 + seeded(seed, i + 930) * 0.26;
     return (
-      <mesh key={i} receiveShadow castShadow position={[x, 0.02, z]}
-        scale={[sc, sc * 0.24, sc * (0.7 + seeded(seed, i + 940) * 0.5)]}
+      <mesh key={i} receiveShadow castShadow position={[x, -0.03, z]}
+        scale={[sc, sc * 0.34, sc * (0.7 + seeded(seed, i + 940) * 0.5)]}
         rotation={[0, seeded(seed, i + 950) * 3, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
         <meshStandardMaterial color={i % 3 === 0 ? '#c9d9ea' : '#dde8f2'}
@@ -521,7 +591,7 @@ const ReedsAndPads: React.FC<{seed: number; t: number}> = ({seed, t}) => (
       const sign = seeded(seed, i + 1000) < 0.5 ? -1 : 1;
       const x = sign * (5.05 + seeded(seed, i + 1010) * 0.55);
       const z = -8 + seeded(seed, i + 1020) * 52;
-      const h = 0.3 + seeded(seed, i + 1030) * 0.34;
+      const h = 0.18 + seeded(seed, i + 1030) * 0.2;
       return (
         <mesh key={`r${i}`} position={[x, h / 2, z]}
           rotation={[(seeded(seed, i + 1040) - 0.5) * 0.22, 0,
@@ -567,21 +637,21 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
     geo.translate(0, 0.5, 0);
     const mat = new THREE.MeshStandardMaterial(
       {roughness: 0.95, flatShading: true, envMapIntensity: 0.3});
-    const count = 1100;
+    const count = 2600;
     const inst = new THREE.InstancedMesh(geo, mat, count);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
       v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
-    const palette = ['#5d7f4a', '#4a6b42', '#3f5f3c', '#55704a', '#46663f'];
+    const palette = ['#7d9a55', '#5d7f4a', '#4a6b42', '#8aa860', '#55704a'];
     for (let i = 0; i < count; i++) {
       const sign = seeded(seed, i + 1300) < 0.5 ? -1 : 1;
       const x = sign * (5.15 + Math.pow(seeded(seed, i + 1310), 1.3) * 3.4);
       const z = -8 + seeded(seed, i + 1320) * 52;
-      const h = 0.08 + seeded(seed, i + 1330) * 0.15;
+      const h = 0.05 + seeded(seed, i + 1330) * 0.09;
       e.set((seeded(seed, i + 1340) - 0.5) * 0.4, seeded(seed, i + 1360) * 3,
             (seeded(seed, i + 1350) - 0.5) * 0.4);
       q.setFromEuler(e);
       v.set(x, heightAt(x, z, 0.75) - 0.05, z);
-      const w = 0.45 + seeded(seed, i + 1370) * 0.55;
+      const w = 0.35 + seeded(seed, i + 1370) * 0.5;
       sc.set(w, h, w);
       m4.compose(v, q, sc);
       inst.setMatrixAt(i, m4);
@@ -596,6 +666,95 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
   }, [seed]);
   return <primitive object={mesh} />;
 };
+
+
+// v10 river bank foreground redesign: Varanasi ghat stone steps descending
+// to the water on both banks (story-true), segmented with mooring posts,
+// replacing the plain dark-green bank strip that filled the tracking-shot
+// foreground in v9. Floating diyas on the water: dawn story detail.
+const GhatSteps: React.FC<{seed: number}> = ({seed}) => (
+  <>
+    {[-1, 1].map((side) => (
+      <group key={side}>
+        {Array.from({length: 8}, (_, seg) => {
+          const z0 = -8 + seg * 8;
+          if (seg % 3 === 2) return null; // gaps: grass bank shows between ghats
+          return (
+            <group key={seg}>
+              {[0, 1, 2, 3].map((step) => (
+                <mesh key={step} receiveShadow castShadow
+                  position={[side * (4.88 + step * 0.55), 0.08 + step * 0.13, z0 + 3.4]}>
+                  <boxGeometry args={[0.6, 0.16 + step * 0.26, 5.2]} />
+                  <meshStandardMaterial roughness={0.95} envMapIntensity={0.3}
+                    color={['#7e7466', '#6f6455', '#877c6c', '#776b5c'][(step + seg) % 4]} />
+                </mesh>
+              ))}
+              {[-2.6, 0, 2.6].map((dz, j) => (
+                <mesh key={j} castShadow position={[side * 4.92, 0.42, z0 + 3.4 + dz]}>
+                  <cylinderGeometry args={[0.055, 0.07, 0.85, 7]} />
+                  <meshStandardMaterial color="#4d3a28" roughness={0.95} />
+                </mesh>
+              ))}
+            </group>
+          );
+        })}
+      </group>
+    ))}
+  </>
+);
+
+
+// Near-bank foreground dressing (bottom of tracking frame): dirt path along
+// the bank + squashed bush blobs + stones, both sides.
+const BankForeground: React.FC<{seed: number}> = ({seed}) => {
+  const pathMap = useMemo(() => noiseTexture([2, 40]), []);
+  return (
+    <>
+      {[-7.3, 7.3].map((x) => (
+        <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.16, 14]}>
+          <planeGeometry args={[0.95, 64]} />
+          <meshStandardMaterial color="#77684e" map={pathMap} roughness={0.97} envMapIntensity={0.25} />
+        </mesh>
+      ))}
+      {Array.from({length: 70}, (_, i) => {
+        const sign = seeded(seed, i + 1600) < 0.5 ? -1 : 1;
+        const x = sign * (6.1 + seeded(seed, i + 1610) * 2.6);
+        const z = -8 + seeded(seed, i + 1620) * 52;
+        const sc = 0.22 + seeded(seed, i + 1630) * 0.34;
+        const y = heightAt(x, z, 0.75);
+        return (
+          <mesh key={i} castShadow receiveShadow position={[x, y + sc * 0.32, z]}
+            scale={[sc, sc * 0.62, sc]} rotation={[0, seeded(seed, i + 1640) * 3, 0]}>
+            <icosahedronGeometry args={[1, 1]} />
+            <meshStandardMaterial roughness={0.95} flatShading envMapIntensity={0.3}
+              color={['#4d6b3f', '#5d7f4a', '#3f5f3c', '#67854e'][i % 4]} />
+          </mesh>
+        );
+      })}
+    </>
+  );
+};
+
+const Diyas: React.FC<{seed: number; t: number}> = ({seed, t}) => (
+  <>{Array.from({length: 26}, (_, i) => {
+    const z = -8 + ((seeded(seed, i + 1500) * 52 + t * 0.55) % 52);
+    const x = (seeded(seed, i + 1510) - 0.5) * 7.6;
+    const flicker = 0.75 + 0.25 * Math.sin(t * 7 + i * 2.3);
+    return (
+      <group key={i} position={[x, 0.1 + Math.sin(t * 1.6 + i) * 0.015, z]}>
+        <mesh>
+          <cylinderGeometry args={[0.09, 0.05, 0.05, 8]} />
+          <meshStandardMaterial color="#7a4a2a" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.07, 0]} scale={[1, 1.7, 1]}>
+          <sphereGeometry args={[0.035, 8, 8]} />
+          <meshStandardMaterial color="#ffd98a" emissive="#ffab3d"
+            emissiveIntensity={2.6 * flicker} toneMapped={false} />
+        </mesh>
+      </group>
+    );
+  })}</>
+);
 
 const CityForeground: React.FC<{seed: number}> = ({seed}) => (
   <>
@@ -660,7 +819,7 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
       castShadow tintJitter />
     <PineForest seed={seed + 40} count={260} minX={10} spreadX={26}
       zMin={-12} zMax={58} sMin={3.5} sMax={6.5}
-      nearColor="#274a44" farColor="#7d97a3" barkColor="#4a3a2c" />
+      nearColor="#1e4038" farColor="#6d8a94" barkColor="#4a3a2c" />
     <Rocks seed={seed + 80} count={90} minX={3.2} spreadX={11} color="#6d7f92" sMax={0.7} />
     <Cabin position={[-9.5, heightAt(-9.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
     <Cabin position={[10.5, heightAt(10.5, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
@@ -689,7 +848,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.04, 14]}>
         <planeGeometry args={[1.8, 64]} />
-        <meshStandardMaterial color="#66785a" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
+        <meshStandardMaterial color="#77875f" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
       </mesh>
     ))}
     {/* Muddy waterline edge so bank/water boundary is not a hard ruler line. */}
@@ -730,14 +889,16 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         </mesh>
       ))}
     </group>
-    <GlbScatter asset="pine-cc0" seed={seed + 9} count={6} minX={6.2} spreadX={2.5}
-      zMin={-4} zMax={38} sMin={3.6} sMax={5.2} yFactor={0} amp={0.75} castShadow sink={0.7}
-      materialOverride={{leafsdark: '#33523e', woodbarkdark: '#5a4632'}} />
+    <HeroPines seed={seed + 9} count={7} minX={7.4} spreadX={2.2} amp={0.75}
+      color="#33523e" barkColor="#5a4632" />
     <PineForest seed={seed + 49} count={220} minX={10} spreadX={22}
       zMin={-12} zMax={56} sMin={3.5} sMax={6.5} amp={0.75}
-      nearColor="#2c5546" farColor="#7d97a3" barkColor="#5a4632" />
+      nearColor="#24483a" farColor="#6d8a94" barkColor="#5a4632" />
     <Rocks seed={seed + 89} count={40} minX={5.2} spreadX={5} amp={0.75} color="#6b6a5e" />
     <Cabin position={[-10, heightAt(-10, 24, 0.75) - 0.1, 24]} rotationY={0.6} scale={1.6} />
+    <GhatSteps seed={seed} />
+    <BankForeground seed={seed} />
+    <Diyas seed={seed} t={t} />
     <ReedsAndPads seed={seed} t={t} />
     <GrassTufts seed={seed} />
     <Clouds seed={seed + 5} t={t} tint="#f7e8d4" />
@@ -772,7 +933,7 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     <HdriGate intensity={LIGHTING.dusk.envIntensity} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 16]}>
       <planeGeometry args={[120, 110]} />
-      <meshStandardMaterial color="#6a6e73" map={groundMap} roughness={0.97} envMapIntensity={0.3} />
+      <meshStandardMaterial color="#83878c" map={groundMap} roughness={0.97} envMapIntensity={0.3} />
     </mesh>
     <Road color="#4d545c" track="#3d434a" width={6.4} dashes />
     {[-3.75, 3.75].map((x) => (
