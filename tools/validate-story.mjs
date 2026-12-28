@@ -37,7 +37,12 @@ export function validate(story) {
     else if (/[A-Za-z]/.test(s.narrationTts)) errors.push(`${p} narrationTts contains Latin letters`);
     else if (!/[ऀ-ॿ]/.test(s.narrationTts)) errors.push(`${p} narrationTts is not Devanagari`);
     const words = (s.narration || '').split(/\s+/).filter(Boolean).length;
-    if (words > 24) warnings.push(`${p} narration ${words} words > 24 budget for ${s.durationSec}s at speed 0.92`);
+    // v6 viral-reel gate (research/VIRAL_REEL_RESEARCH.md sections 1-2):
+    // 22-26 words/10 s, hook sentence max 8 words, hookText required.
+    if (words < 22 || words > 26) errors.push(`${p} narration ${words} words outside 22-26 budget for ${s.durationSec}s`);
+    const hookWords = (s.narration || '').split(/[.!?]/)[0].split(/\s+/).filter(Boolean).length;
+    if (hookWords > 8) errors.push(`${p} hook sentence ${hookWords} words > 8`);
+    if (!s.hookText) errors.push(`${p} hookText missing (frame-1 hook)`);
     if (!RENDERERS.includes(s.renderer)) errors.push(`${p} unknown renderer ${s.renderer}`);
     if (!ENVS.includes(s.environment)) errors.push(`${p} unknown environment ${s.environment}`);
     if (!LIGHTING.includes(s.lighting)) errors.push(`${p} unknown lighting ${s.lighting}`);

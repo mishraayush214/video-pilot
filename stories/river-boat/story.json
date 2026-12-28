@@ -11,7 +11,7 @@
   "voice": {
     "engine": "kokoro",
     "voice": "hm_omega",
-    "speed": 0.92
+    "speed": 1.05
   },
   "audio": {
     "narration": "audio/river-boat/narration.wav",
@@ -24,8 +24,8 @@
     {
       "id": "river-boat-main",
       "durationSec": 10,
-      "narration": "Itni subah, boat ja kahan rahi hai? Dhundh mein kinara dikh hi nahi raha. Phir bhi boat chalti rahi... jaise raasta yaad ho.",
-      "narrationTts": "इतनी सुबह, बोट जा कहाँ रही है? धुंध में किनारा दिख ही नहीं रहा. फिर भी बोट चलती रही... जैसे रास्ता याद हो.",
+      "narration": "Varanasi, subah 5 baje, boat kahan? Dhundh mein kinara dikha nahi. Boat dheere badhti rahi. Phir ghanti baji! Raasta mila... kal phir?",
+      "narrationTts": "वाराणसी, सुबह पाँच बजे, बोट कहाँ? धुंध में किनारा दिखा नहीं. बोट धीरे बढ़ती रही. फिर घंटी बजी! रास्ता मिला... कल फिर?",
       "renderer": "3d",
       "environment": "river",
       "lighting": "dawn",
@@ -62,10 +62,12 @@
       "captionKeywords": [
         "kahan",
         "dhundh",
-        "yaad"
+        "ghanti",
+        "mila"
       ],
-      "voiceStartSec": 0.15,
-      "voiceEndSec": 9.0
+      "voiceStartSec": 0.05,
+      "voiceEndSec": 9.03,
+      "hookText": "SUBAH 5 BAJE BOAT KAHAN?"
     }
   ],
   "facts": []

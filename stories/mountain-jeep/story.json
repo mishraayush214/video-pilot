@@ -11,7 +11,7 @@
   "voice": {
     "engine": "kokoro",
     "voice": "hm_omega",
-    "speed": 0.92
+    "speed": 1.05
   },
   "audio": {
     "narration": "audio/mountain-jeep/narration.wav",
@@ -24,8 +24,8 @@
     {
       "id": "mountain-jeep-main",
       "durationSec": 10,
-      "narration": "Ruko... barf mein jeep fisli toh? Tyre dhans rahe the, saamne sirf safed pahad. Par jeep ruki nahi, dheere dheere badhti gayi.",
-      "narrationTts": "रुको... बर्फ़ में जीप फिसली तो? टायर धँस रहे थे, सामने सिर्फ़ सफ़ेद पहाड़. पर जीप रुकी नहीं, धीरे धीरे बढ़ती गई.",
+      "narration": "Gulmarg mein jeep phisli, phir? Tyre ghumte rahe, jeep badhi nahi. Saamne barf hi barf thi. Steering ulta ghumaya! Jeep nikli, phir phisli?",
+      "narrationTts": "गुलमर्ग में जीप फिसली, फिर? टायर घूमते रहे, जीप बढ़ी नहीं. सामने बर्फ़ ही बर्फ़ थी. स्टीयरिंग उल्टा घुमाया! जीप निकली, फिर फिसली?",
       "renderer": "3d",
       "environment": "mountain",
       "lighting": "golden",
@@ -60,12 +60,14 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "fisli",
-        "dhans",
-        "ruki"
+        "phisli",
+        "badhi",
+        "ulta",
+        "nikli"
       ],
-      "voiceStartSec": 0.15,
-      "voiceEndSec": 9.44
+      "voiceStartSec": 0.05,
+      "voiceEndSec": 9.34,
+      "hookText": "GULMARG MEIN JEEP PHISLI!"
     }
   ],
   "facts": []

@@ -40,12 +40,12 @@ def main():
             return sum(map(dark,col)) > len(col)*0.5 and statistics.pstdev(lum) < 60
         if uniform_dark(left) and uniform_dark(right): crop += 1
     sha = hashlib.sha256(open(path,'rb').read()).hexdigest()
-    # Loudness gate: narration mastered to -16 LUFS / TP -1.5 (audio.py);
+    # Loudness gate: narration mastered to -14 LUFS / TP -1 (audio.py, v6);
     # final mix must stay in a sane band with no clipping.
     loud = {}
     if has_audio:
         p = subprocess.run(['ffmpeg','-v','info','-i',path,'-vn','-af',
-            'loudnorm=I=-16:TP=-1.5:LRA=7:print_format=json','-f','null','-'],
+            'loudnorm=I=-14:TP=-1:LRA=7:print_format=json','-f','null','-'],
             capture_output=True, text=True)
         import re
         m = re.search(r'\{\s*"input_i".*?\}', p.stderr, re.S)
@@ -53,8 +53,8 @@ def main():
             d = json.loads(m.group(0))
             loud = {'lufs': float(d['input_i']), 'truePeakDb': float(d['input_tp'])}
     fails = []
-    if loud and not (-19 <= loud['lufs'] <= -13): fails.append(f"loudness {loud['lufs']} LUFS out of band")
-    if loud and loud['truePeakDb'] > -1.0: fails.append(f"true peak {loud['truePeakDb']} dBTP")
+    if loud and not (-17 <= loud['lufs'] <= -11): fails.append(f"loudness {loud['lufs']} LUFS out of band")
+    if loud and loud['truePeakDb'] > -0.9: fails.append(f"true peak {loud['truePeakDb']} dBTP")
     if blank: fails.append(f'blank frames {blank}')
     if washed > total*0.1: fails.append(f'washed frames {washed}/{total}')
     # Deliberate vertical crop (105-135% width hero shots, CAMERA_RESEARCH

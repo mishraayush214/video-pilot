@@ -49,10 +49,10 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
 }, [26, 26]);
 const waterTexture = () => canvasTexture((ctx, size) => {
   ctx.fillStyle = '#c4d4da'; ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 320; i++) {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
-    const len = 18 + seeded(i, 37) * 60;
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.35)' : 'rgba(60,90,105,0.18)';
+    const len = 6 + seeded(i, 37) * 18; // short glints, not road dashes (v6 loop 1)
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.18)' : 'rgba(60,90,105,0.14)';
     ctx.lineWidth = 1 + seeded(i, 41) * 2;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
@@ -484,7 +484,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     <Ridge z={92} baseH={12} varH={13} color="#93aeb8" seed={9} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 14]}>
       <planeGeometry args={[10, 64]} />
-      <meshPhysicalMaterial color="#38667a" map={waterMap} roughness={0.14} metalness={0}
+      <meshPhysicalMaterial color="#2e5f78" map={waterMap} roughness={0.14} metalness={0}
         clearcoat={0.6} clearcoatRoughness={0.15} envMapIntensity={1.3} />
     </mesh>
     {[-5.6, 5.6].map((x) => (
@@ -499,9 +499,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       const x = (seeded(seed, i + 400) - 0.5) * 8.4;
       return (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.09, z]}>
-          <planeGeometry args={[0.5 + seeded(seed, i) * 0.9, 0.07]} />
+          <planeGeometry args={[0.22 + seeded(seed, i) * 0.38, 0.05]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
-            opacity={0.18 + 0.22 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.10 + 0.12 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}

@@ -8,19 +8,26 @@ Narration rules (research/NARRATION_RESEARCH.md):
 - TTS input is the Devanagari `narrationTts` field, never the Roman caption
   text (Roman input is mispronounced as English by the Hindi phonemizer).
   Latin letters in narrationTts are a hard error.
-- Speed 0.92, sentence_pause 0.40, clause_pause 0.15, per-scene synthesis.
+- Speed from story data (v6: 1.05, measured, never squeezed; per-sentence
+  synthesis measured ~0.7 s slower, so whole-text + pause trim), sentence
+  pause 0.24 / clause 0.10, internal silences >0.30 s trimmed to 0.28 s
+  (research/VIRAL_REEL_RESEARCH.md sections 3/8: dead air kills).
 - No time squeeze, ever. If the voice overruns the scene budget the build
   fails: cut words or lengthen the scene.
 - Finishing: peak-normalise, highpass + compressor + two-pass loudnorm
-  I=-16 LUFS / TP=-1.5 dBTP via ffmpeg.
-- Music/SFX are ducked under the narration envelope (baked into the wavs).
+  I=-14 LUFS / TP=-1 dBTP via ffmpeg (v6 research target).
+- Music ducked 16 dB under voice (attack 150 ms, release 600 ms); SFX
+  ducked 6 dB; hook hit at 0.0 s, payoff hit at voice end, light whoosh
+  on every camera cut (baked into the wavs). Sound from frame 1.
 """
 import json, os, re, subprocess, sys, tempfile, wave
 import numpy as np
 
 SR = 24000
 ROOT = os.path.join(os.path.dirname(__file__), '..')
-HEAD_SEC = 0.15          # voice starts here; captions use the same offset
+HEAD_SEC = 0.05          # voice starts here (sound from frame 1); captions sync to it
+SENTENCE_PAUSE = 0.24    # < 0.30 s dead-air ceiling
+CUT_TIMES = [1.4, 3.4, 5.2, 6.6, 8.4]  # camera hard cuts (StoryScene shots)
 TAIL_MIN_SEC = 0.35      # minimum silence after voice inside the scene
 
 
@@ -46,14 +53,57 @@ def trim_silence(audio, thresh=0.01, keep=0.05):
     end = min(len(audio), idx[-1] + int(keep * SR))
     return audio[start:end]
 
+def trim_internal_silence(audio, thresh=0.015, max_gap=0.28):
+    """Cut silent runs longer than 0.30 s down to max_gap (dead-air rule)."""
+    silent = np.abs(audio) <= thresh
+    out, i, n = [], 0, len(audio)
+    limit = int(0.30 * SR); keep = int(max_gap * SR)
+    while i < n:
+        if silent[i]:
+            j = i
+            while j < n and silent[j]:
+                j += 1
+            run = j - i
+            out.append(audio[i:i + (keep if run > limit else run)])
+            i = j
+        else:
+            j = i
+            while j < n and not silent[j]:
+                j += 1
+            out.append(audio[i:j]); i = j
+    return np.concatenate(out) if out else audio
+
+
+def detect_sentence_starts(audio, text):
+    """Approximate sentence start times from the longest internal pauses.
+    Used for caption sync + twist-timing proof; labelled approximate."""
+    n_sent = len([x for x in re.split(r'[.!?]+', text) if x.strip()])
+    if n_sent < 2:
+        return [HEAD_SEC]
+    silent = np.abs(audio) <= 0.015
+    runs, i = [], 0
+    while i < len(audio):
+        if silent[i]:
+            j = i
+            while j < len(audio) and silent[j]:
+                j += 1
+            if j - i > int(0.14 * SR) and i > int(0.3 * SR):
+                runs.append((j - i, j))
+            i = j
+        else:
+            i += 1
+    runs.sort(reverse=True)
+    ends = sorted(j for _, j in runs[:n_sent - 1])
+    return [HEAD_SEC] + [round(HEAD_SEC + j / SR, 2) for j in ends]
+
 
 def master_narration(audio):
-    """Peak-normalise to -1.5 dBTP, then ffmpeg comp + two-pass loudnorm -16 LUFS."""
+    """Peak-normalise to -1 dBTP, then ffmpeg comp + two-pass loudnorm -14 LUFS."""
     peak = float(np.max(np.abs(audio))) or 1.0
-    audio = audio * (10 ** (-1.5 / 20) / peak)
+    audio = audio * (10 ** (-1.0 / 20) / peak)
     chain = ('highpass=f=70,'
              'acompressor=threshold=-18dB:ratio=3:attack=5:release=120:makeup=2,'
-             'loudnorm=I=-16:TP=-1.5:LRA=7')
+             'loudnorm=I=-14:TP=-1:LRA=7')
     with tempfile.TemporaryDirectory() as td:
         raw, out = os.path.join(td, 'raw.wav'), os.path.join(td, 'out.wav')
         write_wav(raw, audio)
@@ -95,12 +145,16 @@ def voice(story, out):
             raise SystemExit(f"scene {scene['id']}: narrationTts (Devanagari) missing")
         if re.search(r'[A-Za-z]', text):
             raise SystemExit(f"scene {scene['id']}: narrationTts contains Latin letters: {text}")
+        # Whole-text synthesis measured faster/more natural than per-sentence
+        # (v6 loop: per-sentence added ~0.7 s final-lengthening). Dead air
+        # >0.30 s is trimmed after synthesis instead.
         audio, sr = k.create(text, voice=story['voice']['voice'],
                              speed=story['voice']['speed'], lang='hi',
-                             sentence_pause=0.40, clause_pause=0.15)
-        audio = trim_silence(np.asarray(audio, dtype=np.float32))
+                             sentence_pause=0.24, clause_pause=0.10)
         if sr != SR:
             raise SystemExit(f'unexpected Kokoro sample rate {sr}')
+        audio = trim_internal_silence(trim_silence(np.asarray(audio, dtype=np.float32)))
+        starts = detect_sentence_starts(audio, text)
         budget = int(scene['durationSec'] * SR) - int((HEAD_SEC + TAIL_MIN_SEC) * SR)
         if len(audio) > budget:
             raise SystemExit(
@@ -108,6 +162,9 @@ def voice(story, out):
                 f"{budget/SR:.2f}s. Cut words; never squeeze.")
         buf[cursor:cursor + len(audio)] = audio
         info.append({'scene': scene['id'], 'voiceSec': round(len(audio) / SR, 2),
+                     'voiceStartSec': HEAD_SEC,
+                     'voiceEndSec': round(HEAD_SEC + len(audio) / SR, 2),
+                     'sentenceStartsSec': starts,
                      'words': len(scene['narration'].split())})
         cursor += int(scene['durationSec'] * SR)
     mastered, raw_lufs = master_narration(buf)
@@ -115,7 +172,7 @@ def voice(story, out):
     return info, raw_lufs, mastered
 
 
-def duck_envelope(narration, duck_db, attack=0.08, release=0.35):
+def duck_envelope(narration, duck_db, attack=0.15, release=0.60):
     """Gain envelope: 1.0 in silence, 10^(duck_db/20) while voice is active."""
     win = int(0.05 * SR)
     energy = np.convolve(narration ** 2, np.ones(win) / win, mode='same')
@@ -179,6 +236,29 @@ def normalise_peak(audio, db):
     return audio * (10 ** (db / 20) / peak)
 
 
+def add_hits(sfxa, payoff_sec):
+    """Hook hit at 0.0 s, payoff hit at voice end, light whoosh per cut.
+    Synthesised (free, no samples): low thump + filtered-noise sweep."""
+    out = sfxa.astype(np.float64).copy()
+    rng = np.random.default_rng(11)
+    def thump(at, gain, freq=62.0):
+        n = int(0.45 * SR); t = np.arange(n) / SR
+        sig = np.sin(2 * np.pi * (freq - 22 * t) * t) * np.exp(-t * 9) * gain
+        i = int(at * SR); out[i:i + n] += sig[:max(0, len(out) - i)]
+    def whoosh(at, gain=0.05):
+        n = int(0.28 * SR); t = np.arange(n) / SR
+        noise = rng.standard_normal(n)
+        # crude band sweep: difference filter amount rises then falls
+        sig = np.diff(np.concatenate([[0], noise])) * np.sin(np.pi * t / 0.28) ** 2 * gain
+        i = max(0, int(at * SR) - n // 2); out[i:i + n] += sig[:max(0, len(out) - i)]
+    thump(0.0, 0.20)                       # hook hit, frame 1
+    whoosh(0.05, 0.06)
+    for c in CUT_TIMES:
+        whoosh(c, 0.045)                   # light cut whoosh
+    thump(max(0.0, payoff_sec - 0.05), 0.16, freq=74.0)  # payoff hit
+    return np.clip(out, -0.95, 0.95).astype(np.float32)
+
+
 def main():
     story = json.load(open(sys.argv[1]))
     sid = story['meta']['id']; env = story['scenes'][0]['environment']
@@ -187,12 +267,13 @@ def main():
     info, raw_lufs, narration = voice(story, os.path.join(base, 'narration.wav'))
     # Music sits well under voice: peak -22 dBFS, ducked a further -12 dB
     # while speaking. SFX peak -19 dBFS, ducked -8 dB. Renderer volumes = 1.
-    mus = normalise_peak(music(dur), -22) * duck_envelope(narration, -12)
-    sfxa = normalise_peak(sfx(env, dur), -19) * duck_envelope(narration, -8)
+    mus = normalise_peak(music(dur), -19) * duck_envelope(narration, -16)
+    sfxa = normalise_peak(sfx(env, dur), -19) * duck_envelope(narration, -6)
+    sfxa = add_hits(sfxa, info[0]['voiceEndSec'])
     write_wav(os.path.join(base, 'music.wav'), mus)
     write_wav(os.path.join(base, 'sfx.wav'), sfxa)
     print(json.dumps({'story': sid, 'scenes': info, 'rawLufs': raw_lufs,
-                      'targetLufs': -16, 'env': env}))
+                      'targetLufs': -14, 'env': env}))
 
 
 if __name__ == '__main__':

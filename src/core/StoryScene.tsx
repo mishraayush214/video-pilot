@@ -29,35 +29,35 @@ interface CamShot {
   off?: [[number, number, number], [number, number, number]]; // detail-shot override
 }
 
-// Loop-1 stills pulled shots 1/2/3/4/6 back: the research occupancy maths
-// used look distance and ignored vehicle depth toward camera, so the rear
-// chase and wheel shots cropped hard. Azimuths/heights/FOV unchanged.
+// v6 shot table (research/VIRAL_REEL_RESEARCH.md sections 1/5/8/9):
+// extreme-close front punch-in (hook, subject huge frame 1) -> wide reveal
+// -> low side tracking -> wheel/bow detail -> low front power (twist
+// 6.6 s) -> payoff front 3/4 rhyming shot 1 (loop seam). Hard cuts at
+// 1.4/3.4/5.2/6.6/8.4 s; audio whooshes sit on the same cuts (audio.py).
+// Look height raised (0.9-1.0) + closer radii shrink the empty bottom
+// foreground v5 frames showed (~40% featureless ground/water/asphalt).
 const VEHICLE_10S: CamShot[] = [
-  {until: 0.18, az: [-18, -12], r: [10.8, 9.2], h: [0.70, 0.60], look: [0, 0.70, 0.6], fov: 52, ease: 'out'},
-  {until: 0.36, az: [138, 122], r: [10.2, 9.6], h: [0.65, 0.80], look: [0, 0.75, 0.3], fov: 50, ease: 'inOut'},
-  {until: 0.52, az: [78, 102], r: [9.8, 9.4], h: [0.75, 0.70], look: [0, 0.75, 0.5], fov: 46, ease: 'track'},
-  {until: 0.64, az: [0, 0], r: [0, 0], h: [0.42, 0.38], look: [0.87, 0.44, 1.54], fov: 42, ease: 'out',
-    off: [[3.40, 0.42, 4.40], [3.00, 0.38, 3.90]]},
-  {until: 0.82, az: [-32, -38], r: [13, 18], h: [2.0, 4.5], look: [0, 0.80, 1.2], fov: 48, ease: 'inOut'},
-  {until: 1.01, az: [-140, -134], r: [9.6, 9.0], h: [0.55, 0.50], look: [0, 0.75, 0.4], fov: 48, ease: 'out'},
+  {until: 0.14, az: [145, 136], r: [9.8, 8.6], h: [0.50, 0.55], look: [0, 1.00, 0.4], fov: 50, ease: 'out'},
+  {until: 0.34, az: [-38, -30], r: [13.0, 11.0], h: [1.7, 1.35], look: [0, 1.00, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 0.95, 0.4], fov: 46, ease: 'track'},
+  {until: 0.66, az: [0, 0], r: [0, 0], h: [0.45, 0.40], look: [0.87, 0.50, 1.54], fov: 42, ease: 'out',
+    off: [[3.90, 0.50, 5.00], [3.50, 0.45, 4.50]]},
+  {until: 0.84, az: [162, 152], r: [9.6, 8.6], h: [0.38, 0.45], look: [0, 1.00, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [9.4, 8.8], h: [0.55, 0.55], look: [0, 1.00, 0.4], fov: 50, ease: 'inOut'},
 ];
 
-// River variant: same azimuths, height +0.2, radius x0.98 (boat is smaller
-// than the SUV), wheel close becomes a bow/wake close.
+// River variant: radius x1.02 (loop-1 stills: boat hull is long, x0.92
+// cropped it), height +0.15, wheel close becomes a bow/wake close.
 const RIVER_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 3
-  ? {...s, h: [0.8, 0.7] as [number, number], look: [0, 0.6, 1.4] as [number, number, number],
-     off: [[3.2, 0.8, 4.2], [2.8, 0.7, 3.6]] as CamShot['off']}
-  : {...s, r: [s.r[0] * 0.98, s.r[1] * 0.98] as [number, number],
-     h: [s.h[0] + 0.2, s.h[1] + 0.2] as [number, number],
-     look: [s.look[0], Math.min(s.look[1], 0.65), s.look[2]] as [number, number, number]});
+  ? {...s, h: [0.75, 0.65] as [number, number], look: [0, 0.65, 1.4] as [number, number, number],
+     off: [[4.2, 0.80, 5.2], [3.8, 0.70, 4.7]] as CamShot['off']}
+  : {...s, r: [s.r[0] * 1.02, s.r[1] * 1.02] as [number, number],
+     h: [s.h[0] + 0.15, s.h[1] + 0.15] as [number, number],
+     look: [s.look[0], Math.min(s.look[1], 0.85), s.look[2]] as [number, number, number]});
 
-// City variant: vFOV -4 (compression against buildings), radius x1.1.
-const CITY_10S: CamShot[] = VEHICLE_10S.map((s) => ({
-  ...s, fov: s.fov - 4,
-  r: [s.r[0] * 1.05, s.r[1] * 1.05] as [number, number],
-  off: s.off ? [[s.off[0][0] * 1.05, s.off[0][1], s.off[0][2] * 1.05],
-                [s.off[1][0] * 1.05, s.off[1][1], s.off[1][2] * 1.05]] as CamShot['off'] : undefined,
-}));
+// City variant: vFOV -2 (mild compression against buildings), same radii
+// as vehicle so the subject stays big (v5 x1.05 made it smaller).
+const CITY_10S: CamShot[] = VEHICLE_10S.map((s) => ({...s, fov: s.fov - 2}));
 
 const PRESETS: Record<string, CamShot[]> = {
   'hero-arc': VEHICLE_10S,
@@ -146,7 +146,7 @@ const DepthScene: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> 
 };
 
 // Kinetic captions: 2-3 word Roman Hinglish chunks timed across the measured
-// voice window, one highlighted keyword per chunk, hook visible from 0.0 s.
+// voice window, one highlighted keyword per chunk, visible from frame 1.
 const chunkWords = (words: string[]): string[][] => {
   // Chunk within sentences so a caption never crosses a full stop.
   const sentences: string[][] = [[]];
@@ -183,29 +183,58 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
   const words = scene.narration.split(/\s+/).filter(Boolean);
   const chunks = chunkWords(words);
   const t = localFrame / fps;
-  const start = scene.voiceStartSec ?? 0.15;
+  const start = scene.voiceStartSec ?? 0.05;
   const end = scene.voiceEndSec ?? scene.durationSec - 0.5;
   const frac = Math.min(1, Math.max(0, (t - start) / Math.max(0.1, end - start)));
   // Chunk boundaries proportional to word count within the voice window.
-  let acc = 0, active = chunks.length - 1;
+  let acc = 0, active = chunks.length - 1, chunkStartFrac = 0;
   for (let i = 0; i < chunks.length; i++) {
+    const prev = acc;
     acc += chunks[i].length / words.length;
-    if (frac < acc) { active = i; break; }
+    if (frac < acc) { active = i; chunkStartFrac = prev; break; }
   }
   const shown = chunks[active] ?? [];
+  // Pop-in: scale 1.18 -> 1.0 over the first 0.12 s of each chunk.
+  const chunkAge = t - (start + chunkStartFrac * (end - start));
+  const pop = 1 + 0.18 * Math.max(0, 1 - chunkAge / 0.12);
+  // Exactly one highlighted keyword per chunk (first match only).
+  const kwIdx = shown.findIndex((w) => scene.captionKeywords.some(
+    (k) => w.toLowerCase().replace(/[^a-z0-9]/g, '') === k.toLowerCase()));
+  // v6 caption bar (research section 4): 80 px, middle-lower ~58% height
+  // (above bottom UI), thick outline, no heavy box.
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 330}}>
-      <div style={{fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 800, fontSize: 64,
-        lineHeight: 1.25, textAlign: 'center', color: '#fff', maxWidth: 920,
-        backgroundColor: 'rgba(8,12,18,0.34)', borderRadius: 22, padding: '14px 30px',
-        textShadow: '0 3px 6px rgba(0,0,0,0.9)'}}>
-        {shown.map((w, i) => {
-          const isKeyword = scene.captionKeywords.some(
-            (k) => w.toLowerCase().replace(/[^a-z]/g, '').includes(k.toLowerCase()));
-          return (
-            <span key={i} style={{color: isKeyword ? '#ffd84d' : '#fff'}}>{w}{' '}</span>
-          );
-        })}
+    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1180}}>
+      <div style={{fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 900, fontSize: 80,
+        lineHeight: 1.15, textAlign: 'center', color: '#fff', maxWidth: 960,
+        transform: `scale(${pop})`,
+        WebkitTextStroke: '3px rgba(0,0,0,0.92)',
+        textShadow: '0 4px 10px rgba(0,0,0,0.85), 0 0 22px rgba(0,0,0,0.55)'}}>
+        {shown.map((w, i) => (
+          <span key={i} style={{color: i === kwIdx ? '#ffd84d' : '#fff'}}>{w}{' '}</span>
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// Frame-1 hook text (research section 1): big promise in the upper third
+// for the first 2.5 s, pop-in, fade out 2.3-2.5 s. Story data: hookText.
+const HookText: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
+({scene, localFrame, fps}) => {
+  const t = localFrame / fps;
+  if (!scene.hookText || t >= 2.5) return null;
+  const pop = 1 + 0.22 * Math.max(0, 1 - t / 0.15);
+  const opacity = t > 2.3 ? Math.max(0, (2.5 - t) / 0.2) : 1;
+  return (
+    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 170}}>
+      <div style={{fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 900, fontSize: 92,
+        lineHeight: 1.08, textAlign: 'center', color: '#fff', maxWidth: 950,
+        textTransform: 'uppercase', letterSpacing: 0.5,
+        transform: `scale(${pop})`, opacity,
+        backgroundColor: 'rgba(8,12,18,0.30)', borderRadius: 26, padding: '18px 34px',
+        WebkitTextStroke: '2px rgba(0,0,0,0.85)',
+        textShadow: '0 5px 14px rgba(0,0,0,0.9)'}}>
+        {scene.hookText}
       </div>
     </AbsoluteFill>
   );
@@ -233,6 +262,7 @@ export const StoryVideo: React.FC<{story: Story}> = ({story}) => {
                 <Scene3D story={story} scene={scene} localFrame={local} />
               </ThreeCanvas>
             )}
+            <HookText scene={scene} localFrame={local} fps={fps} />
             <Captions scene={scene} localFrame={local} fps={fps} />
           </AbsoluteFill>
         );

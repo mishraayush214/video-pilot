@@ -15,6 +15,7 @@ export interface SceneSpec {
   durationSec: number;
   narration: string;        // Roman Hinglish, captions only
   narrationTts: string;     // Devanagari, Kokoro input only (never Roman)
+  hookText: string;         // big upper-third hook, frame 1 to 2.5 s (v6)
   voiceStartSec?: number;   // measured narration window, caption sync
   voiceEndSec?: number;
   renderer: '3d' | 'depth-image';

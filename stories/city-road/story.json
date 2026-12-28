@@ -11,7 +11,7 @@
   "voice": {
     "engine": "kokoro",
     "voice": "hm_omega",
-    "speed": 0.92
+    "speed": 1.05
   },
   "audio": {
     "narration": "audio/city-road/narration.wav",
@@ -24,8 +24,8 @@
     {
       "id": "city-road-main",
       "durationSec": 10,
-      "narration": "Sabko shaam ko ghar ki jaldi kyun? City lights jal gayi, gaadi ghar ki taraf badhi. Din lamba ho, ghar paas lagta hai.",
-      "narrationTts": "सबको शाम को घर की जल्दी क्यों? सिटी लाइट्स जल गई, गाड़ी घर की तरफ बढ़ी. दिन लंबा हो, घर पास लगता है.",
+      "narration": "Delhi, 7 baje, gaadi kyun bhaagi? Signal laal tha, horn bajta raha. Gaadi wahin khadi, sab pareshan the. Signal hara! Sab nikle... kal phir?",
+      "narrationTts": "दिल्ली, सात बजे, गाड़ी क्यों भागी? सिग्नल लाल था, हॉर्न बजता रहा. गाड़ी वहीं खड़ी, सब परेशान थे. सिग्नल हरा! सब निकले... कल फिर?",
       "renderer": "3d",
       "environment": "city",
       "lighting": "dusk",
@@ -60,12 +60,14 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "ghar",
-        "jaldi",
-        "kyun"
+        "bhaagi",
+        "laal",
+        "hara",
+        "nikle"
       ],
-      "voiceStartSec": 0.15,
-      "voiceEndSec": 8.96
+      "voiceStartSec": 0.05,
+      "voiceEndSec": 9.51,
+      "hookText": "DELHI 7 BAJE: KYUN BHAAGI?"
     }
   ],
   "facts": []

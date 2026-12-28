@@ -132,3 +132,68 @@ floating-looking trunks on the far high slope (forest placed where
 terrain >5 m), city side shot too dark after grade. Fixes: scatter
 rejected from high slope, dusk hemi/env up, city paint lighter.
 Repush + rerender for clean proof.
+
+## Loop 4 final — CI run 52174385229, commit 519e2d5
+All three PASS: blank 0, washed 0, 300 frames, 1080x1920, 30 fps,
+10.005 s, loudness mountain -15.96 / river -16.23 / city -16.45 LUFS.
+SHA256 mountain 74943fb07af5d3b89d9e3e6dabc7166cfb862702cd37098aaaf8d909a7a8c225,
+river 26275968edb157e6d1cf5b47b9c798e39c894537da53686cfec2fd8af88cf027,
+city 67d6c8331385a4e753df81b47084695a8f369264dcd77427ff2ca69accec3f88.
+Floating pine gone from mountain shot 1 frame; city brighter.
+Videos: ~/workspace/video-pilot-proof/engine-v5/*.mp4 (Navya review).
+Honest limits: stylised low-poly cone pines, door slabs two-tone in flat
+light, lamp-pole wipes, plain caption-zone foreground, boat hull glossy,
+Kokoro Hindi grade-C voice ceiling (pronunciation/pace/levels fixed;
+emotion is Navya ear-test). No publishing done.
+
+## Engine v6 — viral-reel bar loop (2026-12-28)
+Research: research/VIRAL_REEL_RESEARCH.md. Acceptance: frame-1 hook text +
+big subject + motion + sound; specific place/number scripts 22-26 words,
+hook <=8 words, twist ~6-7 s, payoff, loop bridge; narration short
+sentences, dead air >0.3 s trimmed, speed 1.0-1.05 measured (no squeeze),
+-14 LUFS / TP -1, music duck 12-20 dB, hook/payoff SFX + cut whoosh;
+captions 76-84 px at 55-62% height, 2-3 words, 1 highlight, outline,
+pop-in; shot variety extreme-close/wide/tracking/low/payoff, hard cuts;
+saturation/contrast grade. Free only, no Muse video, no publishing
+beyond repo push/Actions.
+
+Script/audio measurement before stills: 25-26 word drafts measured
+10.0-11.5 s voice at speed 1.02-1.05 (per-sentence synthesis +0.7 s
+slower, dropped). Words cut to 22-24 (Gulmarg / Varanasi 5 baje /
+Delhi 7 baje), speed 1.05, voice 9.29 / 8.98 / 9.46 s, no squeeze.
+Twist sentence starts ~6-7 s by word proportion (approx; no ASR check).
+
+### v6 loop 1 stills (12 viewed: mountain 6 shots, river 3, city 3)
+GOOD: hook text big/readable upper-third frame 1; captions 80 px outline
+readable on subject, single yellow highlight works; wide reveal full
+frame; subject big in every shot.
+FAULTS:
+1. Close shots over-cropped: shot 1 jeep/boat/car cut both sides, reads
+   as side slab not front 3/4; tracking shot flat door slab cropped;
+   payoff same crop; low-front cropped left; wheel/bow detail too close
+   (dark tyre / red hull slab, caption on tyre).
+2. Bottom foreground still ~33-38% empty snow/water/asphalt in wide and
+   payoff shots (camera too high looking down).
+3. River water streaks read as road dashes; water grey, not teal.
+4. City hook text 3 lines too tall; lamp pole through hook box and huge
+   in tracking still; buildings orange.
+5. Caption at 58% sits on wheels/body in close shots.
+### v6 loop 2 fixes
+Radii pulled back (shot1 7.6->9.8 punch to 8.6, tracking 8.6->11,
+low-front 8.2->9.6, payoff 7.4->9.4, detail offsets x1.26, river
+x0.92->x1.02, bow offset farther); wide camera height 2.4->1.7 and look
+height 0.9->1.0 (less empty ground); captions to 61.5% height; hook box
+opacity 0.38->0.30, city hookText shortened to 2 lines; water glints
+shorter/fainter/denser, water colour deeper teal #2e5f78.
+### v6 loop 2 review (9 stills viewed)
+Fixed: jeep/boat/car readable full subject in hook/tracking/payoff
+(front bumper slight crop on punch-in = deliberate), captions below
+wheels at 61.5%, city hook 2 lines, boat full hull visible.
+Remaining faults, honestly: bottom foreground still ~33% textured
+snow/water/asphalt (caption + platform-UI zone; raising look further
+puts captions on wheels — accepted, not hidden); river sky empty on
+hook shot, water grey-teal with glitter dashes (glitter planes shrunk
+0.5-1.4 m -> 0.22-0.6 m, opacity halved after this loop); city lamp-pole
+foreground wipe in tracking (thin, motion punctuation); buildings
+orange at dusk; low-poly stylised look unchanged. Stills pass my review
+as a coherent stylised pilot; motion/audio proof via CI render next.

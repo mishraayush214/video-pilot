@@ -6,7 +6,11 @@ code change between stories. Research first: `research/RESEARCH_REPORT.md`,
 asset licences: `research/ASSET_RESEARCH.md` + `assets/registry.json`.
 Phase 2 research + self-review loop: `research/NARRATION_RESEARCH.md`,
 `SCRIPT_RESEARCH.md`, `CAMERA_RESEARCH.md`, `VISUAL_RESEARCH.md`,
-`LOOP_LOG.md`.
+`LOOP_LOG.md`. Engine v6 (2026-12-28): `research/VIRAL_REEL_RESEARCH.md`
+India viral-reel bar applied — frame-1 hook text, specific-place scripts
+(22-26 words, open loop/twist/payoff/loop bridge), 80 px outline captions
+at ~58% height, shot variety with loop-rhyme payoff, -14 LUFS narration,
+16 dB music duck, hook/payoff SFX hits + cut whooshes.
 
 ## Build one story (validate -> voice/SFX/music -> render -> QC)
 ```bash
@@ -21,10 +25,11 @@ ffmpeg finishing grade (split-tone, vignette, grain), then runs the QC gate.
 ## Story data
 - `renderer`: `3d` | `depth-image` (layered image parallax; generated images stay local, never in the public repo)
 - `environment`: `mountain` | `river` | `city` templates (gradient sky, fog = horizon, ACES, shadow-follow, instanced forest)
-- `camera.preset`: `hero-arc` | `river-drift` | `city-tracking` — 6 moving shots per 10 s (polar arc/push, eased, cut every <=1.8 s)
+- `camera.preset`: `hero-arc` | `river-drift` | `city-tracking` — 6 moving shots per 10 s: extreme-close front punch-in, wide reveal, low side tracking, wheel/bow detail, low front power, payoff rhyming shot 1; hard cuts 1.4/3.4/5.2/6.6/8.4 s
 - `actors`: registry asset ids + path + animation (`drive` spins wheel nodes at omega = v/r, `float`, `static`); model nose is +Z, path moves +Z, `rotationY` 0
-- `narration`: Roman Hinglish, captions only (2-3 word kinetic chunks, keyword highlight, hook from 0.0 s)
-- `narrationTts`: Devanagari, Kokoro input only. Roman TTS text is a validator error (Hindi phonemizer mispronounces it). Voice hm_omega speed 0.92, pauses, no time squeeze (overrun fails the build), loudnorm -16 LUFS / TP -1.5, music/SFX ducked under voice
+- `narration`: Roman Hinglish, captions only (2-3 word kinetic chunks, 80 px, one keyword highlight, pop-in, ~58% height)
+- `hookText`: big upper-third hook shown frame 1 to 2.5 s (validator-required)
+- `narrationTts`: Devanagari, Kokoro input only. Roman TTS text is a validator error (Hindi phonemizer mispronounces it). Voice hm_omega speed 1.05 (measured; 26-word drafts overran, words cut, never squeezed), sentence pause 0.24, dead air >0.30 s trimmed, loudnorm -14 LUFS / TP -1, music ducked 16 dB, SFX hook/payoff hits + cut whooshes
 - `voiceStartSec`/`voiceEndSec`: measured narration window for caption sync
 
 ## Gates
