@@ -53,24 +53,33 @@ const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => 
   }
 }, repeat);
 const pavementTexture = () => canvasTexture((ctx, size) => {
-  ctx.fillStyle = '#e2e2e0'; ctx.fillRect(0, 0, size, size);
-  blotches(ctx, size, 19, ['rgba(120,122,124,0.10)', 'rgba(255,255,255,0.08)',
-    'rgba(140,132,118,0.09)'], 80);
-  for (let i = 0; i < 1400; i++) {
-    const v = 205 + Math.floor(seeded(i, 17) * 38);
+  ctx.fillStyle = '#dcdcd8'; ctx.fillRect(0, 0, size, size);
+  // v18 per-slab tint farak: bottom pavement plain ek-rang na lage.
+  const slabTints = ['rgba(96,102,112,0.16)', 'rgba(150,142,126,0.14)',
+    'rgba(120,128,138,0.10)', 'rgba(84,90,100,0.18)'];
+  [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], i) => {
+    ctx.fillStyle = slabTints[i];
+    ctx.fillRect(cx * size / 2, cy * size / 2, size / 2, size / 2);
+  });
+  blotches(ctx, size, 19, ['rgba(96,100,106,0.16)', 'rgba(255,255,255,0.08)',
+    'rgba(128,118,100,0.14)'], 90);
+  for (let i = 0; i < 1700; i++) {
+    const v = 178 + Math.floor(seeded(i, 17) * 62);
     ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
     ctx.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 1.5, 1.5);
   }
   // Slab joints: repeat 64 over the 120 m plane = ~0.94 m slabs, not the
   // giant 4.6 m grid that filled the v10 city foreground.
-  ctx.strokeStyle = 'rgba(62,66,74,0.30)'; ctx.lineWidth = 2;
+  // v18 joint contrast zyada (bottom band texture padhe).
+  ctx.strokeStyle = 'rgba(48,52,60,0.52)'; ctx.lineWidth = 3;
   ctx.strokeRect(0, 0, size, size);
   ctx.beginPath(); ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
   ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
 }, [64, 64]);
 const waterTexture = () => canvasTexture((ctx, size) => {
-  ctx.fillStyle = '#5da9bf'; ctx.fillRect(0, 0, size, size);
-  blotches(ctx, size, 29, ['rgba(20,70,92,0.16)', 'rgba(120,180,196,0.12)'], 70);
+  // v18 gehra teal base: front shot pale washed kam.
+  ctx.fillStyle = '#3d8aa5'; ctx.fillRect(0, 0, size, size);
+  blotches(ctx, size, 29, ['rgba(12,52,74,0.22)', 'rgba(96,158,176,0.12)'], 80);
   for (let i = 0; i < 900; i++) {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 2.5 + seeded(i, 37) * 7; // v17 speckle glints, dash band
@@ -453,42 +462,49 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return g;
 };
+// v18 irregular drooping skirt tiers: flat/wide tiers, radius/offset
+// jitter zyada, tier tilt, rim droop varied, gaps me trunk dikhe —
+// silhouette stacked-cone na lage. Shared 3 variants, instanced hi.
 const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry => {
   const tiers: THREE.BufferGeometry[] = [];
-  const tierCount = 7;
+  const tierCount = 8;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.31 * (1 - t * 0.74) * (0.92 + seeded(variant * 31 + i, 5) * 0.16);
-    const h = 0.34 - t * 0.1;
-    const g = new THREE.ConeGeometry(r, h, 12, 1, true); // v15 detailed geometry
+    const r = 0.345 * (1 - t * 0.72) * (0.84 + seeded(variant * 31 + i, 5) * 0.34);
+    const h = 0.21 - t * 0.06; // flat skirt, cone nahi
+    const g = new THREE.ConeGeometry(r, h, 12, 1, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
-      const j = 0.82 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.36;
-      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.03);
-      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.03);
-      if (rim) pos.setY(v, y - 0.02 - seeded(variant + i, v + 120) * 0.04);
+      const j = 0.70 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.58;
+      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.045);
+      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.045);
+      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.085);
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
-    g.translate((seeded(variant, i + 200) - 0.5) * 0.05,
-      0.52 + t * 1.42, (seeded(variant, i + 300) - 0.5) * 0.05);
+    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.16);
+    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.16);
+    g.translate((seeded(variant, i + 200) - 0.5) * 0.10,
+      0.50 + t * 1.40, (seeded(variant, i + 300) - 0.5) * 0.10);
     tiers.push(g);
   }
-  const core = new THREE.ConeGeometry(0.19, 1.75, 8, 1, true);
+  const core = new THREE.ConeGeometry(0.125, 1.70, 8, 1, true);
   paintPine(core, variant, snow, 3);
-  core.translate(0, 1.28, 0);
+  core.translate(0, 1.26, 0);
   tiers.push(core);
-  const tip = new THREE.ConeGeometry(0.07, 0.34, 7, 1, true);
+  const tip = new THREE.ConeGeometry(0.05, 0.27, 7, 1, true);
   paintPine(tip, variant, snow, 6);
-  tip.translate(0, 2.02, 0);
+  tip.translate((seeded(variant, 700) - 0.5) * 0.05, 2.02,
+    (seeded(variant, 800) - 0.5) * 0.05);
   tiers.push(tip);
   return mergeGeometries(tiers)!;
 };
 const pineBarkGeometry = (): THREE.BufferGeometry => {
-  const g = new THREE.CylinderGeometry(0.035, 0.07, 0.95, 7);
-  g.translate(0, 0.47, 0);
+  // v18 trunk tier gaps tak uncha: gaps me trunk dikhe.
+  const g = new THREE.CylinderGeometry(0.024, 0.07, 1.95, 7);
+  g.translate(0, 0.97, 0);
   return g;
 };
 
@@ -787,13 +803,13 @@ const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
     const sign = seeded(seed, i + 900) < 0.5 ? -1 : 1;
     const x = sign * (2.75 + seeded(seed, i + 910) * 3.6);
     const z = -8 + seeded(seed, i + 920) * 54;
-    const sc = 0.17 + seeded(seed, i + 930) * 0.26;
+    const sc = 0.14 + seeded(seed, i + 930) * 0.20;
     return (
-      <mesh key={i} receiveShadow castShadow position={[x, -sc * 0.55, z]}
+      <mesh key={i} receiveShadow castShadow position={[x, -sc * 0.68, z]}
         scale={[sc, sc * 0.42, sc * (1.8 + seeded(seed, i + 940) * 1.6)]}
         rotation={[0, (seeded(seed, i + 950) - 0.5) * 0.7, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
-        <meshStandardMaterial color={i % 3 === 0 ? '#c3d5e8' : i % 3 === 1 ? '#d7e5f2' : '#ecf3fa'} map={map}
+        <meshStandardMaterial color={i % 3 === 0 ? '#aec6de' : i % 3 === 1 ? '#c4d7ea' : '#e2edf7'} map={map}
           roughness={0.95} envMapIntensity={0.35} />
       </mesh>
     );
@@ -1048,7 +1064,7 @@ const BankForeground: React.FC<{seed: number}> = ({seed}) => (
 );
 
 const Diyas: React.FC<{seed: number; t: number}> = ({seed, t}) => (
-  <>{Array.from({length: 50}, (_, i) => {
+  <>{Array.from({length: 66}, (_, i) => {
     const z = -8 + ((seeded(seed, i + 1500) * 52 + t * 0.55) % 52);
     const x = (seeded(seed, i + 1510) - 0.5) * 7.6;
     const flicker = 0.75 + 0.25 * Math.sin(t * 7 + i * 2.3);
@@ -1115,6 +1131,104 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         ))}
       </group>
     ))}
+    {/* v18 bottom-band road detail, sab flat (camera wipe impossible):
+        manhole covers, drain grates, stop lines, lane arrows,
+        speed-breaker stripes. */}
+    {Array.from({length: 8}, (_, i) => (
+      <group key={`mh${i}`} position={[(i % 2 === 0 ? -1.55 : 1.55), 0.052,
+        -4 + i * 7.3 + seeded(seed, i + 1300) * 1.6]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.34, 20]} />
+          <meshStandardMaterial color="#33383e" roughness={0.6} metalness={0.5}
+            envMapIntensity={0.7} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
+          <ringGeometry args={[0.24, 0.30, 20]} />
+          <meshStandardMaterial color="#4a5158" roughness={0.55} metalness={0.5} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
+          <circleGeometry args={[0.07, 12]} />
+          <meshStandardMaterial color="#4a5158" roughness={0.55} metalness={0.5} />
+        </mesh>
+      </group>
+    ))}
+    {Array.from({length: 10}, (_, i) => (
+      <group key={`dr${i}`}>
+        {[-2.82, 2.82].map((x) => (
+          <group key={x} position={[x, 0.052, -6 + i * 5.6]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[0.42, 0.85]} />
+              <meshStandardMaterial color="#262b30" roughness={0.7} metalness={0.4} />
+            </mesh>
+            {[-0.28, -0.14, 0, 0.14, 0.28].map((dz) => (
+              <mesh key={dz} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, dz]}>
+                <planeGeometry args={[0.36, 0.045]} />
+                <meshStandardMaterial color="#565e66" roughness={0.5} metalness={0.6} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+    ))}
+    {/* Stop lines crosswalk se pehle + lane arrows (+Z direction). */}
+    {[-5.6, 1.4, 8.4, 15.4, 22.4, 29.4, 36.4].map((z) => (
+      <mesh key={`st${z}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.052, z]}>
+        <planeGeometry args={[5.6, 0.42]} />
+        <meshStandardMaterial color="#d8d2c0" roughness={0.85} />
+      </mesh>
+    ))}
+    {[-1.6, 1.6].map((x) => [2.2, 16.2, 30.2, 44.2].map((z) => (
+      <group key={`ar${x}${z}`} position={[x, 0.052, z]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.55]}>
+          <planeGeometry args={[0.30, 1.5]} />
+          <meshStandardMaterial color="#d8d2c0" roughness={0.85} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[0, 0, 0.55]}>
+          <circleGeometry args={[0.52, 3]} />
+          <meshStandardMaterial color="#d8d2c0" roughness={0.85} />
+        </mesh>
+      </group>
+    )))}
+    {/* v18 sidewalk foreground: tactile paving strip + slab joints +
+        curb drain channel — side shot bottom pavement plain na rahe. */}
+    {[-1, 1].map((s) => (
+      <group key={`sw${s}`}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[s * 5.65, -0.004, 14]}>
+          <planeGeometry args={[0.42, 64]} />
+          <meshStandardMaterial color="#b89a4a" roughness={0.9} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[s * 4.95, -0.006, 14]}>
+          <planeGeometry args={[0.30, 64]} />
+          <meshStandardMaterial color="#3c4147" roughness={0.8} />
+        </mesh>
+        {Array.from({length: 20}, (_, i) => (
+          <mesh key={i} rotation={[-Math.PI / 2, 0, 0]}
+            position={[s * 7.6, -0.008, -8 + i * 3.2]}>
+            <planeGeometry args={[5.2, 0.07]} />
+            <meshStandardMaterial color="#454a51" roughness={0.9} />
+          </mesh>
+        ))}
+        {Array.from({length: 44}, (_, i) => (
+          <mesh key={`td${i}`} position={[s * (5.52 + (i % 2) * 0.26), 0.002,
+            -8 + Math.floor(i / 2) * 3.0]}>
+            <cylinderGeometry args={[0.045, 0.045, 0.02, 8]} />
+            <meshStandardMaterial color="#8f7434" roughness={0.9} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* Speed-breaker painted stripes (flat, car ke neeche se guzre). */}
+    {[10.6, 24.6, 38.6].map((z) => (
+      <group key={`sb${z}`}>
+        {[-2.4, -1.2, 0, 1.2, 2.4].map((x, i) => (
+          <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.054, z]}>
+            <planeGeometry args={[1.05, 0.55]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#c9a227' : '#2e3236'}
+              roughness={0.85} />
+          </mesh>
+        ))}
+      </group>
+    ))}
   </>
 );
 
@@ -1123,7 +1237,7 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
 const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
   const geos = useMemo(() => [0, 1, 2].map((v) => pineLeafGeometry(v, true)), []);
   const barkGeo = useMemo(pineBarkGeometry, []);
-  return <>{Array.from({length: 44}, (_, i) => {
+  return <>{Array.from({length: 62}, (_, i) => {
     const sign = seeded(seed, i + 3) < 0.5 ? -1 : 1;
     // v14: two bands clear of the hook/payoff camera band x 4.8-6.2.
     const x = sign * (i % 2 === 0 ? 3.0 + seeded(seed, i) * 1.3
@@ -1148,17 +1262,18 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
 // v14 flat drift-shadow ellipses: bottom-snow interest at zero height,
 // so no camera wipe is possible however close the lens passes.
 const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
-  <>{Array.from({length: 130}, (_, i) => {
+  // v18 blue shadow drifts gehre + bade: foreground snow pale plain kam.
+  <>{Array.from({length: 165}, (_, i) => {
     const sign = seeded(seed, i + 2000) < 0.5 ? -1 : 1;
-    const x = sign * (2.7 + seeded(seed, i + 2010) * 5.5);
+    const x = sign * (2.6 + seeded(seed, i + 2010) * 5.8);
     const z = -8 + seeded(seed, i + 2020) * 54;
-    const w = 0.5 + seeded(seed, i + 2030) * 1.1;
+    const w = 0.6 + seeded(seed, i + 2030) * 1.35;
     return (
       <mesh key={i} rotation={[-Math.PI / 2, 0, (seeded(seed, i + 2040) - 0.5) * 0.9]}
         position={[x, 0.012, z]} scale={[w, w * 0.32, 1]}>
         <circleGeometry args={[1, 20]} />
-        <meshBasicMaterial color="#7d9cbd" transparent depthWrite={false}
-          opacity={0.10 + seeded(seed, i + 2050) * 0.10} />
+        <meshBasicMaterial color="#668bb4" transparent depthWrite={false}
+          opacity={0.16 + seeded(seed, i + 2050) * 0.15} />
       </mesh>
     );
   })}</>
@@ -1245,13 +1360,16 @@ const FogBanks: React.FC<{seed: number; t: number; tint: string; y?: number}> =
 // v15 marigold petals drifting on the river: colour layer on the
 // bottom water, flat so no camera wipe.
 const Petals: React.FC<{seed: number; t: number}> = ({seed, t}) => (
-  <>{Array.from({length: 140}, (_, i) => {
+  <>{Array.from({length: 185}, (_, i) => {
     const x = (seeded(seed, i + 2500) - 0.5) * 8.2;
-    const z = -8 + ((seeded(seed, i + 2510) * 52 + t * 0.5) % 52);
+    // v18 tune: 60% petals boat/camera foreground band me (bottom plain kam)
+    const z = i % 5 < 3
+      ? -3 + ((seeded(seed, i + 2510) * 24 + t * 0.5) % 24)
+      : -8 + ((seeded(seed, i + 2510) * 52 + t * 0.5) % 52);
     return (
       <mesh key={i} rotation={[-Math.PI / 2, 0, seeded(seed, i + 2520) * 3]}
         position={[x, 0.215, z]}>
-        <circleGeometry args={[0.045 + seeded(seed, i + 2530) * 0.035, 8]} />
+        <circleGeometry args={[0.08 + seeded(seed, i + 2530) * 0.06, 8]} />
         <meshStandardMaterial color={['#e8862a', '#f2c14e', '#d96f26'][i % 3]}
           roughness={0.8} emissive="#5a2c08" emissiveIntensity={0.35} />
       </mesh>
@@ -1268,7 +1386,8 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
     <Terrain palette={MOUNTAIN_PALETTE} snowPbr />
     <Ridge z={62} baseH={9} varH={11} color="#6d87a3" seed={3} />
     <Ridge z={88} baseH={15} varH={15} color="#93a9bd" seed={7} />
-    <Road color="#9db8d4" track="#55779c" berms snowPbr />
+    {/* v18 tyre-track gehra: road band snow se alag padhe. */}
+    <Road color="#93aec9" track="#3f648c" berms snowPbr />
     {/* v13: tall pines out of the camera corridor (|x| <= 11) — hero pines
         at 6.4-7.9 caused the end-shot canopy wedge in v12.1. */}
     <GlbScatter asset="snow-pine" seed={seed} count={5} minX={12.6} spreadX={4}
@@ -1279,7 +1398,8 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
     <PineForest seed={seed + 40} count={300} minX={12.6} spreadX={24}
       zMin={-12} zMax={58} sMin={3.5} sMax={7.0} snow barkColor="#463322" />
     <ShrubBand seed={seed + 55} count={170} minX={11.9} spreadX={2.8} snow />
-    <Rocks seed={seed + 80} count={110} minX={3.6} spreadX={10} color="#a9bccd" sMax={0.36} />
+    {/* v18 exposed foreground rocks zyada + gehre (pale snow break). */}
+    <Rocks seed={seed + 80} count={155} minX={2.9} spreadX={10} color="#8ba3ba" sMax={0.42} />
     <DryGrass seed={seed + 95} count={650} minX={2.9} spreadX={2.6}
       palette={['#8a7f68', '#7d7460', '#968a72', '#a39a86']} />
     <SnowSaplings seed={seed + 97} />
@@ -1312,11 +1432,11 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         in tracking and a grey slab in front shots. */}
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.18, 14]}>
       <planeGeometry args={[10, 64]} />
-      {/* v16: roughness 0.20 + clearcoat 0.65 + env 0.95 — diya/lamp
-          glow and sky reflect on the water (research plan 4). */}
-      <meshPhysicalMaterial color="#a9cdd8" map={waterMap} roughness={0.52} metalness={0}
-        clearcoat={0.35} clearcoatRoughness={0.3} envMapIntensity={0.40}
-        emissive="#123c4c" emissiveIntensity={0.30} />
+      {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
+          band kam, paani paani lage. */}
+      <meshPhysicalMaterial color="#6fa8bc" map={waterMap} roughness={0.70} metalness={0}
+        clearcoat={0.08} clearcoatRoughness={0.35} envMapIntensity={0.12}
+        emissive="#0d3444" emissiveIntensity={0.38} />
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -1340,10 +1460,17 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
           <planeGeometry args={[0.07 + seeded(seed, i) * 0.15, 0.022]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
-            opacity={0.12 + 0.13 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.09 + 0.10 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
+    {/* v18 boat ke neeche dark reflection streak: hull paani se juda
+        na lage, front shot me gehra anchor. */}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[lead[0], 0.198, lead[2] - 1.1]}
+      scale={[1.15, 3.4, 1]}>
+      <circleGeometry args={[1, 24]} />
+      <meshBasicMaterial color="#0a2e3c" transparent depthWrite={false} opacity={0.30} />
+    </mesh>
     {/* Wake: two fading foam strips behind the boat. */}
     <group position={[lead[0], 0.205, lead[2] - 1.9]}>
       {[-1, 1].map((s) => (
@@ -1364,7 +1491,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       ))}
     </group>
     {/* v14 ripple rings flat on the water: bottom-frame interest. */}
-    {Array.from({length: 42}, (_, i) => {
+    {Array.from({length: 60}, (_, i) => {
       const phase = (seeded(seed, i + 600) + t * 0.14) % 1;
       const x = (seeded(seed, i + 610) - 0.5) * 8.4;
       const z = -8 + seeded(seed, i + 620) * 52;
@@ -1374,7 +1501,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
           position={[x, 0.205, z]} scale={[r, r * 0.55, 1]}>
           <ringGeometry args={[0.86, 1, 26]} />
           <meshBasicMaterial color="#dff2f2" transparent depthWrite={false}
-            opacity={(1 - phase) * 0.24} />
+            opacity={(1 - phase) * 0.30} />
         </mesh>
       );
     })}
@@ -1584,6 +1711,8 @@ const GhatSkyline: React.FC<{seed: number}> = ({seed}) => {
 
 // Broadleaf trees (peepal/banyan): thick trunk + clustered round canopy,
 // the tree shape Varanasi ghats actually have — not conifer tiers.
+// v18: trunk se 4 angled branches + 8 varied blobs (seeded offset/scale/
+// colour/rotation) — lollipop perfect-ball silhouette khatm.
 const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
   <>{Array.from({length: 22}, (_, i) => {
     const side = i % 2 === 0 ? -1 : 1;
@@ -1591,18 +1720,45 @@ const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
     const z = -8 + seeded(seed, i + 310) * 54;
     const s = 0.78 + seeded(seed, i + 320) * 0.42;
     const y = 1.76;
+    const greens = ['#3f6b3a', '#4d7a42', '#35603a', '#5a8448', '#47743e'];
+    const blobs = Array.from({length: 8}, (_, j) => {
+      const a = seeded(seed + i * 7, j + 340) * Math.PI * 2;
+      const rad = j === 0 ? 0 : 0.55 + seeded(seed + i * 7, j + 350) * 0.85;
+      return {
+        dx: Math.cos(a) * rad,
+        dy: 2.95 + (seeded(seed + i * 7, j + 360) - 0.5) * 0.85 - rad * 0.22,
+        dz: Math.sin(a) * rad,
+        r: (j === 0 ? 1.18 : 0.62 + seeded(seed + i * 7, j + 370) * 0.5),
+        sy: 0.68 + seeded(seed + i * 7, j + 380) * 0.3,
+        rot: seeded(seed + i * 7, j + 390) * 3,
+      };
+    });
     return (
-      <group key={i} position={[x, y - 0.1, z]} scale={s}>
+      <group key={i} position={[x, y - 0.1, z]} scale={s}
+        rotation={[0, seeded(seed, i + 330) * Math.PI * 2, 0]}>
         <mesh castShadow position={[0, 1.15, 0]}>
-          <cylinderGeometry args={[0.13, 0.24, 2.3, 8]} />
+          <cylinderGeometry args={[0.13, 0.26, 2.3, 8]} />
           <meshStandardMaterial color="#5a4230" roughness={0.95} />
         </mesh>
-        {[[0, 3.05, 0, 1.45], [-0.95, 2.6, 0.3, 1.0], [0.95, 2.7, -0.25, 1.05],
-          [0.25, 2.55, 0.85, 0.9], [-0.3, 2.6, -0.85, 0.92]].map(([dx, dy, dz, r], j) => (
-          <mesh key={j} castShadow position={[dx, dy, dz]} scale={[1, 0.82, 1]}>
-            <icosahedronGeometry args={[r, 1]} />
+        {/* Angled branches trunk top se canopy blobs tak. */}
+        {blobs.slice(1, 5).map((b, j) => {
+          const len = Math.hypot(b.dx, b.dy - 2.05, b.dz);
+          return (
+            <mesh key={`br${j}`} castShadow
+              position={[b.dx / 2, (2.05 + b.dy) / 2, b.dz / 2]}
+              rotation={[Math.atan2(b.dz, b.dy - 2.05), 0,
+                -Math.atan2(b.dx, b.dy - 2.05)]}>
+              <cylinderGeometry args={[0.035, 0.075, len, 6]} />
+              <meshStandardMaterial color="#5a4230" roughness={0.95} />
+            </mesh>
+          );
+        })}
+        {blobs.map((b, j) => (
+          <mesh key={j} castShadow position={[b.dx, b.dy, b.dz]}
+            scale={[1, b.sy, 0.9 + (j % 3) * 0.12]} rotation={[b.rot, b.rot * 1.7, 0]}>
+            <icosahedronGeometry args={[b.r, 1]} />
             <meshStandardMaterial roughness={0.95} flatShading envMapIntensity={0.32}
-              color={['#3f6b3a', '#4d7a42', '#35603a', '#5a8448'][(i + j) % 4]} />
+              color={greens[(i + j) % greens.length]} />
           </mesh>
         ))}
       </group>
@@ -1725,7 +1881,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
 // v11 wet-look puddles: dark glossy ellipses catching dusk/lamp light in
 // the road foreground (bottom-third texture + reflection layer).
 const Puddles: React.FC<{seed: number}> = ({seed}) => (
-  <>{Array.from({length: 68}, (_, i) => {
+  <>{Array.from({length: 86}, (_, i) => {
     const onRoad = i % 3 !== 0;
     const x = onRoad ? (seeded(seed, i + 300) - 0.5) * 5.2
       : (seeded(seed, i + 300) < 0.5 ? -1 : 1) * (4.6 + seeded(seed, i + 310) * 3.6);
@@ -1921,7 +2077,7 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     <HdriGate intensity={LIGHTING.dusk.envIntensity} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 16]}>
       <planeGeometry args={[120, 110]} />
-      <meshStandardMaterial color="#767b82" map={groundMap} roughness={0.9} envMapIntensity={0.4} />
+      <meshStandardMaterial color="#5d6268" map={groundMap} roughness={0.9} envMapIntensity={0.4} />
     </mesh>
     <Road color="#454c54" track="#363d44" width={6.4} dashes wet />
     {/* Road edge lines: leading lines through the foreground. */}

@@ -177,8 +177,10 @@ const poseFor = (anim: CharacterAnimation, t: number): Pose => {
         elbow: [-0.88 - side * s * 0.08, 0, 0], curl: 0.92, handRotX: 0.85,
       });
       const leg: LegPose = {hip: -1.32, knee: 1.28, ankle: 0.1};
+      // v18 head acting: camera side (+X) halka turn + tilt, hook/twist
+      // front shots me chehra camera ki taraf padhe.
       return {...base, rootY: -0.26, lean: 0.07, torsoY: s * 0.06,
-        head: [0.02, s * 0.2, 0], armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
+        head: [0.02, 0.17 + s * 0.13, 0.045], armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
     }
     case 'row': {
       const p = Math.sin(t * (Math.PI * 2 / 2.4)); // reach (p=1) / pull (p=-1)
@@ -188,7 +190,8 @@ const poseFor = (anim: CharacterAnimation, t: number): Pose => {
       });
       const leg: LegPose = {hip: -1.18, knee: 1.05, ankle: 0.15};
       return {...base, rootY: -0.34, lean: 0.2 + 0.22 * p, torsoY: 0,
-        head: [0.06 + 0.05 * p, 0, 0], armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
+        head: [0.06 + 0.05 * p, 0.13, -0.035 + 0.02 * p],
+        armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
     }
     case 'wave': {
       return {...base, head: [0, 0.06, -0.09],
@@ -205,7 +208,7 @@ const poseFor = (anim: CharacterAnimation, t: number): Pose => {
       });
       const leg: LegPose = {hip: -0.28, knee: 0.42, ankle: -0.14};
       return {...base, rootY: -0.075, rootX: Math.sin(t * 36) * 0.004, lean: -0.13,
-        head: [-0.14, 0, 0.05], armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
+        head: [-0.14, 0.10, 0.05], armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
     }
     default:
       return base;
@@ -323,7 +326,13 @@ const Torso: React.FC<{cfg: CharacterConfig; breathe: number}> = ({cfg, breathe}
 const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   mouthOpen: number}> = ({cfg, blink, expression, mouthOpen}) => {
   const scared = expression === 'scared';
+  const smile = expression === 'smile';
   const eyeScaleY = (scared ? 1.18 : 1) * (1 - 0.92 * blink);
+  // v18 eyelid height: smile me lid thoda band (cheek raise ke saath),
+  // scared me lid upar (aankh khuli), neutral beech me.
+  const lidY = scared ? 0.042 : smile ? 0.030 : 0.036; // v18 tune: heavy-lidded kam
+  const skinShade = new THREE.Color(cfg.skin).multiplyScalar(0.80).getStyle();
+  const skinDeep = new THREE.Color(cfg.skin).multiplyScalar(0.66).getStyle();
   const hair = cfg.hairColor;
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
@@ -333,12 +342,15 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       <Ball pos={[0, -0.058, 0.014]} radii={[0.08, 0.082, 0.086]} color={cfg.skin} roughness={0.52} />
       {[-1, 1].map((s) => (
         <group key={s}>
-          <Ball pos={[s * 0.054, -0.036, 0.056]} radii={[0.03, 0.026, 0.028]} color={cfg.skin} roughness={0.52} />
+          {/* v18 cheek raise smile me: gaal upar + bada, blush upar. */}
+          <Ball pos={[s * 0.054, smile ? -0.026 : -0.036, 0.056]}
+            radii={smile ? [0.033, 0.029, 0.030] : [0.03, 0.026, 0.028]}
+            color={cfg.skin} roughness={0.52} />
           <Ball pos={[s * 0.102, -0.012, 0]} radii={[0.018, 0.033, 0.027]} color={cfg.skin} roughness={0.52} />
-          {/* v17 cheek blush: expression warmth at distance */}
-          <mesh position={[s * 0.062, -0.052, 0.078]} scale={[0.026, 0.016, 0.010]}>
+          <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.026, 0.016, 0.010]}>
             <sphereGeometry args={[1, 14, 10]} />
-            <meshStandardMaterial color="#c96a4a" roughness={0.7} transparent opacity={0.32} />
+            <meshStandardMaterial color="#c96a4a" roughness={0.7} transparent
+              opacity={smile ? 0.42 : 0.32} />
           </mesh>
         </group>
       ))}
@@ -351,10 +363,27 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <Ball pos={[0.005, 0.008, 0.012]} radii={[0.004, 0.004, 0.002]} color="#ffffff" roughness={0.1} />
         </group>
       ))}
-      {/* Brows, nose, mouth. */}
+      {/* v18 upper eyelids: skin dome aankh ke upar + dark lash arc.
+          Lid height expression se (smile band-ish, scared khula). */}
       {[-1, 1].map((s) => (
-        <Box key={s} pos={[s * 0.042, scared ? 0.072 : 0.058, 0.1]} size={[0.058, 0.015, 0.016]}
-          color={hair} radius={0.005} rotation={[0, -s * 0.18, s * (scared ? -0.44 : 0.12)]} roughness={0.7} />
+        <group key={`lid${s}`}>
+          <Ball pos={[s * 0.040, 0.014 + lidY, 0.099]} radii={[0.033, 0.021, 0.010]}
+            color={skinShade} roughness={0.55} />
+          <mesh position={[s * 0.040, 0.014 + lidY - 0.013, 0.107]}
+            rotation={[0, 0, Math.PI / 2 - 1.0]} scale={[1, 1.12, 1]}>
+            <torusGeometry args={[0.031, 0.0038, 8, 20, 2.0]} />
+            <Mat color={skinDeep} roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+      {/* Brows expression shape: scared inner-up saaf, smile relaxed
+          halka upar, neutral seedha. */}
+      {[-1, 1].map((s) => (
+        <Box key={s} pos={[s * 0.042, scared ? 0.079 : smile ? 0.065 : 0.058, 0.1]}
+          size={[scared ? 0.052 : 0.058, 0.016, 0.016]}
+          color={hair} radius={0.005}
+          rotation={[0, -s * 0.18, s * (scared ? -0.54 : smile ? -0.10 : -0.02)]}
+          roughness={0.7} />
       ))}
       <Ball pos={[0, -0.016, 0.102]} radii={[0.013, 0.036, 0.022]} color={cfg.skin} roughness={0.52} />
       <Ball pos={[0, -0.048, 0.11]} radii={[0.015, 0.014, 0.014]} color={cfg.skin} roughness={0.52} />
@@ -374,6 +403,17 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <Mat color="#7a3b2e" roughness={0.55} />
         </mesh>
       )}
+      {/* v18 smile lines (nasolabial) + mouth-corner dimples, sirf
+          smile me — acting gehra, chehra cartoon-simple hi. */}
+      {smile ? [-1, 1].map((s) => (
+        <group key={`sl${s}`}>
+          <Box pos={[s * 0.043, -0.064, 0.092]} size={[0.005, 0.040, 0.004]}
+            color={skinShade} radius={0.002} rotation={[0.1, -s * 0.32, s * 0.48]}
+            roughness={0.6} />
+          <Ball pos={[s * 0.044, -0.077, 0.093]} radii={[0.006, 0.0085, 0.004]}
+            color={skinDeep} roughness={0.6} />
+        </group>
+      )) : null}
       {mouthOpen > 0.05 && mouthOpen <= 0.55 ? (
         <Ball pos={[0, -0.09, 0.092]} radii={[0.02, 0.006 + mouthOpen * 0.02, 0.008]}
           color="#4a1f18" roughness={0.6} />
@@ -417,14 +457,16 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
               radius={0.02} rotation={[-0.42, 0, 0]} roughness={0.68} />
           ) : null}
           {cfg.hairStyle === 'side-part' ? (
-            <Box pos={[0.018, 0.108, 0.072]} size={[0.175, 0.055, 0.052]} color={hair}
-              radius={0.02} rotation={[-0.42, 0, -0.13]} roughness={0.68} />
+            // v18 fringe uncha/patla: boatman brows alag dikhen, kala
+            // band na lage (brow y 0.058-0.079, fringe bottom ~0.10).
+            <Box pos={[0.018, 0.124, 0.066]} size={[0.175, 0.038, 0.048]} color={hair}
+              radius={0.016} rotation={[-0.50, 0, -0.13]} roughness={0.68} />
           ) : null}
           {cfg.hairStyle === 'wavy' ? (
             <group>
               {[-0.066, -0.033, 0, 0.033, 0.066].map((x, i) => (
-                <Ball key={x} pos={[x, 0.104 - Math.abs(i - 2) * 0.008, 0.07]}
-                  radii={[0.032, 0.03, 0.034]} color={hair} roughness={0.68} />
+                <Ball key={x} pos={[x, 0.114 - Math.abs(i - 2) * 0.008, 0.068]}
+                  radii={[0.032, 0.026, 0.034]} color={hair} roughness={0.68} />
               ))}
             </group>
           ) : null}
