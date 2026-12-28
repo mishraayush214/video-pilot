@@ -36,7 +36,7 @@
       },
       "actors": [
         {
-          "asset": "suv-four-door",
+          "asset": "car-proc",
           "path": [
             [
               0,
@@ -87,22 +87,22 @@
             "hairStyle": "wavy",
             "hairColor": "#17120f",
             "outfit": "shirt",
-            "outfitColor": "#8c2f39",
+            "outfitColor": "#c23b4a",
             "outfitAccent": "#dfe8f2",
             "bottom": "pant",
             "bottomColor": "#2e3440",
             "headwear": "none",
             "shoeColor": "#26221f",
             "height": 1.08,
-            "build": 1.14
+            "build": 1.16
           },
           "animation": "steer",
           "followLead": [
-            -0.4,
-            0.14,
-            0.15
+            -0.42,
+            0.01,
+            -0.08
           ],
-          "scale": 1.1
+          "scale": 1.0
         }
       ]
     }

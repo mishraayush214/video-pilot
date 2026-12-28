@@ -36,7 +36,7 @@
       },
       "actors": [
         {
-          "asset": "suv-four-door",
+          "asset": "jeep-proc",
           "path": [
             [
               0,
@@ -89,7 +89,7 @@
             "hairStyle": "short",
             "hairColor": "#1c1512",
             "outfit": "jacket",
-            "outfitColor": "#b85c1e",
+            "outfitColor": "#e06a1e",
             "outfitAccent": "#f0e2c8",
             "innerColor": "#e8ddc8",
             "bottom": "pant",
@@ -98,15 +98,15 @@
             "headwearColor": "#b8542e",
             "shoeColor": "#4a3423",
             "height": 1.08,
-            "build": 1.14
+            "build": 1.18
           },
           "animation": "steer",
           "followLead": [
-            -0.4,
-            0.14,
-            0.15
+            -0.45,
+            0.22,
+            -0.18
           ],
-          "scale": 1.1
+          "scale": 1.05
         }
       ]
     }

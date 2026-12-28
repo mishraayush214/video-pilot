@@ -327,7 +327,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const hair = cfg.hairColor;
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
-    <group position={[0, 0.12, 0]} scale={1.13}>
+    <group position={[0, 0.12, 0]} scale={1.30}>{/* v13: bigger head, 2.5D read at r~9m */}
       {/* Skull + jaw + cheeks + ears: a head, not a ball on a stick. */}
       <Ball pos={[0, 0.01, 0]} radii={[0.104, 0.128, 0.108]} color={cfg.skin} roughness={0.52} />
       <Ball pos={[0, -0.058, 0.014]} radii={[0.08, 0.082, 0.086]} color={cfg.skin} roughness={0.52} />
@@ -340,15 +340,15 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       {/* Eyes with iris/pupil/highlight; blink scales the eye group. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.038, 0.014, 0.094]} scale={[1, eyeScaleY, 1]}>
-          <Ball pos={[0, 0, 0]} radii={[0.022, 0.025, 0.009]} color="#f6f1e8" roughness={0.25} />
-          <Ball pos={[0, 0.001, 0.006]} radii={[0.013, 0.015, 0.005]} color="#3a2417" roughness={0.2} />
+          <Ball pos={[0, 0, 0]} radii={[0.026, 0.030, 0.010]} color="#f6f1e8" roughness={0.25} />
+          <Ball pos={[0, 0.001, 0.006]} radii={[0.0155, 0.018, 0.006]} color="#3a2417" roughness={0.2} />
           <Ball pos={[0, 0.001, 0.01]} radii={[0.0065, 0.0075, 0.003]} color="#120c09" roughness={0.15} />
           <Ball pos={[0.004, 0.006, 0.012]} radii={[0.003, 0.003, 0.002]} color="#ffffff" roughness={0.1} />
         </group>
       ))}
       {/* Brows, nose, mouth. */}
       {[-1, 1].map((s) => (
-        <Box key={s} pos={[s * 0.04, scared ? 0.066 : 0.054, 0.1]} size={[0.047, 0.01, 0.014]}
+        <Box key={s} pos={[s * 0.04, scared ? 0.066 : 0.054, 0.1]} size={[0.052, 0.014, 0.016]}
           color={hair} radius={0.004} rotation={[0, -s * 0.18, s * (scared ? -0.32 : 0.1)]} roughness={0.7} />
       ))}
       <Ball pos={[0, -0.016, 0.102]} radii={[0.013, 0.036, 0.022]} color={cfg.skin} roughness={0.52} />
@@ -449,7 +449,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             <sphereGeometry args={[0.12, 28, 16, 0, Math.PI * 2, 0, 1.62]} />
             <Mat color={headwear} roughness={0.75} />
           </mesh>
-          <mesh castShadow position={[0, 0.058, 0.135]} rotation={[0.16, 0, 0]} scale={[1.06, 1, 1.5]}>
+          <mesh castShadow position={[0, 0.058, 0.122]} rotation={[0.16, 0, 0]} scale={[1.06, 1, 1.22]}>
             <cylinderGeometry args={[0.1, 0.107, 0.014, 28]} />
             <Mat color={headwear} roughness={0.75} />
           </mesh>

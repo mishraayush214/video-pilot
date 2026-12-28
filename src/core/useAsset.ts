@@ -13,12 +13,13 @@ import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
 // locally). Manual loaders never suspend: one handle, released in an
 // effect AFTER the loaded asset has committed to the scene.
 
-export const useGlb = (file: string): THREE.Group | null => {
+export const useGlb = (file: string | null): THREE.Group | null => {
   const {delayRender, continueRender, cancelRender} = useDelayRender();
   const [handle] = useState(() => delayRender(`load ${file}`, {timeoutInMilliseconds: 90000}));
   const [scene, setScene] = useState<THREE.Group | null>(null);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
+    if (!file) { continueRender(handle); return; }
     let alive = true;
     new GLTFLoader().load(
       staticFile(file),
@@ -37,7 +38,7 @@ export const useGlb = (file: string): THREE.Group | null => {
       (err) => cancelRender(err instanceof Error ? err : new Error(`GLB load failed: ${file}`)),
     );
     return () => { alive = false; };
-  }, [file, invalidate, cancelRender]);
+  }, [file, invalidate, cancelRender, continueRender, handle]);
   useEffect(() => {
     if (scene) continueRender(handle);
   }, [scene, handle, continueRender]);

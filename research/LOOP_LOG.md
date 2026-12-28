@@ -363,3 +363,40 @@ foreground rocks giant dark blobs; river moored boat hook foreground
 block, tracking bank dark. V12.1 fix: forest minX 12.6, hero pines
 narrow band, cabins door, rocks chhote, moored boats chhote/bank-edge/
 hook se door, bank/path halke. Rerender CI.
+V12.1 finish (timeout-cancel ke baad dusra agent, 2026-12-28): verify hua
+fix sirf local nahi tha — Environments.tsx blob SHA local=repo
+18a6450, push ho chuka tha, rerender CI run 52305446115 success tha.
+Duplicate push/render nahi kiya; artifacts download karke engine-v12
+update (mountain/river naye SHA, city byte-identical), QC PASS teeno
+blank 0/300, loudness -14.99/-15.23/-15.23 LUFS, cropProxy 0/0/9.
+Dense 20-frame sheets judge: 3.9s canopy block + river hook boat block
+gaye, par industry-ready NO — mountain ~8.5-9s kaala canopy wedge,
+rock blobs, driver chhota; river motorboat look, rowing saaf nahi,
+bank dark void, ghat apartment jaisa; city green signal twist frame me
+saaf nahi, lamp wipes. Voice emotion Navya ke sunne par pending.
+Report: video-pilot-proof/engine-v12/REPORT.md (Rio text draft end me).
+
+## Engine v13 — procedural jeep/car/row-boat, ghat steps, signal framing (2026-12-28)
+Research pehle: research/V13_RESEARCH.md (camera corridor maths se root
+cause). V12.1 faults: mountain canopy wedge (HeroPines |x|6.4-7.9 camera
+corridor ke andar), rock blobs, jeep van jaisi (GLB silhouette), driver
+chhota; river motorboat GLB, boatman khada, ghat apartment jaisa (city
+facade texture reuse), bank dark void, lily black blobs; city green
+signal twist frame se geometrically bahar (~28deg vs 14.5deg half-FOV),
+lamp wipes, car van jaisi.
+Fix: khud ke procedural hero vehicle (Actors.tsx) — open-top jeep
+(driver torso/head door line ke upar, steering wheel), tall hatchback
+car, lofted plank row-boat + animated oars row cycle sync, boatman
+bench par baitha. Tall props corridor se bahar (|x|>=12.4), rocks
+jittered + snow cap + halke, saplings/grass foreground. River: ghat
+facade (arched windows), broad stone steps -> promenade, chhatri,
+diya rows, steps par log, tracking camera promenade ke upar se.
+City: twist shot rear-three-quarter signal ki taraf (green frame me),
+shopfront strip, 5 facade variants, metro line + far skyline, lamps
+door/sparse. Character head 1.30 scale, expression timeline
+(scared->smile), mouth movement voice window me.
+Still review 2 round (17 + 6 frames khud judge): round1 me sapling
+giant, shrub camera blobs, bench supports hull bahar, lamp+signal pole
+double wipe, twist car crop — sab fix, round2 verify.
+Audio v11 wala hi (Chatterbox Hindi ex0.7), emotion Navya sunegi.
+Industry-ready verdict CI dense frames ke baad.

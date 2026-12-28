@@ -81,6 +81,33 @@
       "licence": "CC0 https://polyhaven.com/license",
       "licenceFile": "assets/licences/LICENCE-polyhaven-snowy_hillside.md",
       "file": "public/assets/snowy-hillside.hdr"
+    },
+    {
+      "id": "jeep-proc",
+      "type": "procedural",
+      "status": "verified",
+      "source": "Procedural open-top jeep built in src/components/Actors.tsx (own code, no external asset)",
+      "licence": "free (own code)",
+      "licenceFile": "assets/licences/LICENCE-procedural-own-code.md",
+      "file": "src/components/Actors.tsx"
+    },
+    {
+      "id": "car-proc",
+      "type": "procedural",
+      "status": "verified",
+      "source": "Procedural hatchback car built in src/components/Actors.tsx (own code, no external asset)",
+      "licence": "free (own code)",
+      "licenceFile": "assets/licences/LICENCE-procedural-own-code.md",
+      "file": "src/components/Actors.tsx"
+    },
+    {
+      "id": "row-boat",
+      "type": "procedural",
+      "status": "verified",
+      "source": "Procedural wooden row-boat with animated oars in src/components/Actors.tsx (own code, no external asset)",
+      "licence": "free (own code)",
+      "licenceFile": "assets/licences/LICENCE-procedural-own-code.md",
+      "file": "src/components/Actors.tsx"
     }
   ],
   "rule": "Verified = CC0/free source + licence file in repo + asset file present. Validator errors otherwise. Generated images never enter the public repo."

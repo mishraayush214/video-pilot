@@ -4,6 +4,7 @@ import {ActorSpec, pathAt, seeded} from '../core/types';
 import {useGlb} from '../core/useAsset';
 import {assetFile} from '../core/assets';
 import {softDotTexture} from './particles';
+import {RoundedBox} from '@react-three/drei';
 import {ContactBlob} from './Environments';
 
 // Generic GLB actor driven by story data. Wheel nodes (wheel-*) spin at
@@ -83,10 +84,503 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
   );
 };
 
+// ---- v13 procedural hero vehicles -------------------------------------
+// The GLB hero assets read as a boxy van (suv-four-door) and a motorboat
+// (boat runabout) in every dense sheet v10-v12; silhouette cannot be
+// fixed by materials. Own-built stylised 2.5D vehicles instead, same
+// direction as the procedural character system: open-top jeep (driver
+// torso/head above the door line), tall hatchback car, wooden row-boat
+// with animated oars. Forward is +Z, origin at ground/waterline centre.
+
+const paintMat = (paint: string, rough = 0.42) => (
+  <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
+    clearcoat={0.5} clearcoatRoughness={0.25} envMapIntensity={0.55} />
+);
+const darkMat = (color = '#22262b', rough = 0.8) => (
+  <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
+);
+
+const RBox: React.FC<{pos: [number, number, number]; size: [number, number, number];
+  rot?: [number, number, number]; children: React.ReactNode}> = ({pos, size, rot, children}) => (
+  <RoundedBox castShadow receiveShadow args={size}
+    radius={Math.min(0.045, Math.min(...size) / 2.05)} smoothness={3}
+    position={pos} rotation={rot}>
+    {children}
+  </RoundedBox>
+);
+
+const Wheel: React.FC<{pos: [number, number, number]; r: number; w: number;
+  spin: number; hub: string}> = ({pos, r, w, spin, hub}) => (
+  <group position={pos}>
+    {/* Arch shadow disc behind the tyre. */}
+    <mesh position={[pos[0] > 0 ? -0.035 : 0.035, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+      <cylinderGeometry args={[r * 1.24, r * 1.24, 0.05, 24]} />
+      {darkMat('#14171a', 0.95)}
+    </mesh>
+    <group rotation={[spin, 0, 0]}>
+      <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[r, r, w, 28]} />
+        {darkMat('#1d1f22', 0.92)}
+      </mesh>
+      {/* Tread blocks so rotation reads at 30 fps. */}
+      {Array.from({length: 12}, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[0, Math.sin(a) * r * 0.99, Math.cos(a) * r * 0.99]}
+            rotation={[a, 0, 0]}>
+            <boxGeometry args={[w * 1.02, r * 0.16, r * 0.30]} />
+            {darkMat('#26292d', 0.95)}
+          </mesh>
+        );
+      })}
+      <mesh rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[r * 0.52, r * 0.52, w * 1.04, 20]} />
+        <meshStandardMaterial color={hub} roughness={0.35} metalness={0.75} envMapIntensity={0.9} />
+      </mesh>
+      {Array.from({length: 5}, (_, i) => {
+        const a = (i / 5) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[0, Math.sin(a) * r * 0.30, Math.cos(a) * r * 0.30]}
+            rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[r * 0.085, r * 0.085, w * 1.08, 10]} />
+            {darkMat('#2c3036', 0.6)}
+          </mesh>
+        );
+      })}
+    </group>
+  </group>
+);
+
+const SteeringWheel: React.FC<{pos: [number, number, number]}> = ({pos}) => (
+  <group position={pos} rotation={[1.05, 0, 0]}>
+    <mesh castShadow>
+      <torusGeometry args={[0.205, 0.024, 10, 28]} />
+      {darkMat('#1e2126', 0.55)}
+    </mesh>
+    {[0, 2.1, 4.2].map((a) => (
+      <mesh key={a} position={[Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0]} rotation={[0, 0, a]}>
+        <boxGeometry args={[0.2, 0.035, 0.03]} />
+        {darkMat('#2c3036', 0.55)}
+      </mesh>
+    ))}
+    <mesh rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[0.05, 0.05, 0.07, 12]} />
+      {darkMat('#2c3036', 0.55)}
+    </mesh>
+  </group>
+);
+
+const Seat: React.FC<{pos: [number, number, number]; color: string; bench?: boolean}> =
+({pos, color, bench}) => (
+  <group position={pos}>
+    <RBox pos={[0, 0, 0]} size={[bench ? 1.45 : 0.58, 0.14, 0.55]}>
+      <meshStandardMaterial color={color} roughness={0.9} envMapIntensity={0.3} />
+    </RBox>
+    <RBox pos={[0, 0.34, -0.30]} size={[bench ? 1.45 : 0.58, 0.62, 0.13]} rot={[-0.14, 0, 0]}>
+      <meshStandardMaterial color={color} roughness={0.9} envMapIntensity={0.3} />
+    </RBox>
+    {!bench ? (
+      <RBox pos={[0, 0.74, -0.36]} size={[0.34, 0.20, 0.10]} rot={[-0.14, 0, 0]}>
+        <meshStandardMaterial color={color} roughness={0.9} envMapIntensity={0.3} />
+      </RBox>
+    ) : null}
+  </group>
+);
+
+const Headlight: React.FC<{pos: [number, number, number]; r: number; rear?: boolean}> =
+({pos, r, rear}) => (
+  <group position={pos}>
+    <mesh rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[r * 1.18, r * 1.18, 0.06, 20]} />
+      {darkMat('#2c3036', 0.5)}
+    </mesh>
+    <mesh position={[0, 0, rear ? -0.035 : 0.035]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[r, r, 0.03, 20]} />
+      <meshStandardMaterial color={rear ? '#c22e2e' : '#ffe9b8'}
+        emissive={rear ? '#8a1414' : '#ffca6b'} emissiveIntensity={rear ? 1.1 : 1.8}
+        toneMapped={false} roughness={0.3} />
+    </mesh>
+    {!rear ? (
+      <sprite position={[0, 0, 0.10]} scale={[r * 4.2, r * 4.2, 1]}>
+        <spriteMaterial map={softDotTexture()} color="#ffd9a0" transparent
+          opacity={0.30} depthWrite={false} />
+      </sprite>
+    ) : null}
+  </group>
+);
+
+const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
+  <group>
+    {/* Body tub + bonnet (short, upright: jeep, not van). */}
+    <RBox pos={[0, 0.80, -0.15]} size={[1.84, 0.64, 3.9]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 1.10, 1.42]} size={[1.72, 0.15, 1.30]} rot={[0.045, 0, 0]}>{paintMat(paint)}</RBox>
+    {/* Snow dusting on bonnet + tub top edges. */}
+    <RBox pos={[0.18, 1.185, 1.35]} size={[1.15, 0.035, 0.95]} rot={[0.045, 0, 0]}>
+      <meshStandardMaterial color="#eef4fb" roughness={0.95} envMapIntensity={0.35} />
+    </RBox>
+    {/* Front face: grille slats, round headlights, indicators, bumper. */}
+    <RBox pos={[0, 0.84, 1.96]} size={[1.66, 0.58, 0.14]}>{paintMat(paint)}</RBox>
+    {[-0.3, -0.15, 0, 0.15, 0.3].map((x) => (
+      <mesh key={x} position={[x, 0.84, 2.04]}>
+        <boxGeometry args={[0.07, 0.42, 0.03]} />
+        {darkMat('#1c2a28', 0.7)}
+      </mesh>
+    ))}
+    <Headlight pos={[-0.64, 0.94, 2.02]} r={0.135} />
+    <Headlight pos={[0.64, 0.94, 2.02]} r={0.135} />
+    {[-0.64, 0.64].map((x) => (
+      <mesh key={x} position={[x, 0.66, 2.04]}>
+        <boxGeometry args={[0.20, 0.09, 0.03]} />
+        <meshStandardMaterial color="#e8862a" emissive="#a85410" emissiveIntensity={0.7}
+          toneMapped={false} roughness={0.4} />
+      </mesh>
+    ))}
+    <RBox pos={[0, 0.42, 2.10]} size={[1.92, 0.20, 0.16]}>{darkMat('#2c3036', 0.55)}</RBox>
+    <RBox pos={[0, 0.42, -2.14]} size={[1.92, 0.20, 0.16]}>{darkMat('#2c3036', 0.55)}</RBox>
+    {/* Door panels + handles + side steps. */}
+    {[-1, 1].map((s) => (
+      <group key={s}>
+        <RBox pos={[s * 0.925, 0.82, -0.12]} size={[0.035, 0.52, 1.05]}>
+          {paintMat(new THREE.Color(paint).multiplyScalar(0.88).getStyle())}
+        </RBox>
+        <mesh position={[s * 0.95, 0.98, -0.48]}>
+          <boxGeometry args={[0.03, 0.045, 0.20]} />
+          {darkMat('#2c3036', 0.5)}
+        </mesh>
+        <RBox pos={[s * 0.98, 0.38, -0.12]} size={[0.22, 0.07, 1.15]}>{darkMat('#2c3036', 0.6)}</RBox>
+        <mesh position={[s * 0.93, 0.62, -0.15]}>
+          <boxGeometry args={[0.025, 0.09, 3.5]} />
+          <meshStandardMaterial color="#e8ddc8" roughness={0.6} />
+        </mesh>
+        <mesh position={[s * 0.93, 0.50, -0.15]}>
+          <boxGeometry args={[0.025, 0.16, 3.5]} />
+          {darkMat('#22262b', 0.75)}
+        </mesh>
+        {/* Fender flares over wheels. */}
+        {[1.42, -1.42].map((z) => (
+          <mesh key={z} position={[s * 0.94, 0.46, z]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.52, 0.055, 8, 20, Math.PI]} />
+            {darkMat('#22262b', 0.7)}
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* Interior: floor, seats, dashboard, steering wheel. */}
+    <RBox pos={[0, 1.04, -0.55]} size={[1.62, 0.10, 2.5]}>{darkMat('#33302c', 0.95)}</RBox>
+    <Seat pos={[-0.45, 0.85, -0.18]} color="#7a4a34" />
+    <Seat pos={[0.45, 0.85, -0.18]} color="#7a4a34" />
+    <Seat pos={[0, 0.85, -1.42]} color="#6e4230" bench />
+    <RBox pos={[0, 1.16, 0.48]} size={[1.66, 0.24, 0.34]}>{darkMat('#2a2d31', 0.8)}</RBox>
+    <SteeringWheel pos={[-0.45, 1.34, 0.26]} />
+    {/* Windshield frame + glass (open top: driver fully readable). */}
+    <group position={[0, 1.52, 0.66]} rotation={[-0.16, 0, 0]}>
+      <mesh>
+        <planeGeometry args={[1.62, 0.74]} />
+        <meshPhysicalMaterial color="#bfe0ea" roughness={0.06} metalness={0}
+          transparent opacity={0.16} envMapIntensity={1.0} side={THREE.DoubleSide} />
+      </mesh>
+      <RBox pos={[0, 0.39, 0]} size={[1.72, 0.07, 0.06]}>{darkMat('#22262b', 0.6)}</RBox>
+      <RBox pos={[0, -0.39, 0]} size={[1.72, 0.07, 0.06]}>{darkMat('#22262b', 0.6)}</RBox>
+      {[-0.845, 0.845].map((x) => (
+        <RBox key={x} pos={[x, 0, 0]} size={[0.07, 0.82, 0.06]}>{darkMat('#22262b', 0.6)}</RBox>
+      ))}
+    </group>
+    {/* Mirrors. */}
+    {[-1, 1].map((s) => (
+      <group key={s} position={[s * 1.0, 1.62, 0.62]}>
+        <mesh position={[-s * 0.07, -0.05, 0]} rotation={[0, 0, s * 0.9]}>
+          <cylinderGeometry args={[0.018, 0.018, 0.18, 8]} />
+          {darkMat('#22262b', 0.6)}
+        </mesh>
+        <RBox pos={[0, 0.04, 0]} size={[0.05, 0.20, 0.13]}>{darkMat('#22262b', 0.5)}</RBox>
+      </group>
+    ))}
+    {/* Roll bar + folded soft-top bundle. */}
+    {[-0.8, 0.8].map((x) => (
+      <mesh key={x} castShadow position={[x, 1.55, -1.02]}>
+        <cylinderGeometry args={[0.04, 0.04, 0.95, 10]} />
+        {darkMat('#22262b', 0.55)}
+      </mesh>
+    ))}
+    <mesh castShadow position={[0, 2.02, -1.02]} rotation={[0, 0, Math.PI / 2]}>
+      <cylinderGeometry args={[0.04, 0.04, 1.64, 10]} />
+      {darkMat('#22262b', 0.55)}
+    </mesh>
+    <RBox pos={[0, 1.16, -1.86]} size={[1.55, 0.22, 0.42]}>{darkMat('#3a3f36', 0.95)}</RBox>
+    {/* Spare wheel + tail lights. */}
+    <group position={[0, 1.02, -2.16]}>
+      <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.42, 0.42, 0.24, 24]} />
+        {darkMat('#1d1f22', 0.92)}
+      </mesh>
+      <mesh position={[0, 0, -0.13]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.20, 0.20, 0.03, 18]} />
+        <meshStandardMaterial color="#9aa4ac" roughness={0.35} metalness={0.75} envMapIntensity={0.9} />
+      </mesh>
+    </group>
+    <Headlight pos={[-0.72, 0.82, -2.06]} r={0.085} rear />
+    <Headlight pos={[0.72, 0.82, -2.06]} r={0.085} rear />
+    <Wheel pos={[-0.92, 0.42, 1.42]} r={0.42} w={0.30} spin={spin} hub="#9aa0a6" />
+    <Wheel pos={[0.92, 0.42, 1.42]} r={0.42} w={0.30} spin={spin} hub="#9aa0a6" />
+    <Wheel pos={[-0.92, 0.42, -1.42]} r={0.42} w={0.30} spin={spin} hub="#9aa0a6" />
+    <Wheel pos={[0.92, 0.42, -1.42]} r={0.42} w={0.30} spin={spin} hub="#9aa0a6" />
+  </group>
+);
+
+const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
+  <group>
+    {/* Lower body + sloped bonnet/boot (hatchback, not van). */}
+    <RBox pos={[0, 0.64, 0]} size={[1.82, 0.62, 4.35]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.96, 1.55]} size={[1.70, 0.14, 1.35]} rot={[0.10, 0, 0]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.98, -1.72]} size={[1.70, 0.14, 0.95]} rot={[-0.08, 0, 0]}>{paintMat(paint)}</RBox>
+    {/* Cabin glass band + roof + pillars. */}
+    <RBox pos={[0, 1.30, -0.22]} size={[1.60, 0.66, 2.30]}>
+      <meshPhysicalMaterial color="#a8c8d8" roughness={0.06} metalness={0}
+        clearcoat={1} clearcoatRoughness={0.08} envMapIntensity={1.0}
+        transparent opacity={0.20} />
+    </RBox>
+    <RBox pos={[0, 1.68, -0.28]} size={[1.66, 0.10, 2.05]}>{paintMat(paint)}</RBox>
+    {[-1, 1].map((s) => (
+      <group key={s}>
+        <RBox pos={[s * 0.80, 1.32, 0.86]} size={[0.09, 0.72, 0.12]} rot={[0.42, 0, 0]}>{paintMat(paint)}</RBox>
+        <RBox pos={[s * 0.80, 1.32, -1.28]} size={[0.10, 0.72, 0.20]} rot={[-0.30, 0, 0]}>{paintMat(paint)}</RBox>
+        <mesh position={[s * 0.815, 1.30, -0.22]}>
+          <boxGeometry args={[0.04, 0.66, 0.09]} />
+          {darkMat('#22262b', 0.6)}
+        </mesh>
+        {/* Door outlines + handles + mirror. */}
+        {[0.38, -0.78].map((z) => (
+          <group key={z}>
+            <RBox pos={[s * 0.915, 0.66, z]} size={[0.03, 0.54, 1.02]}>
+              {paintMat(new THREE.Color(paint).multiplyScalar(0.90).getStyle())}
+            </RBox>
+            <mesh position={[s * 0.94, 0.86, z - 0.36]}>
+              <boxGeometry args={[0.03, 0.04, 0.18]} />
+              {darkMat('#2c3036', 0.5)}
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[s * 0.925, 0.52, 0]}>
+          <boxGeometry args={[0.025, 0.07, 3.9]} />
+          <meshStandardMaterial color="#dfe8f2" roughness={0.5} metalness={0.4} />
+        </mesh>
+        <group position={[s * 0.98, 1.18, 0.78]}>
+          <RBox pos={[0, 0, 0]} size={[0.16, 0.11, 0.07]}>{paintMat(paint)}</RBox>
+        </group>
+        {[1.48, -1.48].map((z) => (
+          <mesh key={z} position={[s * 0.92, 0.38, z]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.44, 0.045, 8, 20, Math.PI]} />
+            {darkMat('#22262b', 0.7)}
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {/* Interior. */}
+    <Seat pos={[-0.42, 0.62, -0.08]} color="#4a4038" />
+    <Seat pos={[0.42, 0.62, -0.08]} color="#4a4038" />
+    <Seat pos={[0, 0.62, -1.05]} color="#443a33" bench />
+    <RBox pos={[0, 1.02, 0.74]} size={[1.56, 0.22, 0.32]}>{darkMat('#2a2d31', 0.8)}</RBox>
+    <SteeringWheel pos={[-0.42, 1.14, 0.40]} />
+    {/* Front/rear faces. */}
+    <RBox pos={[0, 0.72, 2.16]} size={[1.30, 0.20, 0.08]}>{darkMat('#1e2126', 0.6)}</RBox>
+    <Headlight pos={[-0.66, 0.80, 2.16]} r={0.115} />
+    <Headlight pos={[0.66, 0.80, 2.16]} r={0.115} />
+    <RBox pos={[0, 0.40, 2.20]} size={[1.86, 0.20, 0.14]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.40, -2.20]} size={[1.86, 0.20, 0.14]}>{paintMat(paint)}</RBox>
+    {[-0.66, 0.66].map((x) => (
+      <mesh key={x} position={[x, 0.84, -2.19]}>
+        <boxGeometry args={[0.34, 0.13, 0.04]} />
+        <meshStandardMaterial color="#c22e2e" emissive="#8a1414" emissiveIntensity={1.2}
+          toneMapped={false} roughness={0.35} />
+      </mesh>
+    ))}
+    <mesh position={[0, 0.58, 2.28]}>
+      <boxGeometry args={[0.52, 0.13, 0.02]} />
+      <meshStandardMaterial color="#e8e4da" roughness={0.6} />
+    </mesh>
+    <Wheel pos={[-0.88, 0.35, 1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
+    <Wheel pos={[0.88, 0.35, 1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
+    <Wheel pos={[-0.88, 0.35, -1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
+    <Wheel pos={[0.88, 0.35, -1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
+  </group>
+);
+
+// Lofted plank hull: sections along Z, U-shaped cross-sections.
+const hullGeometry = (): THREE.BufferGeometry => {
+  const secs = 17, across = 9;
+  const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
+  for (let i = 0; i < secs; i++) {
+    const u = i / (secs - 1);               // 0 stern -> 1 bow
+    const z = -2.4 + u * 4.8;
+    const taper = Math.sin(Math.PI * (0.06 + 0.88 * u));
+    const halfW = 0.10 + 0.72 * Math.pow(taper, 0.8);
+    const sheer = 0.40 + 0.30 * Math.pow(Math.abs(u - 0.5) * 2, 2.4);
+    const keel = -0.30 + 0.58 * Math.pow(Math.abs(u - 0.5) * 2, 3.2);
+    for (let j = 0; j < across; j++) {
+      const v = j / (across - 1) * 2 - 1;    // -1 port top -> 1 starboard top
+      const x = v * halfW;
+      const y = keel + (sheer - keel) * Math.pow(Math.abs(v), 2.1);
+      positions.push(x, y, z);
+      uvs.push(u * 6, j / (across - 1));
+    }
+  }
+  for (let i = 0; i < secs - 1; i++) {
+    for (let j = 0; j < across - 1; j++) {
+      const a = i * across + j, b = a + across;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+};
+
+const plankTexture = (): THREE.CanvasTexture => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#f2ece2'; ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 32) {
+    ctx.fillStyle = `rgba(90,64,40,${0.10 + (y % 64) / 640})`;
+    ctx.fillRect(0, y, 256, 30);
+    ctx.fillStyle = 'rgba(40,26,16,0.55)';
+    ctx.fillRect(0, y + 30, 256, 2);
+  }
+  for (let i = 0; i < 260; i++) {
+    ctx.fillStyle = `rgba(70,48,28,${0.05 + seeded(i, 3) * 0.08})`;
+    ctx.fillRect(seeded(i, 5) * 256, seeded(i, 7) * 256, 18 + seeded(i, 9) * 40, 1.6);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+};
+
+const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
+  const hull = useMemo(hullGeometry, []);
+  const planks = useMemo(plankTexture, []);
+  // Same 2.4 s cycle as Character 'row' pose: p=1 reach, p=-1 pull.
+  const p = Math.sin(t * (Math.PI * 2 / 2.4));
+  const sweep = -0.40 * p;              // blade forward on reach
+  const dip = -0.03 + 0.14 * p;         // blade lifts on recovery, digs on pull
+  const gunwale = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const taper = Math.sin(Math.PI * (0.06 + 0.88 * u));
+      pts.push(new THREE.Vector3(0.10 + 0.72 * Math.pow(taper, 0.8),
+        0.40 + 0.30 * Math.pow(Math.abs(u - 0.5) * 2, 2.4), -2.4 + u * 4.8));
+    }
+    for (let i = 24; i >= 0; i--) {
+      const u = i / 24;
+      const taper = Math.sin(Math.PI * (0.06 + 0.88 * u));
+      pts.push(new THREE.Vector3(-(0.10 + 0.72 * Math.pow(taper, 0.8)),
+        0.40 + 0.30 * Math.pow(Math.abs(u - 0.5) * 2, 2.4), -2.4 + u * 4.8));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 72, 0.045, 8, true);
+  }, []);
+  return (
+    <group>
+      <mesh castShadow receiveShadow geometry={hull}>
+        <meshStandardMaterial map={planks} color={paint} roughness={0.72}
+          metalness={0} envMapIntensity={0.45} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh castShadow geometry={gunwale}>
+        <meshStandardMaterial color="#6e4a2c" roughness={0.85} envMapIntensity={0.35} />
+      </mesh>
+      {/* Interior floor + benches (boatman sits on middle bench, top 0.42). */}
+      <RBox pos={[0, -0.16, 0]} size={[1.05, 0.06, 3.4]}>
+        <meshStandardMaterial map={planks} color="#a8845c" roughness={0.92} />
+      </RBox>
+      {[{z: -1.55, w: 1.05}, {z: -0.35, w: 1.42}, {z: 0.85, w: 1.30}].map((b) => (
+        <group key={b.z}>
+          <RBox pos={[0, 0.38, b.z]} size={[b.w, 0.08, 0.42]}>
+            <meshStandardMaterial map={planks} color="#c09a68" roughness={0.9} />
+          </RBox>
+          {[-0.30, 0.30].map((x) => (
+            <mesh key={x} position={[x * b.w, 0.16, b.z]}>
+              <boxGeometry args={[0.08, 0.38, 0.32]} />
+              <meshStandardMaterial color="#7a5a38" roughness={0.92} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* Bow + stern decks, painted stripe board, diya, flag. */}
+      <RBox pos={[0, 0.55, 2.02]} size={[0.72, 0.07, 0.85]} rot={[0.30, 0, 0]}>
+        <meshStandardMaterial map={planks} color="#c09a68" roughness={0.9} />
+      </RBox>
+      <RBox pos={[0, 0.55, -2.02]} size={[0.72, 0.07, 0.85]} rot={[-0.30, 0, 0]}>
+        <meshStandardMaterial map={planks} color="#c09a68" roughness={0.9} />
+      </RBox>
+      <group position={[0, 0.66, 2.18]}>
+        <mesh>
+          <cylinderGeometry args={[0.075, 0.045, 0.05, 10]} />
+          <meshStandardMaterial color="#7a4a2a" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.06, 0]} scale={[1, 1.7, 1]}>
+          <sphereGeometry args={[0.026, 8, 8]} />
+          <meshStandardMaterial color="#ffd98a" emissive="#ffab3d"
+            emissiveIntensity={2.8} toneMapped={false} />
+        </mesh>
+        <sprite position={[0, 0.08, 0]} scale={[0.42, 0.42, 1]}>
+          <spriteMaterial map={softDotTexture()} color="#ffb84d" transparent
+            opacity={0.35} depthWrite={false} />
+        </sprite>
+      </group>
+      <group position={[0, 0.62, -2.25]}>
+        <mesh position={[0, 0.42, 0]}>
+          <cylinderGeometry args={[0.016, 0.02, 0.85, 8]} />
+          <meshStandardMaterial color="#5a4230" roughness={0.9} />
+        </mesh>
+        <mesh position={[0.17, 0.72, 0]} rotation={[0, Math.sin(t * 3.1) * 0.35, 0]}>
+          <planeGeometry args={[0.34, 0.22]} />
+          <meshStandardMaterial color="#e86a1e" roughness={0.85} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      {/* Oars on oarlocks, animated with the row cycle. */}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 0.80, 0.50, -0.05]}
+          rotation={[0, s > 0 ? sweep : -sweep, s > 0 ? dip : -dip]}>
+          <mesh castShadow position={[s * 0.82, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.026, 0.034, 2.55, 10]} />
+            <meshStandardMaterial color="#8a6a44" roughness={0.88} />
+          </mesh>
+          <RBox pos={[s * 2.02, -0.02, 0]} size={[0.62, 0.035, 0.17]}>
+            <meshStandardMaterial color="#7a5a38" roughness={0.88} />
+          </RBox>
+          <mesh position={[0, 0.02, 0]}>
+            <cylinderGeometry args={[0.035, 0.035, 0.12, 8]} />
+            {darkMat('#2c3036', 0.55)}
+          </mesh>
+        </group>
+      ))}
+      {/* Blade splash rings on the pull. */}
+      {[-1, 1].map((s) => {
+        const pull = Math.max(0, -p);
+        return (
+          <mesh key={s} rotation={[-Math.PI / 2, 0, 0]}
+            position={[s * 2.75, -0.16, -0.05 - sweep * 2.0]}
+            scale={[0.5 + pull * 0.9, 0.5 + pull * 0.9, 1]}>
+            <ringGeometry args={[0.30, 0.40, 24]} />
+            <meshBasicMaterial color="#eef6f4" transparent depthWrite={false}
+              opacity={pull * 0.4} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+const PROCEDURAL = new Set(['jeep-proc', 'car-proc', 'row-boat']);
+
 export const Actor: React.FC<{spec: ActorSpec; t: number; progress: number;
   durationSec: number; sprayColor?: string}> =
 ({spec, t, progress, durationSec, sprayColor}) => {
-  const loaded = useGlb(assetFile(spec.asset));
+  const procedural = PROCEDURAL.has(spec.asset);
+  const loaded = useGlb(procedural ? null : assetFile(spec.asset));
   const scene = useMemo(() => {
     if (!loaded) return null;
     const clone = loaded.clone(true);
@@ -111,7 +605,11 @@ export const Actor: React.FC<{spec: ActorSpec; t: number; progress: number;
   return (
     <group position={[pos[0], pos[1] + bounce + bob, pos[2]]} scale={spec.scale}
       rotation={[floating ? Math.sin(t * 1.1) * 0.012 : 0, spec.rotationY ?? 0, roll]}>
-      {scene ? <primitive object={scene} /> : null}
+      {procedural
+        ? (spec.asset === 'jeep-proc' ? <Jeep paint={spec.paint ?? '#0e7a72'} spin={spin} />
+          : spec.asset === 'car-proc' ? <Car paint={spec.paint ?? '#1f5fa8'} spin={spin} />
+          : <RowBoat paint={spec.paint ?? '#14666e'} t={t} />)
+        : scene ? <primitive object={scene} /> : null}
       {driving && sprayColor ? <Spray t={t} color={sprayColor} /> : null}
       {/* Contact grounding, in actor-local units (footprint / scale). */}
       {driving ? <ContactBlob scale={[3.4, 6.2]} opacity={0.38} y={0.02} /> : null}

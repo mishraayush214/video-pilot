@@ -38,29 +38,39 @@ interface CamShot {
 // Look height raised (0.9-1.0) + closer radii shrink the empty bottom
 // foreground v5 frames showed (~40% featureless ground/water/asphalt).
 const VEHICLE_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [9.8, 8.6], h: [0.50, 0.55], look: [0, 1.00, 0.4], fov: 50, ease: 'out'},
-  {until: 0.34, az: [-38, -30], r: [13.0, 11.0], h: [1.7, 1.35], look: [0, 1.00, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 0.95, 0.4], fov: 46, ease: 'track'},
+  {until: 0.14, az: [145, 136], r: [9.2, 8.2], h: [0.50, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'out'},
+  {until: 0.34, az: [-38, -30], r: [13.0, 11.0], h: [1.7, 1.35], look: [0, 1.10, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 1.08, 0.4], fov: 46, ease: 'track'},
   // v12: detail shot pulled back — v11 wheel close cropped to a tyre slab
   // filling half the frame; now wheel + front quarter + driver window read.
   {until: 0.66, az: [0, 0], r: [0, 0], h: [0.90, 0.80], look: [0.55, 0.68, 1.15], fov: 46, ease: 'out',
     off: [[5.30, 0.95, 6.50], [4.90, 0.85, 6.00]]},
-  {until: 0.84, az: [162, 152], r: [9.6, 8.6], h: [0.38, 0.45], look: [0, 1.00, 0.3], fov: 50, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [9.4, 8.8], h: [0.55, 0.55], look: [0, 1.00, 0.4], fov: 50, ease: 'inOut'},
+  {until: 0.84, az: [162, 152], r: [9.2, 8.4], h: [0.42, 0.48], look: [0, 1.12, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [9.0, 8.5], h: [0.55, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'inOut'},
 ];
 
-// River variant: radius x1.02 (loop-1 stills: boat hull is long, x0.92
-// cropped it), height +0.15, wheel close becomes a bow/wake close.
-const RIVER_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 3
-  ? {...s, h: [1.15, 1.05] as [number, number], look: [0, 0.72, 1.0] as [number, number, number],
-     off: [[5.5, 1.20, 6.7], [5.1, 1.10, 6.2]] as CamShot['off']}
-  : {...s, r: [s.r[0] * 1.02, s.r[1] * 1.02] as [number, number],
-     h: [s.h[0] + 0.15, s.h[1] + 0.15] as [number, number],
-     look: [s.look[0], Math.min(s.look[1], 0.85), s.look[2]] as [number, number, number]});
+// v13 river table: ghat steps rise to a 1.75 m promenade at |x| 9.4, so
+// wide/tracking cameras fly above it looking down across the steps
+// (steps + diyas fill the bottom foreground instead of the dark bank
+// void); hook/detail/twist stay low over the water.
+const RIVER_10S: CamShot[] = [
+  {until: 0.14, az: [145, 136], r: [9.6, 8.6], h: [0.95, 1.00], look: [0, 0.85, 0.4], fov: 50, ease: 'out'},
+  {until: 0.34, az: [-38, -30], r: [12.5, 11.0], h: [2.70, 2.40], look: [0, 0.80, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [75, 94], r: [8.4, 8.0], h: [2.90, 2.70], look: [0, 0.72, 0.3], fov: 46, ease: 'track'},
+  {until: 0.66, az: [0, 0], r: [0, 0], h: [1.25, 1.15], look: [0, 0.70, 0.6], fov: 46, ease: 'out',
+    off: [[5.2, 1.25, 6.2], [4.9, 1.15, 5.8]]},
+  {until: 0.84, az: [162, 152], r: [9.4, 8.6], h: [0.55, 0.60], look: [0, 0.85, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [9.2, 8.6], h: [1.05, 1.05], look: [0, 0.85, 0.4], fov: 50, ease: 'inOut'},
+];
 
-// City variant: vFOV -2 (mild compression against buildings), same radii
-// as vehicle so the subject stays big (v5 x1.05 made it smaller).
-const CITY_10S: CamShot[] = VEHICLE_10S.map((s) => ({...s, fov: s.fov - 2}));
+// v13 city table: twist shot (0.66-0.84) is a rear-three-quarter looking
+// ahead past the car to the signal gantry, so the green lamps face the
+// camera in frame while the caption says "signal hara" — from the old
+// front shot the signal was geometrically out of frame (v12 fault).
+const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 4
+  ? {until: 0.84, az: [18, 12], r: [10.2, 9.8], h: [2.00, 1.85],
+     look: [0.2, 1.35, 2.2] as [number, number, number], fov: 48, ease: 'out' as const}
+  : {...s, fov: s.fov - 2});
 
 const PRESETS: Record<string, CamShot[]> = {
   'hero-arc': VEHICLE_10S,
@@ -122,6 +132,10 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
       ))}
       {(scene.characters ?? []).map((c, i) => (
         <Character key={i} config={c.config} animation={c.animation} t={t}
+          expression={t >= 6.6 ? 'smile'
+            : scene.environment === 'mountain' && t >= 1.4 ? 'scared' : 'neutral'}
+          mouthOpen={t > (scene.voiceStartSec ?? 0) && t < (scene.voiceEndSec ?? 8)
+            ? 0.16 + 0.13 * Math.abs(Math.sin(t * 7.3)) : 0}
           position={c.followLead ? [lead[0] + c.followLead[0], lead[1] + c.followLead[1], lead[2] + c.followLead[2]] : (c.position ?? [0, 0, 0])}
           rotationY={c.rotationY ?? 0} scale={c.scale ?? 1} />
       ))}

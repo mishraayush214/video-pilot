@@ -36,23 +36,22 @@
       },
       "actors": [
         {
-          "asset": "boat",
+          "asset": "row-boat",
           "path": [
             [
               0,
-              0.3,
+              0.18,
               -3
             ],
             [
               -0.3,
-              0.3,
+              0.18,
               19
             ]
           ],
           "animation": "float",
-          "scale": 2.15,
-          "paint": "#e8d8c8",
-          "keepMap": true
+          "scale": 1.0,
+          "paint": "#14666e"
         }
       ],
       "effects": {
@@ -94,14 +93,15 @@
             "headwear": "none",
             "beard": true,
             "moustache": true,
-            "build": 1.06
+            "build": 1.12
           },
           "animation": "row",
           "followLead": [
             0,
-            0.35,
-            -0.6
-          ]
+            -0.17,
+            -0.35
+          ],
+          "scale": 1.08
         }
       ]
     }
