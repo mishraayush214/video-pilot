@@ -2,6 +2,9 @@ import React, {useEffect, useState} from 'react';
 import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame, useVideoConfig, useDelayRender} from 'remotion';
 import {ThreeCanvas} from '@remotion/three';
 import {PerspectiveCamera} from '@react-three/drei';
+import {EffectComposer, Bloom, Vignette, HueSaturation,
+  BrightnessContrast, ToneMapping, SMAA} from '@react-three/postprocessing';
+import {ToneMappingMode} from 'postprocessing';
 import * as THREE from 'three';
 import {Story, SceneSpec, pathAt, easeInOut} from './types';
 import {Environment, LightingRig, LIGHTING, Particles} from '../components/Environments';
@@ -146,6 +149,22 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
           rotationY={c.rotationY ?? 0} scale={c.scale ?? 1} />
       ))}
       <Particles kind={scene.effects.particles} seed={story.meta.seed} t={t} />
+      {/* v16 post chain (research/EFFECTS_PBR_GLOW_RESEARCH.md plan 1):
+          HDR HalfFloat buffer, bloom threshold 1 so only emissive>1
+          (diya/lamp/signal/headlight/windows) glows, snow/sky stay
+          sharp. Renderer ACES does not apply into the composer target,
+          so ToneMapping ACES runs here near-last; SMAA after it (LDR
+          AA). multisampling 0: SMAA replaces MSAA on swangle.
+          Grade is halka — ffmpeg finishing grade still runs in CI. */}
+      <EffectComposer multisampling={0}>
+        <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15}
+          intensity={scene.effects.bloom} radius={0.75} />
+        <HueSaturation saturation={0.05} />
+        <BrightnessContrast contrast={0.04} />
+        <Vignette offset={0.30} darkness={0.35} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <SMAA />
+      </EffectComposer>
       <PerspectiveCamera makeDefault position={cam} fov={shot.fov}
         onUpdate={(c) => c.lookAt(...look)} />
     </>
@@ -233,6 +252,11 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
     chunkStart = start + chunkStartFrac * (end - start);
   }
   const shown = chunks[active] ?? [];
+  // v16: last chunk used to sit stuck from voice end (~7-8 s) to 10 s
+  // (v15 end-caption-repeat fault). Fade it out 0.5 s after the voice
+  // window closes; payoff shot ends clean for the loop seam.
+  const fadeOut = t > end + 0.5 ? Math.max(0, 1 - (t - end - 0.5) / 0.4) : 1;
+  if (fadeOut <= 0) return null;
   // Pop-in: scale 1.18 -> 1.0 over the first 0.12 s of each chunk.
   const chunkAge = t - chunkStart;
   const pop = 1 + 0.18 * Math.max(0, 1 - chunkAge / 0.12);
@@ -245,7 +269,7 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
     <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1180}}>
       <div style={{fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 900, fontSize: 80,
         lineHeight: 1.15, textAlign: 'center', color: '#fff', maxWidth: 960,
-        transform: `scale(${pop})`,
+        transform: `scale(${pop})`, opacity: fadeOut,
         WebkitTextStroke: '3px rgba(0,0,0,0.92)',
         textShadow: '0 4px 10px rgba(0,0,0,0.85), 0 0 22px rgba(0,0,0,0.55)'}}>
         {shown.map((w, i) => (

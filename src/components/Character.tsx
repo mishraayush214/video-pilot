@@ -42,7 +42,7 @@ type V3 = [number, number, number];
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 const Mat: React.FC<{color: string; roughness?: number}> = ({color, roughness = 0.72}) => (
-  <meshStandardMaterial color={color} roughness={roughness} metalness={0} envMapIntensity={0.28} />
+  <meshStandardMaterial color={color} roughness={roughness} metalness={0} envMapIntensity={0.5} />
 );
 
 // Ellipsoid from a unit sphere: pos + radii.

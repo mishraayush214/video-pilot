@@ -94,7 +94,7 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
 
 const paintMat = (paint: string, rough = 0.42) => (
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
-    clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={0.85} />
+    clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
@@ -197,7 +197,7 @@ const Headlight: React.FC<{pos: [number, number, number]; r: number; rear?: bool
     <mesh position={[0, 0, rear ? -0.035 : 0.035]} rotation={[Math.PI / 2, 0, 0]}>
       <cylinderGeometry args={[r, r, 0.03, 20]} />
       <meshStandardMaterial color={rear ? '#c22e2e' : '#ffe9b8'}
-        emissive={rear ? '#8a1414' : '#ffca6b'} emissiveIntensity={rear ? 1.1 : 1.8}
+        emissive={rear ? '#c01818' : '#ffca6b'} emissiveIntensity={rear ? 2.2 : 2.6}
         toneMapped={false} roughness={0.3} />
     </mesh>
     {!rear ? (
@@ -252,7 +252,7 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
     {[-0.64, 0.64].map((x) => (
       <mesh key={x} position={[x, 0.66, 2.04]}>
         <boxGeometry args={[0.20, 0.09, 0.03]} />
-        <meshStandardMaterial color="#e8862a" emissive="#a85410" emissiveIntensity={0.7}
+        <meshStandardMaterial color="#e8862a" emissive="#c96a14" emissiveIntensity={1.3}
           toneMapped={false} roughness={0.4} />
       </mesh>
     ))}
@@ -483,7 +483,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       <group key={x} position={[x, 0.86, -2.13]}>
         <mesh>
           <boxGeometry args={[0.36, 0.13, 0.04]} />
-          <meshStandardMaterial color="#c22e2e" emissive="#a01818" emissiveIntensity={1.6}
+          <meshStandardMaterial color="#c22e2e" emissive="#c01818" emissiveIntensity={2.4}
             toneMapped={false} roughness={0.35} />
         </mesh>
         <sprite position={[0, 0, -0.10]} scale={[0.55, 0.35, 1]}>

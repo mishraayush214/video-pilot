@@ -1,7 +1,7 @@
 import React, {useMemo} from 'react';
 import * as THREE from 'three';
 import {seeded} from '../core/types';
-import {useGlb, useHdriEnvironment} from '../core/useAsset';
+import {useGlb, useHdriEnvironment, useTextures} from '../core/useAsset';
 import {assetFile} from '../core/assets';
 import {softDotTexture} from './particles';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -199,6 +199,26 @@ const HdriGate: React.FC<{intensity: number}> = ({intensity}) => {
   return null;
 };
 
+// v16 PBR wiring (research plan 3): existing Poly Haven snow_02 CC0 maps
+// (registry snow-texture/-normal/-rough, licence file in repo) finally
+// loaded — nor/rough linear, repeat + anisotropy 8. Diff map tried in
+// still round 1: its grey-brown tint read as dirt on the snowfield, so
+// the palette noise map stays as diffuse and PBR detail comes from
+// normal+roughness.
+const useSnowPbr = (rx: number, ry: number) => {
+  const tex = useTextures(['assets/snow-nor.jpg', 'assets/snow-rough.jpg']);
+  return useMemo(() => {
+    if (!tex) return null;
+    const [nor, rough] = tex.map((t) => {
+      const c = t.clone();
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.repeat.set(rx, ry); c.anisotropy = 8; c.needsUpdate = true;
+      return c;
+    });
+    return {nor, rough};
+  }, [tex, rx, ry]);
+};
+
 // Layered-sine heightfield; valley carved along x=0 so the road/river sits flat.
 export const heightAt = (x: number, z: number, amp: number) => {
   const valley = Math.min(1, Math.max(0, (Math.abs(x) - 6) / 10));
@@ -210,8 +230,8 @@ export const heightAt = (x: number, z: number, amp: number) => {
   return v * hills * amp + far * Math.min(1, amp) - 0.12; // v12: river far-hill scaled too
 };
 
-const Terrain: React.FC<{palette: {low: string; rock: string; high: string}; amp?: number}> =
-({palette, amp = 1}) => {
+const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
+  amp?: number; snowPbr?: boolean}> = ({palette, amp = 1, snowPbr = false}) => {
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(110, 120, 128, 128);
     g.rotateX(-Math.PI / 2);
@@ -238,9 +258,18 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string}; amp
     return g;
   }, [palette, amp]);
   const map = useMemo(() => noiseTexture([26, 26]), []);
+  const snow = useSnowPbr(30, 30);
   return (
     <mesh receiveShadow geometry={geo}>
-      <meshStandardMaterial vertexColors map={map} roughness={0.88} metalness={0} envMapIntensity={0.35} />
+      {snowPbr && snow ? (
+        <meshStandardMaterial vertexColors map={map}
+          normalMap={snow.nor} normalScale={[0.35, 0.35]}
+          roughnessMap={snow.rough} roughness={1} metalness={0}
+          envMapIntensity={0.5} />
+      ) : (
+        <meshStandardMaterial vertexColors map={map} roughness={0.88}
+          metalness={0} envMapIntensity={0.5} />
+      )}
     </mesh>
   );
 };
@@ -273,14 +302,25 @@ const Ridge: React.FC<{z: number; baseH: number; varH: number; color: string; se
 };
 
 const Road: React.FC<{color: string; track: string; width?: number; dashes?: boolean;
-  berms?: boolean}> =
-({color, track, width = 4.4, dashes = false, berms = false}) => {
+  berms?: boolean; snowPbr?: boolean; wet?: boolean}> =
+({color, track, width = 4.4, dashes = false, berms = false,
+  snowPbr = false, wet = false}) => {
   const map = useMemo(() => noiseTexture([3, 40]), []);
+  const snow = useSnowPbr(2, 28);
   return (
   <group>
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 14]}>
       <planeGeometry args={[width, 64]} />
-      <meshStandardMaterial color={color} map={map} roughness={0.6} envMapIntensity={0.5} />
+      {snowPbr && snow ? (
+        <meshStandardMaterial color={color} map={map}
+          normalMap={snow.nor} normalScale={[0.3, 0.3]}
+          roughnessMap={snow.rough} roughness={0.85} envMapIntensity={0.65} />
+      ) : (
+        // v16 wet city road: roughness 0.35 + env 0.75 so signal/lamp
+        // glow reflects in the foreground (research plan 4).
+        <meshStandardMaterial color={color} map={map}
+          roughness={wet ? 0.45 : 0.6} envMapIntensity={wet ? 0.6 : 0.5} />
+      )}
     </mesh>
     {/* v11 snow berms: ploughed edge ridges give the road leading lines
         into the frame instead of dissolving into the snowfield. */}
@@ -289,13 +329,13 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
         position={[side * (width / 2 + 0.28), -0.10, 14]}
         rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.5]}>
         <cylinderGeometry args={[0.34, 0.34, 64, 10]} />
-        <meshStandardMaterial color="#d5e2ef" map={map} roughness={0.95} envMapIntensity={0.35} />
+        <meshStandardMaterial color="#d5e2ef" map={map} roughness={0.95} envMapIntensity={0.5} />
       </mesh>
     )) : null}
     {[-0.87, 0.87].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.035, 14]}>
         <planeGeometry args={[0.62, 64]} />
-        <meshStandardMaterial color={track} roughness={0.6} envMapIntensity={0.45} />
+        <meshStandardMaterial color={track} roughness={0.45} envMapIntensity={0.65} />
       </mesh>
     ))}
     {dashes ? Array.from({length: 34}, (_, i) => (
@@ -1225,10 +1265,10 @@ const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
 const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   <>
     <HdriGate intensity={LIGHTING.golden.envIntensity} />
-    <Terrain palette={MOUNTAIN_PALETTE} />
+    <Terrain palette={MOUNTAIN_PALETTE} snowPbr />
     <Ridge z={62} baseH={9} varH={11} color="#6d87a3" seed={3} />
     <Ridge z={88} baseH={15} varH={15} color="#93a9bd" seed={7} />
-    <Road color="#9db8d4" track="#55779c" berms />
+    <Road color="#9db8d4" track="#55779c" berms snowPbr />
     {/* v13: tall pines out of the camera corridor (|x| <= 11) — hero pines
         at 6.4-7.9 caused the end-shot canopy wedge in v12.1. */}
     <GlbScatter asset="snow-pine" seed={seed} count={5} minX={12.6} spreadX={4}
@@ -1272,9 +1312,11 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         in tracking and a grey slab in front shots. */}
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.18, 14]}>
       <planeGeometry args={[10, 64]} />
-      <meshPhysicalMaterial color="#d7edf2" map={waterMap} roughness={0.42} metalness={0}
-        clearcoat={0.3} clearcoatRoughness={0.35} envMapIntensity={0.55}
-        emissive="#123c4c" emissiveIntensity={0.35} />
+      {/* v16: roughness 0.20 + clearcoat 0.65 + env 0.95 — diya/lamp
+          glow and sky reflect on the water (research plan 4). */}
+      <meshPhysicalMaterial color="#d7edf2" map={waterMap} roughness={0.28} metalness={0}
+        clearcoat={0.5} clearcoatRoughness={0.22} envMapIntensity={0.75}
+        emissive="#123c4c" emissiveIntensity={0.22} />
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -1478,7 +1520,7 @@ const GhatSkyline: React.FC<{seed: number}> = ({seed}) => {
               <boxGeometry args={[wid, hgt, 6.4]} />
               <meshStandardMaterial map={tex.map} color={walls[i % walls.length]}
                 emissive="#ffca8a" emissiveMap={tex.emissiveMap}
-                emissiveIntensity={0.55} roughness={0.94} envMapIntensity={0.3} />
+                emissiveIntensity={1.0} roughness={0.94} envMapIntensity={0.45} />
             </mesh>
             {/* Flat-roof parapet */}
             <mesh position={[0, hgt + 0.14, 0]}>
@@ -1655,8 +1697,8 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
             <mesh receiveShadow position={[0, hgt / 2, 0]}>
               <boxGeometry args={[7.5, hgt, dep]} />
               <meshStandardMaterial map={tex.map} emissive="#ffffff"
-                emissiveMap={tex.emissiveMap} emissiveIntensity={0.85}
-                roughness={0.92} envMapIntensity={0.35} />
+                emissiveMap={tex.emissiveMap} emissiveIntensity={1.2}
+                roughness={0.92} envMapIntensity={0.45} />
             </mesh>
             {/* Rooftop water tank silhouette. */}
             <mesh position={[(seeded(seed, i + 80) - 0.5) * 3, hgt + 0.55,
@@ -1734,7 +1776,7 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
             <mesh position={[-side * 0.85, 3.05, 0]}>
               <boxGeometry args={[0.14, 0.85, 8.6]} />
               <meshStandardMaterial color={board} roughness={0.7}
-                emissive={board} emissiveIntensity={0.32} />
+                emissive={board} emissiveIntensity={0.9} />
             </mesh>
             <mesh position={[-side * 1.15, 2.42, 0]} rotation={[0, 0, side * 0.42]}>
               <boxGeometry args={[1.15, 0.06, 8.6]} />
@@ -1750,23 +1792,26 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
           </group>
         );
       })}
-      {/* v14: planters x 5.7 top ~1.02 m sat inside the hook/payoff
-          camera band (x 5.3-5.9, h 0.55) — end shot camera flew into
-          a shrub, ~9.6 s frame fully blocked. Now x 7.9 (free band
-          between camera bands), low box + flat shrub, top ~0.58 m. */}
-      {Array.from({length: 14}, (_, i) => (
-        <group key={`pl${i}`} position={[side * 7.9, 0, -6 + i * 4.6 + seeded(seed, i + 90) * 1.4]}>
-          <mesh castShadow receiveShadow position={[0, 0.17, 0]}>
-            <boxGeometry args={[0.8, 0.34, 1.5]} />
+      {/* v14: planters x 5.7 blocked the end shot; moved to 7.9.
+          v16: 7.9 still sat between the side-tracking camera
+          (x ~10.5, h 0.55, 3.4-5.2 s) and the car — ~4.5 s frame a
+          big brown/green block ate the lower frame (v15 fault).
+          Now x 9.9 against the shopfronts, smaller + lower
+          (top ~0.44 m), sparser, so it reads as sidewalk dressing
+          behind the camera line, not a foreground wipe. */}
+      {Array.from({length: 10}, (_, i) => (
+        <group key={`pl${i}`} position={[side * 9.9, 0, -6 + i * 6.2 + seeded(seed, i + 90) * 1.4]}>
+          <mesh castShadow receiveShadow position={[0, 0.13, 0]}>
+            <boxGeometry args={[0.62, 0.26, 1.15]} />
             <meshStandardMaterial color="#6e6258" roughness={0.95} />
           </mesh>
-          <mesh castShadow position={[0, 0.42, 0]} scale={[0.30, 0.16, 0.48]}>
+          <mesh castShadow position={[0, 0.32, 0]} scale={[0.24, 0.12, 0.38]}>
             <icosahedronGeometry args={[1, 1]} />
             <meshStandardMaterial color={['#3f6b3a', '#4d7a42', '#35603a'][i % 3]}
               roughness={0.95} flatShading envMapIntensity={0.35} />
           </mesh>
           {[-0.4, 0, 0.4].map((dz) => (
-            <mesh key={dz} position={[0.12, 0.56, dz]}>
+            <mesh key={dz} position={[0.10, 0.43, dz]}>
               <sphereGeometry args={[0.045, 8, 8]} />
               <meshStandardMaterial color={['#e86a8a', '#f2c14e', '#e8e4da'][i % 3]}
                 roughness={0.7} emissive="#5a2c14" emissiveIntensity={0.25} />
@@ -1802,7 +1847,7 @@ const MetroLine: React.FC<{seed: number}> = ({seed}) => (
         <mesh key={i} position={[-20.4 + i * 2.4, 7.45, -1.12]}>
           <boxGeometry args={[1.7, 0.55, 0.04]} />
           <meshStandardMaterial color="#ffd9a0" emissive="#ffb46b"
-            emissiveIntensity={0.9} toneMapped={false} roughness={0.4} />
+            emissiveIntensity={1.25} toneMapped={false} roughness={0.4} />
         </mesh>
       ))}
     </group>
@@ -1826,9 +1871,9 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     <HdriGate intensity={LIGHTING.dusk.envIntensity} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 16]}>
       <planeGeometry args={[120, 110]} />
-      <meshStandardMaterial color="#8b8f94" map={groundMap} roughness={0.97} envMapIntensity={0.3} />
+      <meshStandardMaterial color="#8b8f94" map={groundMap} roughness={0.9} envMapIntensity={0.45} />
     </mesh>
-    <Road color="#454c54" track="#363d44" width={6.4} dashes />
+    <Road color="#454c54" track="#363d44" width={6.4} dashes wet />
     {/* Road edge lines: leading lines through the foreground. */}
     {[-3.02, 3.02].map((x) => (
       <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.05, 14]}>

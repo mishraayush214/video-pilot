@@ -74,6 +74,24 @@
       "file": "public/assets/snow-diff.jpg"
     },
     {
+      "id": "snow-normal",
+      "type": "texture",
+      "status": "verified",
+      "source": "Poly Haven snow_02 normal (nor_gl)",
+      "licence": "CC0 https://polyhaven.com/license",
+      "licenceFile": "assets/licences/LICENCE-polyhaven-snow_02.md",
+      "file": "public/assets/snow-nor.jpg"
+    },
+    {
+      "id": "snow-rough",
+      "type": "texture",
+      "status": "verified",
+      "source": "Poly Haven snow_02 roughness",
+      "licence": "CC0 https://polyhaven.com/license",
+      "licenceFile": "assets/licences/LICENCE-polyhaven-snow_02.md",
+      "file": "public/assets/snow-rough.jpg"
+    },
+    {
       "id": "snowy-hillside-hdri",
       "type": "hdri",
       "status": "verified",
