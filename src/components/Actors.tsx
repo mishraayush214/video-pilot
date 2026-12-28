@@ -514,13 +514,13 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         <GlassPane pts={[[s * 0.78, 1.05, -0.28], [s * 0.78, 1.05, -1.30],
           [s * 0.70, 1.47, -1.30], [s * 0.665, 1.70, -0.92],
           [s * 0.665, 1.70, -0.28]]} />
-        {/* Wide painted A-pillar (windshield slope) + wide painted
-            C-pillar (hatch slope): roof body se juda lage, stick nahi. */}
-        <RBox pos={[s * 0.695, 1.38, 0.60]} size={[0.105, 1.00, 0.10]} rot={[-0.66, 0, s * 0.10]}>{paintMat(paint, 0.5)}</RBox>
-        <RBox pos={[s * 0.685, 1.37, -1.42]} size={[0.135, 1.18, 0.11]} rot={[0.86, 0, -s * 0.08]}>{paintMat(paint, 0.5)}</RBox>
+        {/* v19 pillar patle (v18 mote the): A 0.105->0.072,
+            C 0.135->0.092, B 0.04->0.03; glass zyada khula. */}
+        <RBox pos={[s * 0.695, 1.38, 0.60]} size={[0.072, 1.00, 0.075]} rot={[-0.66, 0, s * 0.10]}>{paintMat(paint, 0.5)}</RBox>
+        <RBox pos={[s * 0.685, 1.37, -1.42]} size={[0.092, 1.18, 0.085]} rot={[0.86, 0, -s * 0.08]}>{paintMat(paint, 0.5)}</RBox>
         {/* Patla black B-pillar, taper ke saath jhuka. */}
         <mesh position={[s * 0.725, 1.37, -0.22]} rotation={[0, 0, -s * 0.17]}>
-          <boxGeometry args={[0.04, 0.70, 0.075]} />
+          <boxGeometry args={[0.03, 0.70, 0.06]} />
           {darkMat('#1d2024', 0.6)}
         </mesh>
         {/* Chrome window frame: beltline + top rail + rear slope. */}
@@ -607,6 +607,31 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       <boxGeometry args={[0.52, 0.13, 0.02]} />
       <meshStandardMaterial color="#e8e4da" roughness={0.6} />
     </mesh>
+    {/* v19 rear shape (boxy hatch fix): roof spoiler lip, rear wiper,
+        plate recess + plate, dark lower valance + exhaust, taillight
+        side wrap — peeche se shape padhe, slab nahi. */}
+    <RBox pos={[0, 1.76, -1.12]} size={[1.08, 0.04, 0.20]} rot={[0.22, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
+    <mesh position={[0.16, 1.30, -1.60]} rotation={[0.86, 0, 0.5]}>
+      <boxGeometry args={[0.025, 0.42, 0.02]} />
+      {darkMat('#1d2024', 0.6)}
+    </mesh>
+    <RBox pos={[0, 0.68, -2.14]} size={[0.62, 0.20, 0.04]}>{darkMat('#22262b', 0.7)}</RBox>
+    <mesh position={[0, 0.68, -2.17]}>
+      <boxGeometry args={[0.52, 0.14, 0.02]} />
+      <meshStandardMaterial color="#e8e4da" roughness={0.6} />
+    </mesh>
+    <RBox pos={[0, 0.30, -2.15]} size={[1.70, 0.16, 0.10]}>{darkMat('#22262b', 0.75)}</RBox>
+    <mesh position={[0.58, 0.24, -2.22]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[0.045, 0.045, 0.10, 12]} />
+      {chromeMat}
+    </mesh>
+    {[-1, 1].map((s) => (
+      <mesh key={`tw${s}`} position={[s * 0.885, 0.86, -1.98]}>
+        <boxGeometry args={[0.03, 0.12, 0.30]} />
+        <meshStandardMaterial color="#c22e2e" emissive="#c01818"
+          emissiveIntensity={1.6} toneMapped={false} roughness={0.35} />
+      </mesh>
+    ))}
     <Wheel pos={[-0.88, 0.35, 1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
     <Wheel pos={[0.88, 0.35, 1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
     <Wheel pos={[-0.88, 0.35, -1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />

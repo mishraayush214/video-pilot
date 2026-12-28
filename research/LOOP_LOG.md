@@ -458,3 +458,29 @@ paani plain, driver/boatman chehra-grip chhota, side/close crop,
 end caption repeat, toy look. Voice emotion Navya ke sunne par
 pending. Report: video-pilot-proof/engine-v14/REPORT.md (Rio text
 draft end me). V15 shuru nahi kiya — agla loop parent decide karega.
+
+## Engine v15 — lofted car, signal sync, layers, colourful captions (2026-12-28)
+Research pehle: research/V15_RESEARCH.md. Navya v14 ~50% good,
+direction sahi; narration unclear (audio unchanged, ear-test pending),
+captions colourful viral, headlight/fog effects, detailed geometry/
+PBR/reflection/emission. Next story Godse what-if 30s iske baad.
+Fix: car glass-box+hatch flap -> lofted body/cabin/roof continuous
+slope, dark pillars, glass 0.60, taillight glow; city shot4/5 swap
++ signal amber5.5/green5.85 (green "signal hara" caption 5.0-6.3
+ke andar, strip verify; city wheel detail shot gaya); caption
+keyword colour rotate yellow/cyan/pink/green; mountain driver1.20
+head1.42, ice patches/sparkle/snow banks/fog/headlight beam; river
+oar grip wrap + blade stripe + arm spread, glitter path/petals/
+wake/fog; pine seg12, paint env up, grade unsharp0.9.
+Still review 2 round: r1 driver head roof ke upar, glass invisible,
+roof rails floating — fix (driver scale1.0, glass0.60, rails hataye,
+pillars dark/patle); r2 city/mountain/river verify, grip/grass/fog
+adjust. Ek parallel still batch OOM hua, river still alag se liya.
+V15 CI: commit a0194366aa3f, run 52345695316 success, QC PASS teeno
+blank 0/300 washed 0 loudness -14.99/-15.23/-15.23, dense sheets +
+signal strip judge: industry-ready NO. Bachi kamiyan: city planter
+foreground block ~4.5s, cabin boxy/bench slab, bottom pavement/
+snow/paani plain, driver wide me chhota, grip sync imperfect,
+headlight beam halka, toy look, end caption repeat.
+Report: video-pilot-proof/engine-v15/REPORT.md (Rio text draft end me).
+(Note: ye entry local hai, repo me agle push ke saath jayegi.)

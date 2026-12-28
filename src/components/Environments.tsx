@@ -88,7 +88,7 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.lineWidth = 1 + seeded(i, 41) * 1.4;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
-}, [2, 10]);
+}, [3, 16]); // v19 finer repeat: bottom paani me texture scale chhota, plain kam
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -179,7 +179,8 @@ export const LightingRig: React.FC<{preset: string; lead: [number, number, numbe
   const conf = LIGHTING[preset] ?? LIGHTING.day;
   const target = useMemo(() => new THREE.Object3D(), []);
   // Shadow frustum follows the lead actor, snapped to a 1 m grid so texels
-  // do not swim. 2048 map over +/-14 m = 73 texels/m.
+  // do not swim. v19: 1536 map over +/-14 m = 55 texels/m (render time
+  // kam; radius 3 soft shadow me farak halka).
   const snapX = Math.round(lead[0]), snapZ = Math.round(lead[2]);
   return (
     <>
@@ -189,7 +190,7 @@ export const LightingRig: React.FC<{preset: string; lead: [number, number, numbe
       <directionalLight target={target}
         position={[snapX + conf.sun[0], conf.sun[1], snapZ + conf.sun[2]]}
         intensity={conf.sunIntensity} color={conf.sunColor} castShadow
-        shadow-mapSize={[2048, 2048]} shadow-camera-left={-14} shadow-camera-right={14}
+        shadow-mapSize={[1536, 1536]} shadow-camera-left={-14} shadow-camera-right={14}
         shadow-camera-top={14} shadow-camera-bottom={-14}
         shadow-camera-near={1} shadow-camera-far={60}
         shadow-radius={3} shadow-bias={-0.0002} shadow-normalBias={0.03} />
@@ -1229,6 +1230,79 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         ))}
       </group>
     ))}
+    {/* v19 bottom band gehra (side/rear shot ~25% plain dark tha):
+        geeli sadak par lamp/signal ke lambe reflection streak, asphalt
+        patch, crack line, edge reflector, gire patte — sab flat. */}
+    {Array.from({length: 70}, (_, i) => {
+      const x = (seeded(seed, i + 1400) - 0.5) * 5.8;
+      const z = -8 + seeded(seed, i + 1410) * 54;
+      const len = 1.2 + seeded(seed, i + 1420) * 2.4;
+      return (
+        <mesh key={`wr${i}`} rotation={[-Math.PI / 2, 0,
+          (seeded(seed, i + 1430) - 0.5) * 0.1]}
+          position={[x, 0.058, z]}>
+          <planeGeometry args={[0.13 + seeded(seed, i + 1440) * 0.22, len]} />
+          <meshBasicMaterial transparent depthWrite={false}
+            color={['#ffb46b', '#ffd9a0', '#ff8a70', '#9fd0dc'][i % 4]}
+            opacity={0.07 + seeded(seed, i + 1450) * 0.08} />
+        </mesh>
+      );
+    })}
+    {Array.from({length: 46}, (_, i) => {
+      const onRoad = i % 3 !== 0;
+      const x = onRoad ? (seeded(seed, i + 1500) - 0.5) * 5.6
+        : (seeded(seed, i + 1500) < 0.5 ? -1 : 1) * (4.6 + seeded(seed, i + 1510) * 3.4);
+      const z = -8 + seeded(seed, i + 1520) * 54;
+      return (
+        <mesh key={`ap${i}`} rotation={[-Math.PI / 2, 0,
+          (seeded(seed, i + 1530) - 0.5) * 0.5]}
+          position={[x, onRoad ? 0.049 : 0.145, z]}>
+          <planeGeometry args={[0.6 + seeded(seed, i + 1540) * 1.0,
+            0.45 + seeded(seed, i + 1550) * 0.8]} />
+          <meshStandardMaterial roughness={0.95} transparent opacity={0.32}
+            color={['#343a40', '#4c535a', '#5d564c'][i % 3]} />
+        </mesh>
+      );
+    })}
+    {Array.from({length: 60}, (_, i) => {
+      const x = (seeded(seed, i + 1600) - 0.5) * 6.0;
+      const z = -8 + seeded(seed, i + 1610) * 54;
+      return (
+        <mesh key={`ck${i}`} rotation={[-Math.PI / 2, 0,
+          seeded(seed, i + 1620) * 3]}
+          position={[x, 0.056, z]}>
+          <planeGeometry args={[0.025, 0.5 + seeded(seed, i + 1630) * 0.9]} />
+          <meshBasicMaterial color="#1c1f22" transparent opacity={0.5}
+            depthWrite={false} />
+        </mesh>
+      );
+    })}
+    {Array.from({length: 40}, (_, i) => (
+      <group key={`rf${i}`}>
+        {[-3.02, 3.02].map((x) => (
+          <mesh key={x} position={[x, 0.075, -7 + i * 1.35]}>
+            <boxGeometry args={[0.09, 0.05, 0.09]} />
+            <meshStandardMaterial color="#e8e4da" emissive="#ffb46b"
+              emissiveIntensity={0.9} roughness={0.4} />
+          </mesh>
+        ))}
+      </group>
+    ))}
+    {Array.from({length: 120}, (_, i) => {
+      const onRoad = i % 2 === 0;
+      const x = onRoad ? (seeded(seed, i + 1700) - 0.5) * 6.2
+        : (seeded(seed, i + 1700) < 0.5 ? -1 : 1) * (3.9 + seeded(seed, i + 1710) * 4.2);
+      const z = -8 + seeded(seed, i + 1720) * 54;
+      return (
+        <mesh key={`lf${i}`} rotation={[-Math.PI / 2, 0,
+          seeded(seed, i + 1730) * 3]}
+          position={[x, onRoad ? 0.057 : 0.152, z]}>
+          <planeGeometry args={[0.09, 0.13]} />
+          <meshStandardMaterial roughness={0.95} side={THREE.DoubleSide}
+            color={['#a8642e', '#8a5a34', '#c98a3a', '#7d6a3a'][i % 4]} />
+        </mesh>
+      );
+    })}
   </>
 );
 
@@ -1243,15 +1317,22 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
     const x = sign * (i % 2 === 0 ? 3.0 + seeded(seed, i) * 1.3
                                   : 6.9 + seeded(seed, i) * 1.8);
     const z = -8 + seeded(seed, i + 50) * 54;
-    const sc = 0.16 + seeded(seed, i + 90) * 0.12;
+    // v19: akela chhota sapling ajeeb lagta tha — scale bada + neeche
+    // snow mound base; castShadow off (render time, itna chhota hai).
+    const sc = 0.22 + seeded(seed, i + 90) * 0.14;
     return (
       <group key={i} position={[x, heightAt(x, z, 1) - 0.06, z]} scale={sc}
         rotation={[0, seeded(seed, i + 130) * Math.PI * 2, 0]}>
-        <mesh geometry={geos[i % 3]} castShadow receiveShadow>
+        <mesh position={[0, 0.05, 0]} scale={[1.15, 0.28, 1.15]} receiveShadow>
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshStandardMaterial color="#dce9f4" roughness={0.92}
+            envMapIntensity={0.4} />
+        </mesh>
+        <mesh geometry={geos[i % 3]} receiveShadow>
           <meshStandardMaterial vertexColors roughness={0.95} flatShading
             side={THREE.DoubleSide} envMapIntensity={0.45} />
         </mesh>
-        <mesh geometry={barkGeo} castShadow>
+        <mesh geometry={barkGeo}>
           <meshStandardMaterial color="#463322" roughness={0.95} />
         </mesh>
       </group>
@@ -1325,7 +1406,7 @@ const SnowBanks: React.FC<{seed: number}> = ({seed}) => (
         const z = -8 + i * 2.15 + seeded(seed + side, i + 2300) * 0.8;
         const sc = 0.30 + seeded(seed + side, i + 2310) * 0.16;
         return (
-          <mesh key={i} receiveShadow castShadow
+          <mesh key={i} receiveShadow
             position={[side * (3.45 + seeded(seed + side, i + 2320) * 0.25), -sc * 0.62, z]}
             scale={[sc, sc * 0.55, sc * 2.6]}>
             <sphereGeometry args={[1, 12, 9]} />
@@ -1357,22 +1438,32 @@ const FogBanks: React.FC<{seed: number; t: number; tint: string; y?: number}> =
   })}</>
 );
 
-// v15 marigold petals drifting on the river: colour layer on the
-// bottom water, flat so no camera wipe.
+// v19 marigold petals: flat circle disc (sikka) hata ke cupped petal —
+// flattened sphere, lambai chaudi se zyada, halka tilt, beech me gehra
+// centre dot; shading se 3D padhta hai, disc nahi lagta.
 const Petals: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   <>{Array.from({length: 185}, (_, i) => {
     const x = (seeded(seed, i + 2500) - 0.5) * 8.2;
-    // v18 tune: 60% petals boat/camera foreground band me (bottom plain kam)
     const z = i % 5 < 3
       ? -3 + ((seeded(seed, i + 2510) * 24 + t * 0.5) % 24)
       : -8 + ((seeded(seed, i + 2510) * 52 + t * 0.5) % 52);
+    const w = 0.042 + seeded(seed, i + 2530) * 0.03;
+    const bob = Math.sin(t * 1.6 + i * 1.7) * 0.006;
     return (
-      <mesh key={i} rotation={[-Math.PI / 2, 0, seeded(seed, i + 2520) * 3]}
-        position={[x, 0.215, z]}>
-        <circleGeometry args={[0.08 + seeded(seed, i + 2530) * 0.06, 8]} />
-        <meshStandardMaterial color={['#e8862a', '#f2c14e', '#d96f26'][i % 3]}
-          roughness={0.8} emissive="#5a2c08" emissiveIntensity={0.35} />
-      </mesh>
+      <group key={i} position={[x, 0.212 + bob, z]}
+        rotation={[(seeded(seed, i + 2540) - 0.5) * 0.35,
+          seeded(seed, i + 2520) * 3,
+          (seeded(seed, i + 2550) - 0.5) * 0.35]}>
+        <mesh scale={[w, w * 0.22, w * 1.7]}>
+          <sphereGeometry args={[1, 10, 7]} />
+          <meshStandardMaterial color={['#e8862a', '#f2c14e', '#d96f26'][i % 3]}
+            roughness={0.75} emissive="#5a2c08" emissiveIntensity={0.3} />
+        </mesh>
+        <mesh position={[0, w * 0.16, -w * 0.9]} scale={[w * 0.45, w * 0.2, w * 0.45]}>
+          <sphereGeometry args={[1, 8, 6]} />
+          <meshStandardMaterial color="#8a4a12" roughness={0.9} />
+        </mesh>
+      </group>
     );
   })}</>
 );
@@ -1490,18 +1581,41 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         </mesh>
       ))}
     </group>
-    {/* v14 ripple rings flat on the water: bottom-frame interest. */}
-    {Array.from({length: 60}, (_, i) => {
+    {/* v19 ripple: poora perfect ring graphic lagta tha — ab toote
+        hue arc (2 hisse), patli line, halki opacity. */}
+    {Array.from({length: 42}, (_, i) => {
       const phase = (seeded(seed, i + 600) + t * 0.14) % 1;
       const x = (seeded(seed, i + 610) - 0.5) * 8.4;
       const z = -8 + seeded(seed, i + 620) * 52;
       const r = 0.15 + phase * 0.55;
+      const a0 = seeded(seed, i + 630) * Math.PI * 2;
       return (
-        <mesh key={`rp${i}`} rotation={[-Math.PI / 2, 0, 0]}
-          position={[x, 0.205, z]} scale={[r, r * 0.55, 1]}>
-          <ringGeometry args={[0.86, 1, 26]} />
-          <meshBasicMaterial color="#dff2f2" transparent depthWrite={false}
-            opacity={(1 - phase) * 0.30} />
+        <group key={`rp${i}`} position={[x, 0.205, z]} scale={[r, 1, r * 0.55]}>
+          {[0, 1].map((k) => (
+            <mesh key={k} rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.93, 1, 26, 1,
+                a0 + k * (Math.PI + 0.7), 1.9 - k * 0.5]} />
+              <meshBasicMaterial color="#dff2f2" transparent depthWrite={false}
+                opacity={(1 - phase) * 0.15} side={THREE.DoubleSide} />
+            </mesh>
+          ))}
+        </group>
+      );
+    })}
+    {/* v19 paani bottom texture: lambe gehre/halke current streak
+        band taaki neeche ka paani ek-rang dark plain na rahe. */}
+    {Array.from({length: 90}, (_, i) => {
+      const x = (seeded(seed, i + 700) - 0.5) * 8.6;
+      const z = -8 + ((seeded(seed, i + 710) * 54 + t * 0.35) % 54);
+      const len = 0.9 + seeded(seed, i + 720) * 1.8;
+      return (
+        <mesh key={`cs${i}`} rotation={[-Math.PI / 2, 0,
+          (seeded(seed, i + 730) - 0.5) * 0.16]}
+          position={[x, 0.202, z]}>
+          <planeGeometry args={[0.07 + seeded(seed, i + 740) * 0.10, len]} />
+          <meshBasicMaterial transparent depthWrite={false}
+            color={i % 3 === 0 ? '#9fd0dc' : '#0e4258'}
+            opacity={i % 3 === 0 ? 0.05 : 0.10} />
         </mesh>
       );
     })}
@@ -1721,27 +1835,35 @@ const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
     const s = 0.78 + seeded(seed, i + 320) * 0.42;
     const y = 1.76;
     const greens = ['#3f6b3a', '#4d7a42', '#35603a', '#5a8448', '#47743e'];
-    const blobs = Array.from({length: 8}, (_, j) => {
+    // v19 lollipop fix: canopy chauda > uncha, kinare ke blob neeche
+    // droop, zyada chhote blob, neeche wale gehre (underside shade).
+    const blobs = Array.from({length: 12}, (_, j) => {
       const a = seeded(seed + i * 7, j + 340) * Math.PI * 2;
-      const rad = j === 0 ? 0 : 0.55 + seeded(seed + i * 7, j + 350) * 0.85;
+      const rad = j === 0 ? 0 : 0.65 + seeded(seed + i * 7, j + 350) * 1.05;
       return {
-        dx: Math.cos(a) * rad,
-        dy: 2.95 + (seeded(seed + i * 7, j + 360) - 0.5) * 0.85 - rad * 0.22,
-        dz: Math.sin(a) * rad,
-        r: (j === 0 ? 1.18 : 0.62 + seeded(seed + i * 7, j + 370) * 0.5),
-        sy: 0.68 + seeded(seed + i * 7, j + 380) * 0.3,
+        dx: Math.cos(a) * rad * 1.15,
+        dy: 3.0 + (seeded(seed + i * 7, j + 360) - 0.5) * 0.7 - rad * 0.38,
+        dz: Math.sin(a) * rad * 0.9,
+        r: (j === 0 ? 1.05 : 0.5 + seeded(seed + i * 7, j + 370) * 0.45),
+        sy: 0.6 + seeded(seed + i * 7, j + 380) * 0.26,
         rot: seeded(seed + i * 7, j + 390) * 3,
+        dark: rad > 1.05,
       };
     });
     return (
       <group key={i} position={[x, y - 0.1, z]} scale={s}
         rotation={[0, seeded(seed, i + 330) * Math.PI * 2, 0]}>
-        <mesh castShadow position={[0, 1.15, 0]}>
-          <cylinderGeometry args={[0.13, 0.26, 2.3, 8]} />
+        {/* v19 trunk mota + root flare: patli stick par gola nahi. */}
+        <mesh castShadow position={[0, 1.05, 0]}>
+          <cylinderGeometry args={[0.17, 0.34, 2.1, 9]} />
           <meshStandardMaterial color="#5a4230" roughness={0.95} />
         </mesh>
+        <mesh castShadow position={[0, 0.10, 0]}>
+          <cylinderGeometry args={[0.34, 0.52, 0.22, 9]} />
+          <meshStandardMaterial color="#4e3828" roughness={0.95} />
+        </mesh>
         {/* Angled branches trunk top se canopy blobs tak. */}
-        {blobs.slice(1, 5).map((b, j) => {
+        {blobs.slice(1, 7).map((b, j) => {
           const len = Math.hypot(b.dx, b.dy - 2.05, b.dz);
           return (
             <mesh key={`br${j}`} castShadow
@@ -1758,7 +1880,7 @@ const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
             scale={[1, b.sy, 0.9 + (j % 3) * 0.12]} rotation={[b.rot, b.rot * 1.7, 0]}>
             <icosahedronGeometry args={[b.r, 1]} />
             <meshStandardMaterial roughness={0.95} flatShading envMapIntensity={0.32}
-              color={greens[(i + j) % greens.length]} />
+              color={b.dark ? '#2e5230' : greens[(i + j) % greens.length]} />
           </mesh>
         ))}
       </group>

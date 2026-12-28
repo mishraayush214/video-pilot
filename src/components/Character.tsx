@@ -374,8 +374,26 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             <torusGeometry args={[0.031, 0.0038, 8, 20, 2.0]} />
             <Mat color={skinDeep} roughness={0.6} />
           </mesh>
+          {/* v19 eyelid crease (lid ke upar patli line) + lower-lid
+              line: aankh cartoon dot se aage badhe. */}
+          <mesh position={[s * 0.040, 0.014 + lidY + 0.012, 0.104]}
+            rotation={[0, 0, Math.PI / 2 - 0.85]} scale={[1, 1.12, 1]}>
+            <torusGeometry args={[0.033, 0.0022, 6, 20, 1.7]} />
+            <Mat color={skinShade} roughness={0.6} />
+          </mesh>
+          <mesh position={[s * 0.040, 0.014 - 0.034, 0.102]}
+            rotation={[0, 0, -Math.PI / 2 - 0.8]} scale={[1, 1.05, 1]}>
+            <torusGeometry args={[0.029, 0.002, 6, 18, 1.6]} />
+            <Mat color={skinShade} roughness={0.6} />
+          </mesh>
         </group>
       ))}
+      {/* v19 scared forehead lines: brows ke beech/ upar tension. */}
+      {scared ? [-1, 1].map((s) => (
+        <Box key={`fw${s}`} pos={[s * 0.016, 0.096, 0.098]}
+          size={[0.004, 0.026, 0.004]} color={skinShade} radius={0.002}
+          rotation={[0.1, -s * 0.2, s * 0.35]} roughness={0.6} />
+      )) : null}
       {/* Brows expression shape: scared inner-up saaf, smile relaxed
           halka upar, neutral seedha. */}
       {[-1, 1].map((s) => (
@@ -407,10 +425,15 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           smile me — acting gehra, chehra cartoon-simple hi. */}
       {smile ? [-1, 1].map((s) => (
         <group key={`sl${s}`}>
-          <Box pos={[s * 0.043, -0.064, 0.092]} size={[0.005, 0.040, 0.004]}
-            color={skinShade} radius={0.002} rotation={[0.1, -s * 0.32, s * 0.48]}
+          {/* v19 smile line do hisso me gehri: naak se munh corner
+              tak curve feel + corner dimple bada. */}
+          <Box pos={[s * 0.038, -0.052, 0.094]} size={[0.0045, 0.030, 0.004]}
+            color={skinShade} radius={0.002} rotation={[0.1, -s * 0.3, s * 0.30]}
             roughness={0.6} />
-          <Ball pos={[s * 0.044, -0.077, 0.093]} radii={[0.006, 0.0085, 0.004]}
+          <Box pos={[s * 0.046, -0.072, 0.091]} size={[0.0045, 0.026, 0.004]}
+            color={skinShade} radius={0.002} rotation={[0.1, -s * 0.34, s * 0.62]}
+            roughness={0.6} />
+          <Ball pos={[s * 0.045, -0.078, 0.093]} radii={[0.007, 0.0095, 0.004]}
             color={skinDeep} roughness={0.6} />
         </group>
       )) : null}
