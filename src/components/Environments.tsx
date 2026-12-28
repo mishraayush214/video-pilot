@@ -420,7 +420,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     const t = i / (tierCount - 1);
     const r = 0.31 * (1 - t * 0.74) * (0.92 + seeded(variant * 31 + i, 5) * 0.16);
     const h = 0.34 - t * 0.1;
-    const g = new THREE.ConeGeometry(r, h, 9, 1, true);
+    const g = new THREE.ConeGeometry(r, h, 12, 1, true); // v15 detailed geometry
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
@@ -650,7 +650,7 @@ const DryGrass: React.FC<{seed: number; count: number; minX: number; spreadX: nu
       const sign = seeded(spec.seed, i + 3) < 0.5 ? -1 : 1;
       const x = sign * (spec.minX + seeded(spec.seed, i) * spec.spreadX);
       const z = -8 + seeded(spec.seed, i + 50) * 54;
-      const h = 0.07 + seeded(spec.seed, i + 90) * 0.09; // v14 round2: spike-carrot fault, chhota
+      const h = 0.05 + seeded(spec.seed, i + 90) * 0.06; // v15 spike fault aur chhota
       e.set((seeded(spec.seed, i + 130) - 0.5) * 0.5, seeded(spec.seed, i + 170) * 3,
             (seeded(spec.seed, i + 210) - 0.5) * 0.5);
       q.setFromEuler(e);
@@ -1124,6 +1124,101 @@ const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
   })}</>
 );
 
+
+// v15 ice patches: flat glossy reflection ellipses on the snow
+// foreground (zero height, corridor wipe impossible).
+const IcePatches: React.FC<{seed: number}> = ({seed}) => (
+  <>{Array.from({length: 46}, (_, i) => {
+    const sign = seeded(seed, i + 2100) < 0.5 ? -1 : 1;
+    const x = sign * (2.6 + seeded(seed, i + 2110) * 6.0);
+    const z = -8 + seeded(seed, i + 2120) * 54;
+    const w = 0.35 + seeded(seed, i + 2130) * 0.8;
+    return (
+      <mesh key={i} receiveShadow rotation={[-Math.PI / 2, 0, seeded(seed, i + 2140) * 3]}
+        position={[x, 0.015, z]} scale={[w, w * 0.42, 1]}>
+        <circleGeometry args={[1, 22]} />
+        <meshPhysicalMaterial color="#a8c8e4" roughness={0.12} metalness={0}
+          clearcoat={0.8} clearcoatRoughness={0.15} envMapIntensity={1.35}
+          transparent opacity={0.75} />
+      </mesh>
+    );
+  })}</>
+);
+
+// v15 snow sparkle: tiny emissive glints flat on the snow.
+const SnowSparkle: React.FC<{seed: number; t: number}> = ({seed, t}) => (
+  <>{Array.from({length: 130}, (_, i) => {
+    const sign = seeded(seed, i + 2200) < 0.5 ? -1 : 1;
+    const x = sign * (2.4 + seeded(seed, i + 2210) * 7.0);
+    const z = -8 + seeded(seed, i + 2220) * 54;
+    const tw = 0.5 + 0.5 * Math.sin(t * 4 + i * 2.7);
+    return (
+      <sprite key={i} position={[x, 0.05, z]} scale={[0.10 + tw * 0.08, 0.10 + tw * 0.08, 1]}>
+        <spriteMaterial map={softDotTexture()} color="#ffffff" transparent
+          opacity={0.25 + tw * 0.5} depthWrite={false} />
+      </sprite>
+    );
+  })}</>
+);
+
+// v15 low snow banks along road edges: foreground leading lines,
+// top ~0.28 m so low cameras see over them.
+const SnowBanks: React.FC<{seed: number}> = ({seed}) => (
+  <>{[-1, 1].map((side) => (
+    <group key={side}>
+      {Array.from({length: 26}, (_, i) => {
+        const z = -8 + i * 2.15 + seeded(seed + side, i + 2300) * 0.8;
+        const sc = 0.30 + seeded(seed + side, i + 2310) * 0.16;
+        return (
+          <mesh key={i} receiveShadow castShadow
+            position={[side * (3.45 + seeded(seed + side, i + 2320) * 0.25), -sc * 0.62, z]}
+            scale={[sc, sc * 0.55, sc * 2.6]}>
+            <sphereGeometry args={[1, 12, 9]} />
+            <meshStandardMaterial color={i % 2 ? '#d7e5f2' : '#c9daec'}
+              roughness={0.92} envMapIntensity={0.4} />
+          </mesh>
+        );
+      })}
+    </group>
+  ))}</>
+);
+
+// v15 ground fog banks: soft low sprites (river dhundh / mountain
+// dawn mist), kept off the subject centre, slow drift.
+const FogBanks: React.FC<{seed: number; t: number; tint: string; y?: number}> =
+({seed, t, tint, y = 0.55}) => (
+  <>{Array.from({length: 14}, (_, i) => {
+    const sign = i % 2 === 0 ? -1 : 1;
+    const x = sign * (4.5 + seeded(seed, i + 2400) * 7);
+    const z = -10 + ((seeded(seed, i + 2410) * 56 + t * 0.45) % 56);
+    const w = 7 + seeded(seed, i + 2420) * 7;
+    return (
+      <sprite key={i} position={[x, y + seeded(seed, i + 2430) * 0.5, z]}
+        scale={[w, w * 0.16, 1]}>
+        <spriteMaterial map={softDotTexture()} color={tint} transparent
+          opacity={0.07 + seeded(seed, i + 2440) * 0.06} depthWrite={false} />
+      </sprite>
+    );
+  })}</>
+);
+
+// v15 marigold petals drifting on the river: colour layer on the
+// bottom water, flat so no camera wipe.
+const Petals: React.FC<{seed: number; t: number}> = ({seed, t}) => (
+  <>{Array.from({length: 90}, (_, i) => {
+    const x = (seeded(seed, i + 2500) - 0.5) * 8.2;
+    const z = -8 + ((seeded(seed, i + 2510) * 52 + t * 0.5) % 52);
+    return (
+      <mesh key={i} rotation={[-Math.PI / 2, 0, seeded(seed, i + 2520) * 3]}
+        position={[x, 0.215, z]}>
+        <circleGeometry args={[0.045 + seeded(seed, i + 2530) * 0.035, 8]} />
+        <meshStandardMaterial color={['#e8862a', '#f2c14e', '#d96f26'][i % 3]}
+          roughness={0.8} emissive="#5a2c08" emissiveIntensity={0.35} />
+      </mesh>
+    );
+  })}</>
+);
+
 const MOUNTAIN_PALETTE = {low: '#eef4fb', rock: '#4d6076', high: '#fff3e0'};
 const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
 
@@ -1146,12 +1241,16 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
     <ShrubBand seed={seed + 55} count={170} minX={11.9} spreadX={2.8} snow />
     <Rocks seed={seed + 80} count={110} minX={3.6} spreadX={10} color="#a9bccd" sMax={0.36} />
     <DryGrass seed={seed + 95} count={900} minX={2.9} spreadX={2.6}
-      palette={['#7d6c4e', '#6e5f44', '#8a7a5a']} />
+      palette={['#7a705c', '#6e6452', '#857a62']} />
     <SnowSaplings seed={seed + 97} />
     <Cabin position={[-13.5, heightAt(-13.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
     <Cabin position={[14, heightAt(14, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
     <SnowMounds seed={seed} />
     <DriftShadows seed={seed} />
+    <IcePatches seed={seed} />
+    <SnowSparkle seed={seed} t={t} />
+    <SnowBanks seed={seed} />
+    <FogBanks seed={seed + 31} t={t} tint="#f2e2cc" y={0.7} />
     <Clouds seed={seed} t={t} tint="#f4e4d2" />
     <Birds seed={seed} t={t} />
   </>
@@ -1193,12 +1292,13 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     {/* Sun glitter streaks drifting downstream. */}
     {Array.from({length: 160}, (_, i) => {
       const z = -10 + ((i * 0.53 + t * 1.1) % 54);
-      const x = (seeded(seed, i + 400) - 0.5) * 8.6;
+      // v15 sun-glitter path: biased to centre band, dawn reflection.
+      const x = (seeded(seed, i + 400) - 0.5) * (i % 3 === 0 ? 8.6 : 3.6);
       return (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
           <planeGeometry args={[0.16 + seeded(seed, i) * 0.32, 0.04]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
-            opacity={0.15 + 0.13 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.20 + 0.18 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
@@ -1207,7 +1307,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       {[-1, 1].map((s) => (
         <mesh key={s} rotation={[-Math.PI / 2, 0, s * 0.21]} position={[s * 0.8, 0, -1.9]}>
           <planeGeometry args={[0.22, 3.8]} />
-          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.08} depthWrite={false} />
+          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.14} depthWrite={false} />
         </mesh>
       ))}
     </group>
@@ -1242,6 +1342,8 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     <GhatSteps seed={seed} />
     <BankForeground seed={seed} />
     <Diyas seed={seed} t={t} />
+    <Petals seed={seed} t={t} />
+    <FogBanks seed={seed + 47} t={t} tint="#f7e8d4" y={0.5} />
     <ReedsAndPads seed={seed} t={t} />
     <GrassTufts seed={seed} />
     <Clouds seed={seed + 5} t={t} tint="#f7e8d4" />
@@ -1492,10 +1594,10 @@ const MooredBoats: React.FC<{seed: number}> = ({seed}) => (
 // v12 traffic signal: pole + arm over the road + 3-lamp housing facing
 // -Z (toward the approaching car/camera). Phase is story-timed: red
 // while the narration says the car is stuck, amber 6.0-6.3 s, green from
-// 6.3 s when the caption says "signal hara" (city captionChunkStarts).
+// 5.85 s inside the "signal hara" caption window 5.0-6.3 s (v15).
 const TrafficSignal: React.FC<{position: [number, number, number]; t: number;
   rotationY?: number}> = ({position, t, rotationY = 0}) => {
-  const phase = t < 6.0 ? 0 : t < 6.3 ? 1 : 2;
+  const phase = t < 5.5 ? 0 : t < 5.85 ? 1 : 2; // v15 green inside 'signal hara' caption 5.0-6.3
   const lamps = [
     {y: 0.36, on: '#ff3b30', off: '#4a2320'},
     {y: 0, on: '#ffb340', off: '#4a3a20'},
@@ -1572,7 +1674,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
 // v11 wet-look puddles: dark glossy ellipses catching dusk/lamp light in
 // the road foreground (bottom-third texture + reflection layer).
 const Puddles: React.FC<{seed: number}> = ({seed}) => (
-  <>{Array.from({length: 30}, (_, i) => {
+  <>{Array.from({length: 44}, (_, i) => {
     const onRoad = i % 3 !== 0;
     const x = onRoad ? (seeded(seed, i + 300) - 0.5) * 5.2
       : (seeded(seed, i + 300) < 0.5 ? -1 : 1) * (4.6 + seeded(seed, i + 310) * 3.6);
@@ -1632,7 +1734,7 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
             <mesh position={[-side * 0.85, 3.05, 0]}>
               <boxGeometry args={[0.14, 0.85, 8.6]} />
               <meshStandardMaterial color={board} roughness={0.7}
-                emissive={board} emissiveIntensity={0.18} />
+                emissive={board} emissiveIntensity={0.32} />
             </mesh>
             <mesh position={[-side * 1.15, 2.42, 0]} rotation={[0, 0, side * 0.42]}>
               <boxGeometry args={[1.15, 0.06, 8.6]} />

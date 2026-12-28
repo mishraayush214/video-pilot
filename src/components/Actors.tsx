@@ -94,7 +94,7 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
 
 const paintMat = (paint: string, rough = 0.42) => (
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
-    clearcoat={0.65} clearcoatRoughness={0.2} envMapIntensity={0.7} />
+    clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={0.85} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
@@ -154,7 +154,7 @@ const Wheel: React.FC<{pos: [number, number, number]; r: number; w: number;
 const SteeringWheel: React.FC<{pos: [number, number, number]}> = ({pos}) => (
   <group position={pos} rotation={[1.05, 0, 0]}>
     <mesh castShadow>
-      <torusGeometry args={[0.205, 0.024, 10, 28]} />
+      <torusGeometry args={[0.23, 0.028, 10, 28]} />
       {darkMat('#1e2126', 0.55)}
     </mesh>
     {[0, 2.1, 4.2].map((a) => (
@@ -209,6 +209,25 @@ const Headlight: React.FC<{pos: [number, number, number]; r: number; rear?: bool
   </group>
 );
 
+// v15 headlight beam: additive cone + ground pool (emission/glow layer
+// Navya asked for). Subtle so it reads as light, not a solid wedge.
+const HeadlightBeam: React.FC<{pos: [number, number, number]; len?: number}> =
+({pos, len = 5.2}) => (
+  <group position={pos}>
+    <mesh position={[0, -0.16, len / 2]} rotation={[Math.PI / 2 + 0.06, 0, 0]}>
+      <coneGeometry args={[0.62, len, 18, 1, true]} />
+      <meshBasicMaterial color="#ffd9a0" transparent opacity={0.055}
+        depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+    </mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -pos[1] + 0.03, len * 0.72]}
+      scale={[0.85, 1.7, 1]}>
+      <circleGeometry args={[1, 22]} />
+      <meshBasicMaterial color="#ffca7a" transparent opacity={0.10}
+        depthWrite={false} blending={THREE.AdditiveBlending} />
+    </mesh>
+  </group>
+);
+
 const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
   <group>
     {/* Body tub + bonnet (short, upright: jeep, not van). */}
@@ -228,6 +247,8 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
     ))}
     <Headlight pos={[-0.64, 0.94, 2.02]} r={0.135} />
     <Headlight pos={[0.64, 0.94, 2.02]} r={0.135} />
+    <HeadlightBeam pos={[-0.64, 0.94, 2.10]} />
+    <HeadlightBeam pos={[0.64, 0.94, 2.10]} />
     {[-0.64, 0.64].map((x) => (
       <mesh key={x} position={[x, 0.66, 2.04]}>
         <boxGeometry args={[0.20, 0.09, 0.03]} />
@@ -327,68 +348,117 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
   </group>
 );
 
-const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
+// v15 lofted car body: v14 cabin was one glass box + separate hatch
+// panel that read as a flap/ramp (boxy toy). Sections along Z with a
+// mirrored half-profile give a continuous bonnet -> beltline -> tail
+// lower body and windshield -> roof -> hatch glass cabin, no flap.
+interface CarSection {z: number; w: number; y0: number; y1: number; topW: number}
+const loftGeometry = (secs: CarSection[]): THREE.BufferGeometry => {
+  const ring = (sc: CarSection): [number, number][] => {
+    const ym = sc.y0 + (sc.y1 - sc.y0) * 0.38;
+    return [[-sc.w * 0.80, sc.y0], [-sc.w, ym], [-sc.w * 0.99, sc.y1 - 0.10],
+      [-sc.topW, sc.y1], [sc.topW, sc.y1], [sc.w * 0.99, sc.y1 - 0.10],
+      [sc.w, ym], [sc.w * 0.80, sc.y0]];
+  };
+  const positions: number[] = [], indices: number[] = [];
+  secs.forEach((sc) => ring(sc).forEach(([x, y]) => positions.push(x, y, sc.z)));
+  const n = 8;
+  for (let i = 0; i < secs.length - 1; i++) {
+    for (let j = 0; j < n; j++) {
+      const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  // End caps as fans around each end section centre.
+  [0, secs.length - 1].forEach((si, k) => {
+    const sc = secs[si];
+    const ci = positions.length / 3;
+    positions.push(0, (sc.y0 + sc.y1) / 2, sc.z);
+    for (let j = 0; j < n; j++) {
+      const a = si * n + j, b = si * n + (j + 1) % n;
+      if (k === 0) indices.push(ci, a, b); else indices.push(ci, b, a);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+};
+
+const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
+  const body = useMemo(() => loftGeometry([
+    {z: 2.18, w: 0.80, y0: 0.34, y1: 0.80, topW: 0.60},
+    {z: 1.95, w: 0.88, y0: 0.28, y1: 0.88, topW: 0.68},
+    {z: 1.45, w: 0.91, y0: 0.26, y1: 0.96, topW: 0.72},
+    {z: 0.90, w: 0.92, y0: 0.26, y1: 1.00, topW: 0.74},
+    {z: 0.00, w: 0.92, y0: 0.26, y1: 1.01, topW: 0.74},
+    {z: -1.00, w: 0.92, y0: 0.26, y1: 1.02, topW: 0.74},
+    {z: -1.70, w: 0.90, y0: 0.28, y1: 1.04, topW: 0.72},
+    {z: -2.12, w: 0.84, y0: 0.34, y1: 1.00, topW: 0.64},
+  ]), []);
+  const cabin = useMemo(() => loftGeometry([
+    {z: 0.98, w: 0.74, y0: 0.96, y1: 1.08, topW: 0.68},
+    {z: 0.55, w: 0.76, y0: 0.96, y1: 1.52, topW: 0.62},
+    {z: 0.30, w: 0.77, y0: 0.96, y1: 1.76, topW: 0.60},
+    {z: -0.55, w: 0.77, y0: 0.96, y1: 1.78, topW: 0.60},
+    {z: -0.95, w: 0.76, y0: 0.96, y1: 1.70, topW: 0.58},
+    {z: -1.45, w: 0.74, y0: 0.96, y1: 1.38, topW: 0.56},
+    {z: -1.92, w: 0.70, y0: 0.96, y1: 1.08, topW: 0.54},
+  ]), []);
+  const roof = useMemo(() => loftGeometry([
+    {z: 0.42, w: 0.64, y0: 1.68, y1: 1.79, topW: 0.52},
+    {z: 0.10, w: 0.66, y0: 1.74, y1: 1.85, topW: 0.54},
+    {z: -0.60, w: 0.66, y0: 1.74, y1: 1.85, topW: 0.54},
+    {z: -1.02, w: 0.63, y0: 1.64, y1: 1.75, topW: 0.51},
+  ]), []);
+  return (
   <group>
-    {/* Lower body + sloped bonnet/boot (hatchback, not van). */}
-    <RBox pos={[0, 0.64, 0]} size={[1.82, 0.62, 4.35]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 0.94, 1.58]} size={[1.68, 0.14, 1.40]} rot={[0.16, 0, 0]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 0.98, -1.72]} size={[1.70, 0.14, 0.95]} rot={[-0.08, 0, 0]}>{paintMat(paint)}</RBox>
-    {/* v14 tall hatchback cabin: v13 glass opacity 0.20 was invisible,
-        roof slab floated and the car read as an open-top pickup.
-        Glass now reads as glass; roof is thick; hatch slopes. */}
-    <RBox pos={[0, 1.36, -0.22]} size={[1.54, 0.78, 2.30]}>
-      <meshPhysicalMaterial color="#6fa8bc" roughness={0.06} metalness={0}
-        clearcoat={1} clearcoatRoughness={0.08} envMapIntensity={1.1}
-        transparent opacity={0.48} />
-    </RBox>
-    <RBox pos={[0, 1.82, -0.30]} size={[1.58, 0.14, 1.95]}>{paintMat(paint)}</RBox>
-    {/* Sloped rear hatch (paint + glass inset) down to the boot. */}
-    <RBox pos={[0, 1.38, -1.55]} size={[1.52, 0.10, 1.02]} rot={[-0.55, 0, 0]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 1.50, -1.50]} size={[1.30, 0.06, 0.55]} rot={[-0.55, 0, 0]}>
-      <meshPhysicalMaterial color="#6fa8bc" roughness={0.06} metalness={0}
-        clearcoat={1} envMapIntensity={1.1} transparent opacity={0.55} />
-    </RBox>
-    {/* Roof rails: hatchback read from rear/twist shot. */}
-    {[-0.62, 0.62].map((x) => (
-      <RBox key={x} pos={[x, 1.92, -0.30]} size={[0.06, 0.05, 1.7]}>{darkMat('#2c3036', 0.5)}</RBox>
-    ))}
+    <mesh castShadow receiveShadow geometry={body}>{paintMat(paint)}</mesh>
+    <mesh castShadow geometry={cabin}>
+      <meshPhysicalMaterial color="#55879e" roughness={0.06} metalness={0}
+        clearcoat={1} clearcoatRoughness={0.06} envMapIntensity={1.0}
+        transparent opacity={0.60} />
+    </mesh>
+    <mesh castShadow receiveShadow geometry={roof}>{paintMat(paint, 0.55)}</mesh>
     {[-1, 1].map((s) => (
       <group key={s}>
-        <RBox pos={[s * 0.77, 1.38, 0.82]} size={[0.09, 0.85, 0.12]} rot={[0.18, 0, 0]}>{paintMat(paint)}</RBox>
-        <RBox pos={[s * 0.77, 1.38, -1.28]} size={[0.10, 0.85, 0.20]} rot={[-0.30, 0, 0]}>{paintMat(paint)}</RBox>
-        <mesh position={[s * 0.785, 1.36, -0.22]}>
-          <boxGeometry args={[0.04, 0.78, 0.09]} />
+        {/* A-pillar on the windshield slope, C-pillar on the hatch slope. */}
+        <RBox pos={[s * 0.72, 1.40, 0.63]} size={[0.055, 1.02, 0.07]} rot={[-0.74, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
+        <RBox pos={[s * 0.70, 1.36, -1.44]} size={[0.07, 1.20, 0.10]} rot={[0.99, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
+        <mesh position={[s * 0.765, 1.38, -0.22]}>
+          <boxGeometry args={[0.04, 0.80, 0.09]} />
           {darkMat('#22262b', 0.6)}
         </mesh>
-        {/* Door outlines + handles + mirror. */}
         {[0.38, -0.78].map((z) => (
           <group key={z}>
-            <RBox pos={[s * 0.915, 0.66, z]} size={[0.03, 0.54, 1.02]}>
+            <RBox pos={[s * 0.925, 0.66, z]} size={[0.03, 0.54, 1.02]}>
               {paintMat(new THREE.Color(paint).multiplyScalar(0.90).getStyle())}
             </RBox>
-            <mesh position={[s * 0.94, 0.86, z - 0.36]}>
+            <mesh position={[s * 0.95, 0.86, z - 0.36]}>
               <boxGeometry args={[0.03, 0.04, 0.18]} />
               {darkMat('#2c3036', 0.5)}
             </mesh>
           </group>
         ))}
-        <mesh position={[s * 0.925, 0.52, 0]}>
+        <mesh position={[s * 0.935, 0.52, 0]}>
           <boxGeometry args={[0.025, 0.07, 3.9]} />
-          <meshStandardMaterial color="#dfe8f2" roughness={0.5} metalness={0.4} />
+          <meshStandardMaterial color="#dfe8f2" roughness={0.35} metalness={0.6}
+            emissive="#8a97a8" emissiveIntensity={0.18} />
         </mesh>
-        <mesh position={[s * 0.915, 0.36, 0]}>
+        <mesh position={[s * 0.925, 0.36, 0]}>
           <boxGeometry args={[0.03, 0.16, 3.9]} />
           {darkMat('#22262b', 0.75)}
         </mesh>
-        <mesh position={[s * 0.93, 0.78, 0]}>
+        <mesh position={[s * 0.94, 0.80, 0]}>
           <boxGeometry args={[0.02, 0.035, 3.7]} />
           {paintMat(new THREE.Color(paint).multiplyScalar(1.25).getStyle())}
         </mesh>
-        <group position={[s * 0.96, 1.28, 0.78]}>
+        <group position={[s * 0.97, 1.26, 0.80]}>
           <RBox pos={[0, 0, 0]} size={[0.16, 0.11, 0.07]}>{paintMat(paint)}</RBox>
         </group>
         {[1.48, -1.48].map((z) => (
-          <mesh key={z} position={[s * 0.92, 0.38, z]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh key={z} position={[s * 0.93, 0.38, z]} rotation={[0, Math.PI / 2, 0]}>
             <torusGeometry args={[0.44, 0.045, 8, 20, Math.PI]} />
             {darkMat('#22262b', 0.7)}
           </mesh>
@@ -396,25 +466,33 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
       </group>
     ))}
     {/* Interior. */}
-    <Seat pos={[-0.42, 0.62, -0.08]} color="#4a4038" />
-    <Seat pos={[0.42, 0.62, -0.08]} color="#4a4038" />
-    <Seat pos={[0, 0.62, -1.05]} color="#443a33" bench />
-    <RBox pos={[0, 1.02, 0.74]} size={[1.56, 0.22, 0.32]}>{darkMat('#2a2d31', 0.8)}</RBox>
+    <Seat pos={[-0.42, 0.62, -0.08]} color="#6a584a" />
+    <Seat pos={[0.42, 0.62, -0.08]} color="#6a584a" />
+    <Seat pos={[0, 0.58, -1.05]} color="#63503f" bench />
+    <RBox pos={[0, 0.94, 0.74]} size={[1.50, 0.18, 0.32]}>{darkMat('#2a2d31', 0.8)}</RBox>
     <SteeringWheel pos={[-0.42, 1.14, 0.40]} />
     {/* Front/rear faces. */}
-    <RBox pos={[0, 0.72, 2.16]} size={[1.30, 0.20, 0.08]}>{darkMat('#1e2126', 0.6)}</RBox>
-    <Headlight pos={[-0.66, 0.80, 2.16]} r={0.115} />
-    <Headlight pos={[0.66, 0.80, 2.16]} r={0.115} />
-    <RBox pos={[0, 0.40, 2.20]} size={[1.86, 0.20, 0.14]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 0.40, -2.20]} size={[1.86, 0.20, 0.14]}>{paintMat(paint)}</RBox>
-    {[-0.66, 0.66].map((x) => (
-      <mesh key={x} position={[x, 0.84, -2.19]}>
-        <boxGeometry args={[0.34, 0.13, 0.04]} />
-        <meshStandardMaterial color="#c22e2e" emissive="#8a1414" emissiveIntensity={1.2}
-          toneMapped={false} roughness={0.35} />
-      </mesh>
+    <RBox pos={[0, 0.66, 2.16]} size={[1.08, 0.16, 0.05]}>{darkMat('#2a3036', 0.55)}</RBox>
+    <Headlight pos={[-0.63, 0.74, 2.15]} r={0.115} />
+    <Headlight pos={[0.63, 0.74, 2.15]} r={0.115} />
+    <HeadlightBeam pos={[-0.63, 0.74, 2.22]} len={4.6} />
+    <HeadlightBeam pos={[0.63, 0.74, 2.22]} len={4.6} />
+    <RBox pos={[0, 0.38, 2.18]} size={[1.78, 0.20, 0.14]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.38, -2.16]} size={[1.76, 0.20, 0.14]}>{paintMat(paint)}</RBox>
+    {[-0.62, 0.62].map((x) => (
+      <group key={x} position={[x, 0.86, -2.13]}>
+        <mesh>
+          <boxGeometry args={[0.36, 0.13, 0.04]} />
+          <meshStandardMaterial color="#c22e2e" emissive="#a01818" emissiveIntensity={1.6}
+            toneMapped={false} roughness={0.35} />
+        </mesh>
+        <sprite position={[0, 0, -0.10]} scale={[0.55, 0.35, 1]}>
+          <spriteMaterial map={softDotTexture()} color="#ff5a4d" transparent
+            opacity={0.28} depthWrite={false} />
+        </sprite>
+      </group>
     ))}
-    <mesh position={[0, 0.58, 2.28]}>
+    <mesh position={[0, 0.56, 2.26]}>
       <boxGeometry args={[0.52, 0.13, 0.02]} />
       <meshStandardMaterial color="#e8e4da" roughness={0.6} />
     </mesh>
@@ -423,7 +501,9 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
     <Wheel pos={[-0.88, 0.35, -1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
     <Wheel pos={[0.88, 0.35, -1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
   </group>
-);
+  );
+};
+
 
 // Lofted plank hull: sections along Z, U-shaped cross-sections.
 const hullGeometry = (): THREE.BufferGeometry => {
@@ -567,13 +647,22 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
           rotation={[0, s > 0 ? sweep : -sweep, s > 0 ? dip : -dip]}>
           <mesh castShadow position={[s * 0.82, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.032, 0.040, 2.55, 10]} />
-            <meshStandardMaterial color="#8a6a44" roughness={0.88} />
+            <meshStandardMaterial color="#b08a58" roughness={0.85} />
+          </mesh>
+          {/* v15 dark grip wrap on the inner handle: hands read on it. */}
+          <mesh position={[s * -0.38, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.050, 0.050, 0.58, 10]} />
+            <meshStandardMaterial color="#3a2a1c" roughness={0.95} />
           </mesh>
           {/* v14 vertical blade: flat horizontal blade was invisible
               from the side, oar read as a plain stick. */}
           <RBox pos={[s * 2.02, -0.04, 0]} size={[0.72, 0.20, 0.035]}>
             <meshStandardMaterial color="#9c6a38" roughness={0.85} />
           </RBox>
+          <mesh position={[s * 2.30, -0.04, 0]}>
+            <boxGeometry args={[0.14, 0.21, 0.045]} />
+            <meshStandardMaterial color="#14666e" roughness={0.7} />
+          </mesh>
           <mesh position={[0, 0.02, 0]}>
             <cylinderGeometry args={[0.035, 0.035, 0.12, 8]} />
             {darkMat('#2c3036', 0.55)}

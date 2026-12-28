@@ -103,10 +103,10 @@
           "animation": "steer",
           "followLead": [
             -0.45,
-            0.16,
+            0.1,
             -0.18
           ],
-          "scale": 1.12
+          "scale": 1.2
         }
       ]
     }

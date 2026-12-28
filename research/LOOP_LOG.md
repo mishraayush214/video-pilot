@@ -440,3 +440,21 @@ glitter/ripple halka, side fov50 (r+ shopfront ke andar jata tha,
 still hang me pakda, revert). Round2 stills verify, hatch ek aur
 adjust. Audio v11 wala hi, emotion Navya sunegi.
 Industry-ready verdict CI dense frames ke baad.
+V14 finish (timeout ke baad dusra agent, 2026-12-28): verify hua push
+ho chuka tha — commit 5eed8e4eea819da87e8aa7c52dbe5da84a554c31,
+CI run 52326873532 completed success (~21:25 IST), check + teeno
+render success. Duplicate code/push/render nahi; artifacts download
+karke engine-v14/ me (teen MP4 + qc json). QC teeno PASS local+CI
+same: 1080x1920 30fps 10.005s, blank 0/300, washed 0, loudness
+-14.99/-15.23/-15.23 LUFS, cropProxy teeno 0 (city v13 me 8).
+Dense 20-frame sheets + city/river end strips + city twist strip
+judge: industry-ready NO. Fix verify: city end block pura gaya
+(9.0-9.93s sab saaf), giant shrub/planter foreground gaya, car glass
+cabin + driver bada; mountain hook crop gaya, bottom drift/grass
+layer, cap teal contrast; river oar cycle positions saaf, bottom
+glitter/diya layer, end boat-rim block gaya. Bachi kamiyan: car
+boxy/hatch flap, signal caption sync aadha, bottom pavement/snow/
+paani plain, driver/boatman chehra-grip chhota, side/close crop,
+end caption repeat, toy look. Voice emotion Navya ke sunne par
+pending. Report: video-pilot-proof/engine-v14/REPORT.md (Rio text
+draft end me). V15 shuru nahi kiya — agla loop parent decide karega.

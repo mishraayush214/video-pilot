@@ -67,8 +67,14 @@ const RIVER_10S: CamShot[] = [
 // ahead past the car to the signal gantry, so the green lamps face the
 // camera in frame while the caption says "signal hara" — from the old
 // front shot the signal was geometrically out of frame (v12 fault).
-const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 4
-  ? {until: 0.84, az: [18, 12], r: [10.2, 9.8], h: [2.00, 1.85],
+// v15: shot 4/5 swapped vs v14. Caption "Phir signal hara..." runs
+// 5.0-6.3 s (ASR chunk starts); v14 detail shot (5.2-6.6) put the
+// signal behind the camera, green only appeared in the 6.6 s rear
+// shot under the next caption — sync aadha. Now 5.2-6.6 is the rear
+// signal shot (green lands 5.85 s inside the caption window) and
+// 6.6-8.4 is low front power for "gaadi bhaag nikli!".
+const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 3
+  ? {until: 0.66, az: [18, 12], r: [10.2, 9.8], h: [2.00, 1.85],
      look: [0.2, 1.35, 2.2] as [number, number, number], fov: 48, ease: 'out' as const}
   : {...s, fov: s.fov - 2});
 
@@ -243,7 +249,8 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
         WebkitTextStroke: '3px rgba(0,0,0,0.92)',
         textShadow: '0 4px 10px rgba(0,0,0,0.85), 0 0 22px rgba(0,0,0,0.55)'}}>
         {shown.map((w, i) => (
-          <span key={i} style={{color: i === kwIdx ? '#ffd84d' : '#fff'}}>{w}{' '}</span>
+          <span key={i} style={{color: i === kwIdx
+            ? ['#ffd84d', '#4de3ff', '#ff7ad9', '#7dff6a'][active % 4] : '#fff'}}>{w}{' '}</span>
         ))}
       </div>
     </AbsoluteFill>

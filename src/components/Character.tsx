@@ -183,7 +183,7 @@ const poseFor = (anim: CharacterAnimation, t: number): Pose => {
     case 'row': {
       const p = Math.sin(t * (Math.PI * 2 / 2.4)); // reach (p=1) / pull (p=-1)
       const arm = (side: number): ArmPose => ({
-        shoulder: [-0.67 - 0.50 * p, 0, -side * (0.2 + 0.05 * p)],
+        shoulder: [-0.67 - 0.50 * p, 0, side * (0.10 - 0.05 * p)], // v15 hands out to oar grips
         elbow: [-1.14 + 0.80 * p, 0, 0], curl: 0.92, handRotX: 0.7,
       });
       const leg: LegPose = {hip: -1.18, knee: 1.05, ankle: 0.15};
@@ -327,7 +327,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const hair = cfg.hairColor;
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
-    <group position={[0, 0.12, 0]} scale={1.36}>{/* v14: bigger head, 2.5D read at r~9m */}
+    <group position={[0, 0.12, 0]} scale={1.42}>{/* v15: bigger head, 2.5D read at r~9m */}
       {/* Skull + jaw + cheeks + ears: a head, not a ball on a stick. */}
       <Ball pos={[0, 0.01, 0]} radii={[0.104, 0.128, 0.108]} color={cfg.skin} roughness={0.52} />
       <Ball pos={[0, -0.058, 0.014]} radii={[0.08, 0.082, 0.086]} color={cfg.skin} roughness={0.52} />
@@ -490,7 +490,7 @@ const Arm: React.FC<{cfg: CharacterConfig; side: number; pose: ArmPose; shoulder
           <Segment len={0.25} rTop={0.047} rBottom={0.036} sleeveColor={cfg.outfitColor}
             skinColor={cfg.skin} sleeveFrac={foreSleeve}
             cuffColor={cfg.outfit === 'jacket' ? accent : undefined}>
-            <group rotation={[pose.handRotX ?? 0, 0, 0]}>
+            <group rotation={[pose.handRotX ?? 0, 0, 0]} scale={1.15}>
               <Hand side={side} skin={cfg.skin} curl={pose.curl} pointIndex={pose.pointIndex} />
             </group>
           </Segment>
