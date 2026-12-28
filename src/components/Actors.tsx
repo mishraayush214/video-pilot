@@ -103,7 +103,7 @@ const darkMat = (color = '#22262b', rough = 0.8) => (
 const RBox: React.FC<{pos: [number, number, number]; size: [number, number, number];
   rot?: [number, number, number]; children: React.ReactNode}> = ({pos, size, rot, children}) => (
   <RoundedBox castShadow receiveShadow args={size}
-    radius={Math.min(0.045, Math.min(...size) / 2.05)} smoothness={3}
+    radius={Math.min(0.07, Math.min(...size) / 2.05)} smoothness={4}
     position={pos} rotation={rot}>
     {children}
   </RoundedBox>
@@ -170,22 +170,52 @@ const SteeringWheel: React.FC<{pos: [number, number, number]}> = ({pos}) => (
   </group>
 );
 
+// v17 soft seat: segmented cushions + bolsters + headrests. v16 bench
+// ek flat slab tha; ab 3 back pads / 2 cushion pads gaps ke saath.
 const Seat: React.FC<{pos: [number, number, number]; color: string; bench?: boolean}> =
-({pos, color, bench}) => (
-  <group position={pos}>
-    <RBox pos={[0, 0, 0]} size={[bench ? 1.45 : 0.58, 0.14, 0.55]}>
-      <meshStandardMaterial color={color} roughness={0.9} envMapIntensity={0.3} />
-    </RBox>
-    <RBox pos={[0, 0.34, -0.30]} size={[bench ? 1.45 : 0.58, 0.62, 0.13]} rot={[-0.14, 0, 0]}>
-      <meshStandardMaterial color={color} roughness={0.9} envMapIntensity={0.3} />
-    </RBox>
-    {!bench ? (
-      <RBox pos={[0, 0.74, -0.36]} size={[0.34, 0.20, 0.10]} rot={[-0.14, 0, 0]}>
-        <meshStandardMaterial color={color} roughness={0.9} envMapIntensity={0.3} />
-      </RBox>
-    ) : null}
-  </group>
-);
+({pos, color, bench}) => {
+  const mat = <meshStandardMaterial color={color} roughness={0.92} envMapIntensity={0.3} />;
+  const seam = new THREE.Color(color).multiplyScalar(0.72).getStyle();
+  if (bench) return (
+    <group position={pos}>
+      {[-0.37, 0.37].map((x) => (
+        <RBox key={x} pos={[x, 0, 0.01]} size={[0.70, 0.16, 0.56]}>{mat}</RBox>
+      ))}
+      {[-0.49, 0, 0.49].map((x) => (
+        <RBox key={x} pos={[x, 0.36, -0.30]} size={[0.45, 0.64, 0.15]} rot={[-0.14, 0, 0]}>{mat}</RBox>
+      ))}
+      {[-0.245, 0.245].map((x) => (
+        <mesh key={x} position={[x, 0.36, -0.215]} rotation={[-0.14, 0, 0]}>
+          <boxGeometry args={[0.025, 0.56, 0.02]} />
+          <meshStandardMaterial color={seam} roughness={0.95} />
+        </mesh>
+      ))}
+      {[-0.42, 0.42].map((x) => (
+        <RBox key={x} pos={[x, 0.78, -0.37]} size={[0.34, 0.19, 0.10]} rot={[-0.14, 0, 0]}>{mat}</RBox>
+      ))}
+      {/* Front cushion roll */}
+      <mesh castShadow position={[0, -0.01, 0.30]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.075, 0.075, 1.40, 14]} />
+        <meshStandardMaterial color={color} roughness={0.92} envMapIntensity={0.3} />
+      </mesh>
+    </group>
+  );
+  return (
+    <group position={pos}>
+      <RBox pos={[0, 0, 0.01]} size={[0.58, 0.16, 0.56]}>{mat}</RBox>
+      <mesh castShadow position={[0, -0.01, 0.30]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.075, 0.075, 0.54, 14]} />
+        <meshStandardMaterial color={color} roughness={0.92} envMapIntensity={0.3} />
+      </mesh>
+      <RBox pos={[0, 0.36, -0.30]} size={[0.56, 0.64, 0.15]} rot={[-0.14, 0, 0]}>{mat}</RBox>
+      {[-1, 1].map((s) => (
+        <RBox key={s} pos={[s * 0.27, 0.34, -0.24]} size={[0.11, 0.58, 0.20]}
+          rot={[-0.14, 0, s * 0.06]}>{mat}</RBox>
+      ))}
+      <RBox pos={[0, 0.78, -0.37]} size={[0.34, 0.20, 0.10]} rot={[-0.14, 0, 0]}>{mat}</RBox>
+    </group>
+  );
+};
 
 const Headlight: React.FC<{pos: [number, number, number]; r: number; rear?: boolean}> =
 ({pos, r, rear}) => (
@@ -397,13 +427,21 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     {z: -1.70, w: 0.90, y0: 0.28, y1: 1.04, topW: 0.72},
     {z: -2.12, w: 0.84, y0: 0.34, y1: 1.00, topW: 0.64},
   ]), []);
+  // v17 cabin soft: zyada loft sections = smooth windshield/roof/hatch
+  // curve, boxy slab feel kam.
   const cabin = useMemo(() => loftGeometry([
     {z: 0.98, w: 0.74, y0: 0.96, y1: 1.08, topW: 0.68},
+    {z: 0.78, w: 0.755, y0: 0.96, y1: 1.30, topW: 0.655},
     {z: 0.55, w: 0.76, y0: 0.96, y1: 1.52, topW: 0.62},
+    {z: 0.42, w: 0.765, y0: 0.96, y1: 1.66, topW: 0.61},
     {z: 0.30, w: 0.77, y0: 0.96, y1: 1.76, topW: 0.60},
+    {z: -0.12, w: 0.775, y0: 0.96, y1: 1.79, topW: 0.605},
     {z: -0.55, w: 0.77, y0: 0.96, y1: 1.78, topW: 0.60},
+    {z: -0.78, w: 0.765, y0: 0.96, y1: 1.74, topW: 0.59},
     {z: -0.95, w: 0.76, y0: 0.96, y1: 1.70, topW: 0.58},
+    {z: -1.20, w: 0.75, y0: 0.96, y1: 1.55, topW: 0.57},
     {z: -1.45, w: 0.74, y0: 0.96, y1: 1.38, topW: 0.56},
+    {z: -1.70, w: 0.72, y0: 0.96, y1: 1.20, topW: 0.55},
     {z: -1.92, w: 0.70, y0: 0.96, y1: 1.08, topW: 0.54},
   ]), []);
   const roof = useMemo(() => loftGeometry([
@@ -416,19 +454,25 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
   <group>
     <mesh castShadow receiveShadow geometry={body}>{paintMat(paint)}</mesh>
     <mesh castShadow geometry={cabin}>
-      <meshPhysicalMaterial color="#55879e" roughness={0.06} metalness={0}
+      <meshPhysicalMaterial color="#4f7d94" roughness={0.06} metalness={0}
         clearcoat={1} clearcoatRoughness={0.06} envMapIntensity={1.0}
-        transparent opacity={0.60} />
+        transparent opacity={0.58} />
     </mesh>
     <mesh castShadow receiveShadow geometry={roof}>{paintMat(paint, 0.55)}</mesh>
     {[-1, 1].map((s) => (
       <group key={s}>
         {/* A-pillar on the windshield slope, C-pillar on the hatch slope. */}
-        <RBox pos={[s * 0.72, 1.40, 0.63]} size={[0.055, 1.02, 0.07]} rot={[-0.74, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
-        <RBox pos={[s * 0.70, 1.36, -1.44]} size={[0.07, 1.20, 0.10]} rot={[0.99, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
+        <RBox pos={[s * 0.72, 1.40, 0.63]} size={[0.045, 1.02, 0.06]} rot={[-0.74, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
+        <RBox pos={[s * 0.70, 1.36, -1.44]} size={[0.055, 1.20, 0.085]} rot={[0.99, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
         <mesh position={[s * 0.765, 1.38, -0.22]}>
-          <boxGeometry args={[0.04, 0.80, 0.09]} />
+          <boxGeometry args={[0.035, 0.80, 0.07]} />
           {darkMat('#22262b', 0.6)}
+        </mesh>
+        {/* v17 chrome window beltline trim */}
+        <mesh position={[s * 0.78, 1.005, -0.42]}>
+          <boxGeometry args={[0.02, 0.022, 2.55]} />
+          <meshStandardMaterial color="#9fb2c0" roughness={0.35} metalness={0.7}
+            envMapIntensity={0.9} />
         </mesh>
         {[0.38, -0.78].map((z) => (
           <group key={z}>
@@ -466,9 +510,9 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       </group>
     ))}
     {/* Interior. */}
-    <Seat pos={[-0.42, 0.62, -0.08]} color="#6a584a" />
-    <Seat pos={[0.42, 0.62, -0.08]} color="#6a584a" />
-    <Seat pos={[0, 0.58, -1.05]} color="#63503f" bench />
+    <Seat pos={[-0.42, 0.62, -0.08]} color="#7d6a58" />
+    <Seat pos={[0.42, 0.62, -0.08]} color="#7d6a58" />
+    <Seat pos={[0, 0.58, -1.05]} color="#75604e" bench />
     <RBox pos={[0, 0.94, 0.74]} size={[1.50, 0.18, 0.32]}>{darkMat('#2a2d31', 0.8)}</RBox>
     <SteeringWheel pos={[-0.42, 1.14, 0.40]} />
     {/* Front/rear faces. */}

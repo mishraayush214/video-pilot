@@ -99,7 +99,7 @@
           "animation": "steer",
           "followLead": [
             -0.42,
-            -0.02,
+            -0.07,
             -0.08
           ],
           "scale": 1.0

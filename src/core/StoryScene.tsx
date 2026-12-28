@@ -40,16 +40,17 @@ interface CamShot {
 // 1.4/3.4/5.2/6.6/8.4 s; audio whooshes sit on the same cuts (audio.py).
 // Look height raised (0.9-1.0) + closer radii shrink the empty bottom
 // foreground v5 frames showed (~40% featureless ground/water/asphalt).
+// v17: close shots aur paas (chehra bada) + look height upar taaki
+// bottom plain band (snow/pavement ~35%) sikude, subject frame me
+// neeche aaye caption ke paas.
 const VEHICLE_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [9.8, 8.9], h: [0.50, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'out'}, // v14 r+: hook crop khatm
-  {until: 0.34, az: [-38, -30], r: [13.0, 11.0], h: [1.7, 1.35], look: [0, 1.10, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 1.08, 0.4], fov: 50, ease: 'track'}, // v14 fov+ side crop kam (r+ shopfront ke andar jata)
-  // v12: detail shot pulled back — v11 wheel close cropped to a tyre slab
-  // filling half the frame; now wheel + front quarter + driver window read.
-  {until: 0.66, az: [0, 0], r: [0, 0], h: [0.90, 0.80], look: [0.55, 0.68, 1.15], fov: 46, ease: 'out',
-    off: [[5.30, 0.95, 6.50], [4.90, 0.85, 6.00]]},
-  {until: 0.84, az: [162, 152], r: [9.2, 8.4], h: [0.42, 0.48], look: [0, 1.12, 0.3], fov: 50, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [9.6, 9.1], h: [0.55, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'inOut'},
+  {until: 0.14, az: [145, 136], r: [9.1, 8.4], h: [0.82, 0.88], look: [-0.15, 1.24, 0.4], fov: 50, ease: 'out'},
+  {until: 0.34, az: [-38, -30], r: [12.2, 10.4], h: [1.7, 1.4], look: [0, 1.20, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [78, 98], r: [10.3, 9.7], h: [0.92, 0.86], look: [0, 1.20, 0.4], fov: 50, ease: 'track'},
+  {until: 0.66, az: [0, 0], r: [0, 0], h: [0.95, 0.88], look: [0.15, 0.92, 0.95], fov: 46, ease: 'out',
+    off: [[4.75, 1.00, 5.85], [4.45, 0.92, 5.45]]},
+  {until: 0.84, az: [162, 152], r: [8.6, 8.0], h: [0.72, 0.78], look: [-0.15, 1.26, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [9.0, 8.6], h: [0.88, 0.88], look: [-0.1, 1.24, 0.4], fov: 50, ease: 'inOut'},
 ];
 
 // v13 river table: ghat steps rise to a 1.75 m promenade at |x| 9.4, so
@@ -57,13 +58,13 @@ const VEHICLE_10S: CamShot[] = [
 // (steps + diyas fill the bottom foreground instead of the dark bank
 // void); hook/detail/twist stay low over the water.
 const RIVER_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [9.6, 8.6], h: [0.95, 1.00], look: [0, 0.85, 0.4], fov: 50, ease: 'out'},
-  {until: 0.34, az: [-38, -30], r: [12.5, 11.0], h: [2.70, 2.40], look: [0, 0.80, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [75, 94], r: [8.4, 8.0], h: [2.90, 2.70], look: [0, 0.72, 0.3], fov: 46, ease: 'track'},
-  {until: 0.66, az: [0, 0], r: [0, 0], h: [1.25, 1.15], look: [0, 0.70, 0.6], fov: 46, ease: 'out',
-    off: [[5.2, 1.25, 6.2], [4.9, 1.15, 5.8]]},
-  {until: 0.84, az: [162, 152], r: [9.4, 8.6], h: [0.55, 0.60], look: [0, 0.85, 0.3], fov: 50, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [9.2, 8.6], h: [1.05, 1.05], look: [0, 0.85, 0.4], fov: 50, ease: 'inOut'},
+  {until: 0.14, az: [145, 136], r: [8.8, 7.9], h: [1.00, 1.05], look: [0, 0.98, 0.4], fov: 50, ease: 'out'},
+  {until: 0.34, az: [-38, -30], r: [11.8, 10.4], h: [2.70, 2.40], look: [0, 0.92, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [75, 94], r: [8.2, 7.8], h: [2.80, 2.60], look: [0, 0.85, 0.3], fov: 46, ease: 'track'},
+  {until: 0.66, az: [0, 0], r: [0, 0], h: [1.30, 1.20], look: [0, 0.82, 0.6], fov: 46, ease: 'out',
+    off: [[4.85, 1.30, 5.8], [4.6, 1.20, 5.45]]},
+  {until: 0.84, az: [162, 152], r: [8.7, 8.0], h: [0.62, 0.66], look: [0, 0.98, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [8.6, 8.1], h: [1.08, 1.08], look: [0, 0.98, 0.4], fov: 50, ease: 'inOut'},
 ];
 
 // v13 city table: twist shot (0.66-0.84) is a rear-three-quarter looking
