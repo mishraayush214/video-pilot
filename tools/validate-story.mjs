@@ -43,6 +43,11 @@ export function validate(story) {
     const hookWords = (s.narration || '').split(/[.!?]/)[0].split(/\s+/).filter(Boolean).length;
     if (hookWords > 8) errors.push(`${p} hook sentence ${hookWords} words > 8`);
     if (!s.hookText) errors.push(`${p} hookText missing (frame-1 hook)`);
+    if (s.captionChunkStarts !== undefined) {
+      const cs = s.captionChunkStarts;
+      if (!Array.isArray(cs) || cs.some((v, i) => typeof v !== 'number' || v < 0 || v > s.durationSec || (i > 0 && v <= cs[i - 1])))
+        errors.push(`${p} captionChunkStarts must be strictly increasing seconds within duration`);
+    }
     if (!RENDERERS.includes(s.renderer)) errors.push(`${p} unknown renderer ${s.renderer}`);
     if (!ENVS.includes(s.environment)) errors.push(`${p} unknown environment ${s.environment}`);
     if (!LIGHTING.includes(s.lighting)) errors.push(`${p} unknown lighting ${s.lighting}`);

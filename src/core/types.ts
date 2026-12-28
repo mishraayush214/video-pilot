@@ -18,6 +18,7 @@ export interface SceneSpec {
   hookText: string;         // big upper-third hook, frame 1 to 2.5 s (v6)
   voiceStartSec?: number;   // measured narration window, caption sync
   voiceEndSec?: number;
+  captionChunkStarts?: number[]; // measured chunk starts (tools/caption-timing.py, v8)
   renderer: '3d' | 'depth-image';
   environment: 'mountain' | 'river' | 'city';
   lighting: 'golden' | 'dawn' | 'day' | 'dusk' | 'night';

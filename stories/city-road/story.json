@@ -67,7 +67,18 @@
       ],
       "voiceStartSec": 0.05,
       "voiceEndSec": 9.51,
-      "hookText": "DELHI 7 BAJE: KYUN BHAAGI?"
+      "hookText": "DELHI 7 BAJE: KYUN BHAAGI?",
+      "captionChunkStarts": [
+        0.08,
+        1.32,
+        2.62,
+        3.86,
+        4.8,
+        6.02,
+        7.3,
+        8.28,
+        8.85
+      ]
     }
   ],
   "facts": []

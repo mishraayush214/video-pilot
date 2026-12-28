@@ -237,3 +237,29 @@ Water ab bhi grey-blue hai local still me (grade CI me aata hai);
 bow foam add kiya. Door slabs ab bhi body se halke (geometry light),
 kam hua, khatm nahi. Industry-ready: NO — low-poly toy look, Kokoro
 emotion ceiling, bottom foreground behtar par ab bhi plain zone hai.
+v7 CI: commit ead3d6d, run 52258411197 success, QC PASS teeno
+(blank 0, loudness -14.54/-14.61/-14.23). Dense 15-frame sheets +
+waveform judge: foreground/sky/city behtar, par industry-ready NO.
+Remaining faults v8 ke liye: river tracking bottom-half dark green
+bank void; lily pad giant ellipse foreground; mountain fence post
+giant slab ek frame; city lamp wipe wide me, building orange-brown;
+caption timing proportional drift (measured chunk starts ready);
+water front shots me grey; door slabs halke ab bhi.
+
+## Engine v8 — caption timing + v7 dense-frame faults (2026-12-28)
+Caption chunk starts ab measured hain: tools/caption-timing.py energy
+segmentation se story.json me captionChunkStarts likhta hai, StoryScene
+use karta hai (proportional fallback rakha). Twist caption drift fix:
+mountain 6.51->6.26, river 6.17->6.42, city 7.14->7.30 (camera twist
+cut 6.6; city twist line cut ke 0.7 s baad aati hai, shot usi me hai).
+Energy proxy hai, ASR word alignment nahi — plain.
+Visual fixes v7 sheet se: river bank grass tufts (tracking void),
+lily pads chhote/bank paas, fence posts patle/chhote, city lamp pole
+patla + spacing zyada, building tint aur cool, water gehra + env kam,
+paint roughness zyada (door slab), clouds zyada/soft.
+v8 still review: grass tufts camera paas giant cones bane — bank edge
+tak simit + chhote kiye. Fence post payoff me ab bhi giant slab —
+posts pure hataye. Lamp pole wide me mota black wipe — road paas +
+patla. Building tint aur gehra cool. Water roughness badhaya taaki
+teal diffuse dikhe, sky mirror grey kam ho. Hook sky ke liye 3 clouds
+fixed -x/-z quadrant me (random placement hook frame miss kar raha tha).

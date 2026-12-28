@@ -185,17 +185,28 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
   const t = localFrame / fps;
   const start = scene.voiceStartSec ?? 0.05;
   const end = scene.voiceEndSec ?? scene.durationSec - 0.5;
-  const frac = Math.min(1, Math.max(0, (t - start) / Math.max(0.1, end - start)));
-  // Chunk boundaries proportional to word count within the voice window.
-  let acc = 0, active = chunks.length - 1, chunkStartFrac = 0;
-  for (let i = 0; i < chunks.length; i++) {
-    const prev = acc;
-    acc += chunks[i].length / words.length;
-    if (frac < acc) { active = i; chunkStartFrac = prev; break; }
+  // v8: measured chunk starts (energy segmentation of the narration,
+  // tools/caption-timing.py) when story data carries them; proportional
+  // word-count timing drifted up to 0.25 s from the spoken twist line.
+  let active = 0, chunkStart = start;
+  if (scene.captionChunkStarts?.length === chunks.length) {
+    for (let i = 0; i < chunks.length; i++) {
+      if (t >= scene.captionChunkStarts[i]) { active = i; chunkStart = scene.captionChunkStarts[i]; }
+    }
+  } else {
+    const frac = Math.min(1, Math.max(0, (t - start) / Math.max(0.1, end - start)));
+    let acc = 0, chunkStartFrac = 0;
+    active = chunks.length - 1;
+    for (let i = 0; i < chunks.length; i++) {
+      const prev = acc;
+      acc += chunks[i].length / words.length;
+      if (frac < acc) { active = i; chunkStartFrac = prev; break; }
+    }
+    chunkStart = start + chunkStartFrac * (end - start);
   }
   const shown = chunks[active] ?? [];
   // Pop-in: scale 1.18 -> 1.0 over the first 0.12 s of each chunk.
-  const chunkAge = t - (start + chunkStartFrac * (end - start));
+  const chunkAge = t - chunkStart;
   const pop = 1 + 0.18 * Math.max(0, 1 - chunkAge / 0.12);
   // Exactly one highlighted keyword per chunk (first match only).
   const kwIdx = shown.findIndex((w) => scene.captionKeywords.some(

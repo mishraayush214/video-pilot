@@ -67,7 +67,18 @@
       ],
       "voiceStartSec": 0.05,
       "voiceEndSec": 9.34,
-      "hookText": "GULMARG MEIN JEEP PHISLI!"
+      "hookText": "GULMARG MEIN JEEP PHISLI!",
+      "captionChunkStarts": [
+        0.08,
+        1.205,
+        2.17,
+        3.5,
+        4.7,
+        5.456,
+        6.26,
+        7.9,
+        8.58
+      ]
     }
   ],
   "facts": []

@@ -46,9 +46,9 @@ const upgradeMaterials = (root: THREE.Object3D, paint?: string, keepMap?: boolea
       mesh.material = new THREE.MeshPhysicalMaterial({
         map: keepMap ? (m.map ?? null) : null,
         color: paint ? new THREE.Color(paint) : (m.map ? '#ffffff' : m.color),
-        roughness: keepMap ? 0.55 : 0.5, metalness: 0,
+        roughness: keepMap ? 0.55 : 0.56, metalness: 0,
         clearcoat: keepMap ? 0.35 : 0.32, clearcoatRoughness: 0.2,
-        envMapIntensity: keepMap ? 1.1 : 0.8});
+        envMapIntensity: keepMap ? 1.1 : 0.65});
     }
   });
 };
