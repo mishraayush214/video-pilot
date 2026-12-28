@@ -9,9 +9,10 @@
     "seed": 23
   },
   "voice": {
-    "engine": "kokoro",
-    "voice": "hm_omega",
-    "speed": 1.05
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.7,
+    "licence": "MIT, PerTh watermark"
   },
   "audio": {
     "narration": "audio/city-road/narration.wav",
@@ -24,8 +25,8 @@
     {
       "id": "city-road-main",
       "durationSec": 10,
-      "narration": "Delhi, 7 baje, gaadi kyun bhaagi? Signal laal tha, horn bajta raha. Gaadi wahin khadi, sab pareshan the. Signal hara! Sab nikle... kal phir?",
-      "narrationTts": "दिल्ली, सात बजे, गाड़ी क्यों भागी? सिग्नल लाल था, हॉर्न बजता रहा. गाड़ी वहीं खड़ी, सब परेशान थे. सिग्नल हरा! सब निकले... कल फिर?",
+      "narration": "Delhi, shaam 7 baje — gaadi ruki kyun? Horn bajta raha, ghar door, dil pareshan. Phir signal hara... gaadi bhaag nikli! Kal phir rukegi?",
+      "narrationTts": "दिल्ली, शाम सात बजे — गाड़ी रुकी क्यों? हॉर्न बजता रहा, घर दूर, दिल परेशान। फिर सिग्नल हरा... गाड़ी भाग निकली! कल फिर रुकेगी?",
       "renderer": "3d",
       "environment": "city",
       "lighting": "dusk",
@@ -50,7 +51,7 @@
           ],
           "animation": "drive",
           "scale": 1.0,
-          "paint": "#35506e",
+          "paint": "#2f7fd0",
           "rotationY": 0
         }
       ],
@@ -60,14 +61,14 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "bhaagi",
-        "laal",
+        "ruki",
+        "pareshan",
         "hara",
-        "nikle"
+        "bhaag"
       ],
       "voiceStartSec": 0.05,
       "voiceEndSec": 9.51,
-      "hookText": "DELHI 7 BAJE: KYUN BHAAGI?",
+      "hookText": "DELHI 7 BAJE: RUKI KYUN?",
       "captionChunkStarts": [
         0.14,
         1.37,
@@ -78,6 +79,28 @@
         7.34,
         8.3,
         9.02
+      ],
+      "characters": [
+        {
+          "config": {
+            "skin": "#c08a5e",
+            "hairStyle": "wavy",
+            "hairColor": "#17120f",
+            "outfit": "shirt",
+            "outfitColor": "#2f6fb8",
+            "outfitAccent": "#dfe8f2",
+            "bottom": "pant",
+            "bottomColor": "#2e3440",
+            "headwear": "none",
+            "shoeColor": "#26221f"
+          },
+          "animation": "steer",
+          "followLead": [
+            -0.38,
+            0.18,
+            0.15
+          ]
+        }
       ]
     }
   ],

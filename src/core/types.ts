@@ -1,6 +1,37 @@
 // Story data contract. A story is pure data: the engine renders any story
 // that validates, with no code change between stories.
 export type Vec3 = [number, number, number];
+// Procedural character contract (v11, research/CHARACTER_V11.md). A story
+// describes its people as data; src/components/Character.tsx builds and
+// animates them, so no external character asset is needed per story.
+export type CharacterAnimation =
+  | 'idle' | 'walk' | 'steer' | 'row' | 'wave' | 'point' | 'scared';
+export interface CharacterConfig {
+  skin: string;
+  hairStyle: 'short' | 'side-part' | 'wavy' | 'bun' | 'bald';
+  hairColor: string;
+  outfit: 'jacket' | 'kurta' | 'shirt';
+  outfitColor: string;
+  outfitAccent?: string;   // collar / hem / cuff / pocket trim
+  innerColor?: string;     // shirt visible under an open jacket
+  bottom: 'pant' | 'dhoti';
+  bottomColor: string;
+  headwear: 'none' | 'cap' | 'turban';
+  headwearColor?: string;
+  height?: number;         // overall scale, 1 = ~1.72 m (clamp 0.85-1.12)
+  build?: number;          // width scale, 1 = average (clamp 0.82-1.25)
+  beard?: boolean;
+  moustache?: boolean;
+  glasses?: boolean;
+  shoeColor?: string;
+}
+export interface CharacterSpec {
+  config: CharacterConfig;
+  animation: CharacterAnimation;
+  position?: Vec3;
+  rotationY?: number;
+  scale?: number;
+}
 export interface ActorSpec {
   asset: string;
   path: Vec3[];
@@ -24,13 +55,14 @@ export interface SceneSpec {
   lighting: 'golden' | 'dawn' | 'day' | 'dusk' | 'night';
   camera: {preset: 'hero-arc' | 'river-drift' | 'city-tracking'; distance: number};
   actors: ActorSpec[];
+  characters?: (CharacterSpec & {followLead?: Vec3})[]; // offset from lead actor
   effects: {particles: 'snow' | 'dust' | null; fog: number; bloom: number};
   captionKeywords: string[];
   layers?: {file: string; depth: number; scale: number}[];
 }
 export interface Story {
   meta: {id: string; title: string; language: string; fps: number; width: number; height: number; seed: number};
-  voice: {engine: string; voice: string; speed: number};
+  voice: {engine: string; voice: string; speed?: number; exaggeration?: number; licence?: string};
   audio: {narration: string; sfx: string; music: string; sfxVolume: number; musicVolume: number};
   scenes: SceneSpec[];
   facts: {claim: string; source: string}[];

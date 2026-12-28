@@ -9,9 +9,10 @@
     "seed": 7
   },
   "voice": {
-    "engine": "kokoro",
-    "voice": "hm_omega",
-    "speed": 1.05
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.7,
+    "licence": "MIT, PerTh watermark"
   },
   "audio": {
     "narration": "audio/mountain-jeep/narration.wav",
@@ -24,8 +25,8 @@
     {
       "id": "mountain-jeep-main",
       "durationSec": 10,
-      "narration": "Gulmarg mein jeep phisli, phir? Tyre ghumte rahe, jeep badhi nahi. Saamne barf hi barf thi. Steering ulta ghumaya! Jeep nikli, phir phisli?",
-      "narrationTts": "गुलमर्ग में जीप फिसली, फिर? टायर घूमते रहे, जीप बढ़ी नहीं. सामने बर्फ़ ही बर्फ़ थी. स्टीयरिंग उल्टा घुमाया! जीप निकली, फिर फिसली?",
+      "narration": "Ruko! Gulmarg, subah 6 baje — jeep phisli, dil ruk gaya! Tyre ghumte rahe, jeep hili nahi. Steering ulta... jeep nikli! Phir phislegi?",
+      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — जीप फिसली, दिल रुक गया! टायर घूमते रहे, जीप हिली नहीं। स्टीयरिंग उल्टा... जीप निकली! फिर फिसलेगी?",
       "renderer": "3d",
       "environment": "mountain",
       "lighting": "golden",
@@ -50,7 +51,7 @@
           ],
           "animation": "drive",
           "scale": 1.0,
-          "paint": "#1f4d4a",
+          "paint": "#e0532f",
           "rotationY": 0
         }
       ],
@@ -61,13 +62,13 @@
       },
       "captionKeywords": [
         "phisli",
-        "badhi",
+        "nahi",
         "ulta",
         "nikli"
       ],
       "voiceStartSec": 0.05,
       "voiceEndSec": 9.34,
-      "hookText": "GULMARG MEIN JEEP PHISLI!",
+      "hookText": "RUKO! JEEP PHISLI!",
       "captionChunkStarts": [
         0.14,
         1.19,
@@ -78,6 +79,30 @@
         6.29,
         7.94,
         8.72
+      ],
+      "characters": [
+        {
+          "config": {
+            "skin": "#b07a52",
+            "hairStyle": "short",
+            "hairColor": "#1c1512",
+            "outfit": "jacket",
+            "outfitColor": "#17635c",
+            "outfitAccent": "#d9a441",
+            "innerColor": "#e8ddc8",
+            "bottom": "pant",
+            "bottomColor": "#3a3f4a",
+            "headwear": "cap",
+            "headwearColor": "#b8542e",
+            "shoeColor": "#4a3423"
+          },
+          "animation": "steer",
+          "followLead": [
+            -0.38,
+            0.18,
+            0.15
+          ]
+        }
       ]
     }
   ],

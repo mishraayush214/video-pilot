@@ -1,0 +1,57 @@
+name: tts-narration
+on:
+  workflow_dispatch:
+    inputs:
+      exaggeration:
+        description: "Chatterbox exaggeration for line 1 variant B"
+        default: "0.7"
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: tts-ci-test
+  cancel-in-progress: false
+jobs:
+  chatterbox-hindi:
+    runs-on: ubuntu-24.04        # public repo: 4 CPU / 16 GB RAM / 14 GB SSD, free
+    timeout-minutes: 120
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Runner facts (disk guard)
+        run: |
+          nproc; free -h; df -h /
+          python --version
+      - name: Install CPU torch first (prevents CUDA wheel disk blow-up)
+        run: |
+          python -m pip install --no-cache-dir --upgrade pip "setuptools<81" wheel
+          python -m pip install --no-cache-dir \
+            --index-url https://download.pytorch.org/whl/cpu \
+            "torch==2.6.0+cpu" "torchaudio==2.6.0+cpu"
+      - name: Install Chatterbox from source (PyPI 0.1.7 has no V3)
+        run: |
+          python -m pip install --no-cache-dir \
+            "git+https://github.com/resemble-ai/chatterbox.git@3f35dfc"
+          python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+          df -h /
+      - name: Generate Hindi test lines (default voice, no reference clip)
+        env:
+          EXAGGERATION_B: ${{ inputs.exaggeration }}
+        run: |
+          mkdir -p out
+          python tools/tts_narration.py 2>&1 | tee out/run.log
+      - name: Upload wavs + manifest (model is NOT uploaded/committed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-narration-${{ github.run_number }}
+          path: out/
+          retention-days: 7
+          if-no-files-found: warn

@@ -315,3 +315,25 @@ City door slabs 0.62x + rough/no-clearcoat/low-env (still me body match).
 Snow mounds chhote/sunk, city ground halka. Still review 3 frames khud
 dekhe: pines ab bhi stylised tiered, bank behtar par plain zone bacha hai,
 industry-ready verdict CI dense frames ke baad.
+
+V10 finish (timeout-cancel ke baad dusra agent): commit 8356e480594f
+already pushed tha, render run 52278802534 success, QC PASS teeno
+(blank 0, loudness -14.54/-14.61/-14.23), dense sheets judge kiye.
+Chatterbox samples measurement: Vosk free-decode saare shabd sahi
+(राज़->राज sirf), LUFS -18.22/-17.95/-19.03, ex0.7 TP +0.13 dBTP,
+~0.5s trailing silence — awaaz ka final judge Navya ka sunna hai,
+agent sun nahi sakta. Rocketbox Male_Adult_04 local FBX2glTF se GLB
+bana (80 joints, 175 morphs), textures inject karke 10.05 MB textured
+GLB ready hai local proof me, repo commit nahi. Industry-ready NO:
+toy low-poly, jeep/car kaali silhouette, foreground plain zone,
+river giant pine-triangle frame, koi character screen par nahi,
+narration ab bhi Kokoro. Report: video-pilot-proof/engine-v10/REPORT.md
+(Note: ye entry local hai, repo me agle push ke saath jayegi.)
+
+## Engine v11 — voice/story/env/character, sharp 2.5D (2026-12-28)
+Navya: voice cheap, story+environment perfect, viral compare fix; khud
+character story ke hisaab se; realistic nahi, sharp polished 2.5D cartoon,
+faded cheap khatm. Voice bake-off: Chatterbox Multilingual V3 Hindi MIT
+choose (Kokoro grade-C ceiling, XTTS/F5/MMS/Piper licence FAIL), CI sample
+ASR word-exact verify, ex0.7. Story v11 emotion+visible twist. Env v11
+saturated sharp. Character procedural system wire teeno story.

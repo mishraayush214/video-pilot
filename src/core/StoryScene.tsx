@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {Story, SceneSpec, pathAt, easeInOut} from './types';
 import {Environment, LightingRig, LIGHTING, Particles} from '../components/Environments';
 import {Actor} from '../components/Actors';
+import {Character} from '../components/Character';
 
 // preserveDrawingBuffer: without it Chrome screenshots can land after the
 // WebGL buffer swap -> blank frames (root cause of 177/300 defective frames).
@@ -116,6 +117,11 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
       {scene.actors.map((a, i) => (
         <Actor key={i} spec={a} t={t} progress={progress} durationSec={scene.durationSec}
           sprayColor={scene.environment === 'mountain' ? '#ffffff' : undefined} />
+      ))}
+      {(scene.characters ?? []).map((c, i) => (
+        <Character key={i} config={c.config} animation={c.animation} t={t}
+          position={c.followLead ? [lead[0] + c.followLead[0], lead[1] + c.followLead[1], lead[2] + c.followLead[2]] : (c.position ?? [0, 0, 0])}
+          rotationY={c.rotationY ?? 0} scale={c.scale ?? 1} />
       ))}
       <Particles kind={scene.effects.particles} seed={story.meta.seed} t={t} />
       <PerspectiveCamera makeDefault position={cam} fov={shot.fov}

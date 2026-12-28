@@ -9,9 +9,10 @@
     "seed": 11
   },
   "voice": {
-    "engine": "kokoro",
-    "voice": "hm_omega",
-    "speed": 1.05
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.7,
+    "licence": "MIT, PerTh watermark"
   },
   "audio": {
     "narration": "audio/river-boat/narration.wav",
@@ -24,8 +25,8 @@
     {
       "id": "river-boat-main",
       "durationSec": 10,
-      "narration": "Varanasi, subah 5 baje, boat kahan? Dhundh mein kinara dikha nahi. Boat dheere badhti rahi. Phir ghanti baji! Raasta mila... kal phir?",
-      "narrationTts": "वाराणसी, सुबह पाँच बजे, बोट कहाँ? धुंध में किनारा दिखा नहीं. बोट धीरे बढ़ती रही. फिर घंटी बजी! रास्ता मिला... कल फिर?",
+      "narration": "Subah 5 baje, Varanasi mein boat akeli kyun? Dhundh mein kinara gayab, dil ghabra gaya. Phir suraj nikla... kinara dikha! Kal phir akeli?",
+      "narrationTts": "सुबह पाँच बजे, वाराणसी में बोट अकेली क्यों? धुंध में किनारा गायब, दिल घबरा गया। फिर सूरज निकला... किनारा दिखा! कल फिर अकेली?",
       "renderer": "3d",
       "environment": "river",
       "lighting": "dawn",
@@ -60,14 +61,14 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "kahan",
-        "dhundh",
-        "ghanti",
-        "mila"
+        "akeli",
+        "gayab",
+        "suraj",
+        "dikha"
       ],
       "voiceStartSec": 0.05,
       "voiceEndSec": 9.03,
-      "hookText": "SUBAH 5 BAJE BOAT KAHAN?",
+      "hookText": "SUBAH 5 BAJE, AKELI KYUN?",
       "captionChunkStarts": [
         0.05,
         1.55,
@@ -78,6 +79,30 @@
         6.44,
         7.58,
         8.57
+      ],
+      "characters": [
+        {
+          "config": {
+            "skin": "#8a5a38",
+            "hairStyle": "side-part",
+            "hairColor": "#2a2320",
+            "outfit": "kurta",
+            "outfitColor": "#d96f26",
+            "outfitAccent": "#7a3b1e",
+            "bottom": "dhoti",
+            "bottomColor": "#f0e6d2",
+            "headwear": "none",
+            "beard": true,
+            "moustache": true,
+            "build": 1.06
+          },
+          "animation": "row",
+          "followLead": [
+            0,
+            0.35,
+            -0.6
+          ]
+        }
       ]
     }
   ],
