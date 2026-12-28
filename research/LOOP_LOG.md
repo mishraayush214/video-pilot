@@ -263,3 +263,36 @@ posts pure hataye. Lamp pole wide me mota black wipe — road paas +
 patla. Building tint aur gehra cool. Water roughness badhaya taaki
 teal diffuse dikhe, sky mirror grey kam ho. Hook sky ke liye 3 clouds
 fixed -x/-z quadrant me (random placement hook frame miss kar raha tha).
+v8 CI: commit 2437430, run 52263076144 success, QC PASS teeno,
+loudness -14.54/-14.61/-14.23, dense sheets judge kiye.
+Industry-ready NO: toy low-poly, no character, Kokoro emotion ceiling,
+river bank plain, water grey front, lamp wipe patla par hai, door
+slabs halke. Caption measured timing sheets me dikha (twist chunks
+sahi segment par). Agla loop candidates: free TTS bake-off, CC0
+character/asset search, ASR install karke word timing verify.
+(Note: ye entry local hai, repo me agle push ke saath jayegi.)
+
+## Engine v9 — ASR timing + TTS/CC0 research + v8 visual faults (2026-12-28)
+Research pehle (3 parallel): research/TTS_BAKEOFF_V9.md,
+research/CC0_ASSET_V9.md, research/ASR_TIMING_V9.md.
+TTS: Chatterbox Multilingual/Hindi MIT + exaggeration dial best candidate
+(Navya ke "free ElevenLabs alternative" description par fit, naam confirm
+nahi), par ~3.2 GB, watermark, retired Aug 2026, is sandbox RAM available
+~410 MiB par local try infeasible (torch bhi nahi). IndicF5 MIT gated +
+clone-only, Indic Parler Apache par Hindi emotion-prompt list me nahi.
+Licence FAIL: XTTS-v2 CPML-NC, F5 official CC-BY-NC, MMS CC-BY-NC,
+Fish research licence, Piper Hindi NC-SA. Kokoro ab bhi voice hai —
+emotion ceiling unsolved, plain.
+CC0 character: Rocketbox MIT realistic rigged+face (FBX, Blender conversion
+chahiye, Blender installed nahi), Quaternius QAL trap (redistribution NO),
+Mixamo public-repo NO, Ready Player Me NC+shutdown. Is loop me character
+add nahi hua — koi character/face ab bhi nahi, plain.
+ASR SOLVED: Vosk Hindi small Apache-2.0 ~50 MB total, tools/asr-timing.py
+grammar mode me teeno narration 69/69 words exact, word-level starts se
+captionChunkStarts update (energy se max diff 0.14/0.18/0.17 s).
+Visual fixes: water clearcoat/env kill + gehra teal (front grey-blue),
+river bank textured + mud edge + 1100 instanced tufts, city lamp x5.6
+patla + spacing 11.5, door paint 0.8x + clearcoat 0.12.
+Still review 1: tufts giant yellow pyramids — chhote/dark kiye; water
+ab bhi slate front me — roughness 0.65/env 0.06; door ab bhi halka tha —
+0.8x darken. Industry-ready verdict CI dense frames ke baad.

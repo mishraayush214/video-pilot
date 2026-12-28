@@ -45,10 +45,14 @@ const upgradeMaterials = (root: THREE.Object3D, paint?: string, keepMap?: boolea
       // keepMap actors (boat) keep their wood texture under a light tint.
       mesh.material = new THREE.MeshPhysicalMaterial({
         map: keepMap ? (m.map ?? null) : null,
-        color: paint ? new THREE.Color(paint) : (m.map ? '#ffffff' : m.color),
-        roughness: keepMap ? 0.55 : 0.56, metalness: 0,
-        clearcoat: keepMap ? 0.35 : 0.32, clearcoatRoughness: 0.2,
-        envMapIntensity: keepMap ? 1.1 : 0.65});
+        // Door slabs protrude and catch hemisphere light the curved body
+        // does not, reading a shade lighter; darken door paint to match.
+        color: paint ? new THREE.Color(paint).multiplyScalar(
+          (mesh.name || '').includes('door') ? 0.8 : 1)
+          : (m.map ? '#ffffff' : m.color),
+        roughness: keepMap ? 0.55 : 0.68, metalness: 0,
+        clearcoat: keepMap ? 0.35 : 0.12, clearcoatRoughness: 0.3,
+        envMapIntensity: keepMap ? 1.1 : 0.38});
     }
   });
 };

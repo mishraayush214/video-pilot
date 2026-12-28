@@ -48,11 +48,11 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
   ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
 }, [26, 26]);
 const waterTexture = () => canvasTexture((ctx, size) => {
-  ctx.fillStyle = '#a8ccd6'; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#4d8296'; ctx.fillRect(0, 0, size, size);
   for (let i = 0; i < 320; i++) {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 6 + seeded(i, 37) * 18; // short glints, not road dashes (v6 loop 1)
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(30,80,100,0.16)';
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.10)' : 'rgba(16,60,84,0.22)';
     ctx.lineWidth = 1 + seeded(i, 41) * 2;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
@@ -557,25 +557,45 @@ const ReedsAndPads: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 );
 
 
-// Grass tufts texturing the river banks: v7 tracking shot bottom half was
-// a solid dark-green bank void. Small cones, colour variance, both banks.
-const GrassTufts: React.FC<{seed: number}> = ({seed}) => (
-  <>{Array.from({length: 320}, (_, i) => {
-    const sign = seeded(seed, i + 1300) < 0.5 ? -1 : 1;
-    const x = sign * (5.3 + seeded(seed, i + 1310) * 1.6);
-    const z = -8 + seeded(seed, i + 1320) * 52;
-    const h = 0.15 + seeded(seed, i + 1330) * 0.2;
-    const y = heightAt(x, z, 0.75);
-    return (
-      <mesh key={i} position={[x, y + h / 2 - 0.04, z]}
-        rotation={[(seeded(seed, i + 1340) - 0.5) * 0.35, 0, (seeded(seed, i + 1350) - 0.5) * 0.35]}>
-        <coneGeometry args={[0.09, h, 6]} />
-        <meshStandardMaterial flatShading roughness={0.95}
-          color={i % 4 === 0 ? '#7d9455' : i % 4 === 1 ? '#5d7f4a' : '#4a6b42'} />
-      </mesh>
-    );
-  })}</>
-);
+// Grass tufts texturing the river banks: v7/v8 tracking shot bottom half
+// was a plain dark-green bank. v9: instanced (1 draw call) 1100 tufts over
+// a wider band with height/colour variance, so the bank reads as ground
+// cover instead of a flat strip with sparse toy cones.
+const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
+  const mesh = useMemo(() => {
+    const geo = new THREE.ConeGeometry(0.09, 1, 6);
+    geo.translate(0, 0.5, 0);
+    const mat = new THREE.MeshStandardMaterial(
+      {roughness: 0.95, flatShading: true, envMapIntensity: 0.3});
+    const count = 1100;
+    const inst = new THREE.InstancedMesh(geo, mat, count);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(),
+      v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+    const palette = ['#5d7f4a', '#4a6b42', '#3f5f3c', '#55704a', '#46663f'];
+    for (let i = 0; i < count; i++) {
+      const sign = seeded(seed, i + 1300) < 0.5 ? -1 : 1;
+      const x = sign * (5.15 + Math.pow(seeded(seed, i + 1310), 1.3) * 3.4);
+      const z = -8 + seeded(seed, i + 1320) * 52;
+      const h = 0.08 + seeded(seed, i + 1330) * 0.15;
+      e.set((seeded(seed, i + 1340) - 0.5) * 0.4, seeded(seed, i + 1360) * 3,
+            (seeded(seed, i + 1350) - 0.5) * 0.4);
+      q.setFromEuler(e);
+      v.set(x, heightAt(x, z, 0.75) - 0.05, z);
+      const w = 0.45 + seeded(seed, i + 1370) * 0.55;
+      sc.set(w, h, w);
+      m4.compose(v, q, sc);
+      inst.setMatrixAt(i, m4);
+      c.set(palette[i % palette.length])
+        .multiplyScalar(0.85 + seeded(seed, i + 1380) * 0.3);
+      inst.setColorAt(i, c);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.receiveShadow = true; inst.frustumCulled = false;
+    return inst;
+  }, [seed]);
+  return <primitive object={mesh} />;
+};
 
 const CityForeground: React.FC<{seed: number}> = ({seed}) => (
   <>
@@ -653,6 +673,7 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 const River: React.FC<{seed: number; t: number; lead: [number, number, number]}> =
 ({seed, t, lead}) => {
   const waterMap = useMemo(() => waterTexture(), []);
+  const bankMap = useMemo(() => noiseTexture([3, 40]), []);
   waterMap.offset.y = -((t * 0.02) % 1);
   return (
   <>
@@ -662,13 +683,20 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     <Ridge z={92} baseH={12} varH={13} color="#93aeb8" seed={9} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 14]}>
       <planeGeometry args={[10, 64]} />
-      <meshPhysicalMaterial color="#125a78" map={waterMap} roughness={0.3} metalness={0}
-        clearcoat={0.5} clearcoatRoughness={0.2} envMapIntensity={0.4} />
+      <meshPhysicalMaterial color="#0a4258" map={waterMap} roughness={0.65} metalness={0}
+        clearcoat={0.05} clearcoatRoughness={0.4} envMapIntensity={0.06} />
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.04, 14]}>
         <planeGeometry args={[1.8, 64]} />
-        <meshStandardMaterial color="#5a6b52" roughness={0.95} envMapIntensity={0.3} />
+        <meshStandardMaterial color="#66785a" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
+      </mesh>
+    ))}
+    {/* Muddy waterline edge so bank/water boundary is not a hard ruler line. */}
+    {[-4.95, 4.95].map((x) => (
+      <mesh key={`mud${x}`} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.055, 14]}>
+        <planeGeometry args={[0.55, 64]} />
+        <meshStandardMaterial color="#5d5340" map={bankMap} roughness={0.9} envMapIntensity={0.3} />
       </mesh>
     ))}
     {/* Sun glitter streaks drifting downstream. */}
@@ -722,7 +750,7 @@ const StreetLight: React.FC<{position: [number, number, number]; leadZ: number}>
 ({position, leadZ}) => (
   <group position={position}>
     <mesh castShadow position={[0, 2.2, 0]}>
-      <cylinderGeometry args={[0.016, 0.026, 4.4, 8]} />
+      <cylinderGeometry args={[0.010, 0.018, 4.4, 8]} />
       <meshStandardMaterial color="#3c4248" roughness={0.6} metalness={0.6} />
     </mesh>
     <mesh position={[0, 4.45, 0]}>
@@ -758,9 +786,9 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     <GlbScatter asset="indian-apartment" seed={seed + 33} count={5} minX={15} spreadX={11}
       zMin={-2} zMax={48} sMin={7.5} sMax={10} yFactor={0.95} amp={0} tintJitter tintColor="#5f7ca6" />
     <Rocks seed={seed + 61} count={48} minX={4.2} spreadX={0.3} amp={0} color="#35543e" sMax={0.55} />
-    {Array.from({length: 8}, (_, i) => (
+    {Array.from({length: 6}, (_, i) => (
       <StreetLight key={i} leadZ={lead[2]}
-        position={[i % 2 === 0 ? -4.0 : 4.0, 0, -3 + i * 8.4]} />
+        position={[i % 2 === 0 ? -5.6 : 5.6, 0, -3 + i * 11.5]} />
     ))}
     <CityForeground seed={seed} />
     <Clouds seed={seed + 11} t={t} tint="#c9a58e" />
