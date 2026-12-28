@@ -357,3 +357,9 @@ signal twist camera ki taraf, pole camera corridor se bahar.
 Voice/story/caption timing v11 wale hi (Chatterbox Hindi ex0.7, ASR
 timing) — is loop me audio change nahi. Still review 12 frames.
 Industry-ready verdict CI dense frames ke baad.
+V12 CI run 52300704431 success, QC PASS teeno, dense 18-frame sheets
+judge: mountain camera ~3.9s pine canopy clip (brief full-frame block),
+foreground rocks giant dark blobs; river moored boat hook foreground
+block, tracking bank dark. V12.1 fix: forest minX 12.6, hero pines
+narrow band, cabins door, rocks chhote, moored boats chhote/bank-edge/
+hook se door, bank/path halke. Rerender CI.

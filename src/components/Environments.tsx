@@ -881,7 +881,7 @@ const BankForeground: React.FC<{seed: number}> = ({seed}) => {
       {[-7.3, 7.3].map((x) => (
         <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.16, 14]}>
           <planeGeometry args={[0.7, 64]} />
-          <meshStandardMaterial color="#6a7050" map={pathMap} roughness={0.97} envMapIntensity={0.25} />
+          <meshStandardMaterial color="#8f8f6e" map={pathMap} roughness={0.97} envMapIntensity={0.25} />
         </mesh>
       ))}
       {Array.from({length: 95}, (_, i) => {
@@ -985,16 +985,16 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
     <GlbScatter asset="snow-pine" seed={seed} count={5} minX={8} spreadX={5}
       zMin={-4} zMax={40} sMin={3.0} sMax={4.2} yFactor={0.95}
       castShadow tintJitter />
-    <HeroPines seed={seed + 15} count={6} minX={6.8} spreadX={2.4} snow
+    <HeroPines seed={seed + 15} count={6} minX={6.4} spreadX={1.5} snow
       barkColor="#463322" />
-    <PineForest seed={seed + 40} count={300} minX={9.5} spreadX={27}
+    <PineForest seed={seed + 40} count={300} minX={12.6} spreadX={24}
       zMin={-12} zMax={58} sMin={3.5} sMax={7.0} snow barkColor="#463322" />
     <ShrubBand seed={seed + 55} count={190} minX={6.2} spreadX={3.6} snow />
-    <Rocks seed={seed + 80} count={70} minX={3.6} spreadX={11} color="#7d8ea3" sMax={0.48} />
+    <Rocks seed={seed + 80} count={70} minX={4.3} spreadX={10} color="#8a9cae" sMax={0.32} />
     <DryGrass seed={seed + 95} count={300} minX={3.3} spreadX={2.1}
       palette={['#8a7a54', '#7a6c4c', '#96865e']} />
-    <Cabin position={[-9.5, heightAt(-9.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
-    <Cabin position={[10.5, heightAt(10.5, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
+    <Cabin position={[-13.5, heightAt(-13.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
+    <Cabin position={[14, heightAt(14, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
     <SnowMounds seed={seed} />
     <Clouds seed={seed} t={t} tint="#f4e4d2" />
     <Birds seed={seed} t={t} />
@@ -1024,7 +1024,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
         <planeGeometry args={[1.8, 64]} />
-        <meshStandardMaterial color="#9a8d72" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
+        <meshStandardMaterial color="#b8a888" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
       </mesh>
     ))}
     {/* Muddy waterline edge so bank/water boundary is not a hard ruler line. */}
@@ -1231,11 +1231,11 @@ const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
 const MooredBoats: React.FC<{seed: number}> = ({seed}) => (
   <>{Array.from({length: 10}, (_, i) => {
     const side = i % 2 === 0 ? -1 : 1;
-    const x = side * (4.48 + seeded(seed, i + 400) * 0.22);
-    const z = -3.2 + i * 5.6 + seeded(seed, i + 410) * 2;
-    const hull = ['#14666e', '#b85c1e', '#7a4a2a', '#2e5f8a'][i % 4];
+    const x = side * (4.66 + seeded(seed, i + 400) * 0.16);
+    const z = 1.6 + i * 6.3 + seeded(seed, i + 410) * 2;
+    const hull = ['#14666e', '#9c5a34', '#7a4a2a', '#2e5f8a'][i % 4];
     return (
-      <group key={i} position={[x, 0.16, z]} scale={0.78}
+      <group key={i} position={[x, 0.16, z]} scale={0.66}
         rotation={[0, (seeded(seed, i + 420) - 0.5) * 0.35, 0]}>
         <mesh castShadow position={[0, 0.14, 0]} scale={[0.52, 0.30, 1.85]}>
           <sphereGeometry args={[1, 14, 10]} />
