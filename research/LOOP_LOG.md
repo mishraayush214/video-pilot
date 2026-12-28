@@ -400,3 +400,43 @@ giant, shrub camera blobs, bench supports hull bahar, lamp+signal pole
 double wipe, twist car crop — sab fix, round2 verify.
 Audio v11 wala hi (Chatterbox Hindi ex0.7), emotion Navya sunegi.
 Industry-ready verdict CI dense frames ke baad.
+V13 finish (timeout ke baad dusra agent, 2026-12-28): CI run 52317978273
+(head 0b1587aa) in_progress mila, poll/wait, completed success ~20:35
+IST. Duplicate push/render nahi; artifacts engine-v13/ me (teen MP4 +
+qc json). QC teeno PASS local+CI same: 1080x1920 30fps 10.005s, blank
+0/300, washed 0, loudness -14.99/-15.23/-15.23 LUFS, cropProxy 0/0/8.
+Dense 20-frame sheets + end/twist strips judge: industry-ready NO.
+Fix verify: mountain canopy wedge gaya, rocks halke, open-top jeep;
+river row-boat+oars, boatman baitha, ghat steps/chhatri, bank void
+gaya; city green signal rear/twist shot me saaf (caption side frames
+me ab bhi nahi). Naya fault: city end ~9.35-10.0s planter/shrub frame
+block (~9.6s lagbhag pura kaala-hara, caption hi dikhta hai), shrub/
+planter/cone foreground, car boxy, driver chhota; mountain bottom
+snow plain; river oars static jaise, bottom paani plain, end boat-rim
+foreground. Voice emotion Navya ke sunne par pending.
+Report: video-pilot-proof/engine-v13/REPORT.md (Rio text draft end me).
+
+## Engine v14 — corridor props, car silhouette, oar cycle, bottom layers (2026-12-28)
+Research pehle: research/V14_RESEARCH.md (camera corridor maths).
+V13 faults: city end planter/shrub block (planter x5.7 top1.02 camera
+band x5.3-5.9 h0.55 ke andar), car pickup jaisi (glass opacity0.20
+invisible, roof slab tairti), driver chhota; mountain bottom snow
+plain, cap+jacket dono orange chehra ghula; river oars static
+horizontal (blade flat invisible), bottom paani plain, end moored
+rim foreground; toy look.
+Fix: planters x7.9 low top0.58, cones chhote x4.45, lamps x7.4;
+car tall hatchback glass0.48 gehra, roof moti unchi, sloped hatch,
+driver scale1.10; mountain drift-shadow flat ellipses, mounds110,
+grass900, saplings corridor-band bahar, cap teal contrast, driver
+1.12; river oar sweep0.60 dip zyada blade vertical, row lean zyada,
+glitter160 ripple rings diyas36 pads44, moored boats x4.9 scale0.52;
+facade base %3 bug -> %5, paint clearcoat0.65, hook/payoff r+ crop
+khatm, head1.36.
+Still review round1 (10 frames khud judge): city end saaf, car glass
++driver dikha; faults — hatch flap jaisa, grass orange spike,
+drift grey puddle, glitter road-dash, side crop. Round2 fix: hatch
+lamba/neeche, pillar seedha, grass chhota/desat, drift halka,
+glitter/ripple halka, side fov50 (r+ shopfront ke andar jata tha,
+still hang me pakda, revert). Round2 stills verify, hatch ek aur
+adjust. Audio v11 wala hi, emotion Navya sunegi.
+Industry-ready verdict CI dense frames ke baad.

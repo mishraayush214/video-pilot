@@ -94,7 +94,7 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
 
 const paintMat = (paint: string, rough = 0.42) => (
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
-    clearcoat={0.5} clearcoatRoughness={0.25} envMapIntensity={0.55} />
+    clearcoat={0.65} clearcoatRoughness={0.2} envMapIntensity={0.7} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
@@ -331,21 +331,33 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
   <group>
     {/* Lower body + sloped bonnet/boot (hatchback, not van). */}
     <RBox pos={[0, 0.64, 0]} size={[1.82, 0.62, 4.35]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 0.96, 1.55]} size={[1.70, 0.14, 1.35]} rot={[0.10, 0, 0]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.94, 1.58]} size={[1.68, 0.14, 1.40]} rot={[0.16, 0, 0]}>{paintMat(paint)}</RBox>
     <RBox pos={[0, 0.98, -1.72]} size={[1.70, 0.14, 0.95]} rot={[-0.08, 0, 0]}>{paintMat(paint)}</RBox>
-    {/* Cabin glass band + roof + pillars. */}
-    <RBox pos={[0, 1.30, -0.22]} size={[1.60, 0.66, 2.30]}>
-      <meshPhysicalMaterial color="#a8c8d8" roughness={0.06} metalness={0}
-        clearcoat={1} clearcoatRoughness={0.08} envMapIntensity={1.0}
-        transparent opacity={0.20} />
+    {/* v14 tall hatchback cabin: v13 glass opacity 0.20 was invisible,
+        roof slab floated and the car read as an open-top pickup.
+        Glass now reads as glass; roof is thick; hatch slopes. */}
+    <RBox pos={[0, 1.36, -0.22]} size={[1.54, 0.78, 2.30]}>
+      <meshPhysicalMaterial color="#6fa8bc" roughness={0.06} metalness={0}
+        clearcoat={1} clearcoatRoughness={0.08} envMapIntensity={1.1}
+        transparent opacity={0.48} />
     </RBox>
-    <RBox pos={[0, 1.68, -0.28]} size={[1.66, 0.10, 2.05]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 1.82, -0.30]} size={[1.58, 0.14, 1.95]}>{paintMat(paint)}</RBox>
+    {/* Sloped rear hatch (paint + glass inset) down to the boot. */}
+    <RBox pos={[0, 1.38, -1.55]} size={[1.52, 0.10, 1.02]} rot={[-0.55, 0, 0]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 1.50, -1.50]} size={[1.30, 0.06, 0.55]} rot={[-0.55, 0, 0]}>
+      <meshPhysicalMaterial color="#6fa8bc" roughness={0.06} metalness={0}
+        clearcoat={1} envMapIntensity={1.1} transparent opacity={0.55} />
+    </RBox>
+    {/* Roof rails: hatchback read from rear/twist shot. */}
+    {[-0.62, 0.62].map((x) => (
+      <RBox key={x} pos={[x, 1.92, -0.30]} size={[0.06, 0.05, 1.7]}>{darkMat('#2c3036', 0.5)}</RBox>
+    ))}
     {[-1, 1].map((s) => (
       <group key={s}>
-        <RBox pos={[s * 0.80, 1.32, 0.86]} size={[0.09, 0.72, 0.12]} rot={[0.42, 0, 0]}>{paintMat(paint)}</RBox>
-        <RBox pos={[s * 0.80, 1.32, -1.28]} size={[0.10, 0.72, 0.20]} rot={[-0.30, 0, 0]}>{paintMat(paint)}</RBox>
-        <mesh position={[s * 0.815, 1.30, -0.22]}>
-          <boxGeometry args={[0.04, 0.66, 0.09]} />
+        <RBox pos={[s * 0.77, 1.38, 0.82]} size={[0.09, 0.85, 0.12]} rot={[0.18, 0, 0]}>{paintMat(paint)}</RBox>
+        <RBox pos={[s * 0.77, 1.38, -1.28]} size={[0.10, 0.85, 0.20]} rot={[-0.30, 0, 0]}>{paintMat(paint)}</RBox>
+        <mesh position={[s * 0.785, 1.36, -0.22]}>
+          <boxGeometry args={[0.04, 0.78, 0.09]} />
           {darkMat('#22262b', 0.6)}
         </mesh>
         {/* Door outlines + handles + mirror. */}
@@ -364,7 +376,15 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
           <boxGeometry args={[0.025, 0.07, 3.9]} />
           <meshStandardMaterial color="#dfe8f2" roughness={0.5} metalness={0.4} />
         </mesh>
-        <group position={[s * 0.98, 1.18, 0.78]}>
+        <mesh position={[s * 0.915, 0.36, 0]}>
+          <boxGeometry args={[0.03, 0.16, 3.9]} />
+          {darkMat('#22262b', 0.75)}
+        </mesh>
+        <mesh position={[s * 0.93, 0.78, 0]}>
+          <boxGeometry args={[0.02, 0.035, 3.7]} />
+          {paintMat(new THREE.Color(paint).multiplyScalar(1.25).getStyle())}
+        </mesh>
+        <group position={[s * 0.96, 1.28, 0.78]}>
           <RBox pos={[0, 0, 0]} size={[0.16, 0.11, 0.07]}>{paintMat(paint)}</RBox>
         </group>
         {[1.48, -1.48].map((z) => (
@@ -464,8 +484,9 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
   const planks = useMemo(plankTexture, []);
   // Same 2.4 s cycle as Character 'row' pose: p=1 reach, p=-1 pull.
   const p = Math.sin(t * (Math.PI * 2 / 2.4));
-  const sweep = -0.40 * p;              // blade forward on reach
-  const dip = -0.03 + 0.14 * p;         // blade lifts on recovery, digs on pull
+  // v14: sweep/dip amplified — v13 oars read as static horizontal sticks.
+  const sweep = -0.60 * p;              // blade forward on reach
+  const dip = -0.10 + 0.22 * p;         // blade lifts on recovery, digs on pull
   const gunwale = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 24; i++) {
@@ -545,11 +566,13 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
         <group key={s} position={[s * 0.80, 0.50, -0.05]}
           rotation={[0, s > 0 ? sweep : -sweep, s > 0 ? dip : -dip]}>
           <mesh castShadow position={[s * 0.82, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.026, 0.034, 2.55, 10]} />
+            <cylinderGeometry args={[0.032, 0.040, 2.55, 10]} />
             <meshStandardMaterial color="#8a6a44" roughness={0.88} />
           </mesh>
-          <RBox pos={[s * 2.02, -0.02, 0]} size={[0.62, 0.035, 0.17]}>
-            <meshStandardMaterial color="#7a5a38" roughness={0.88} />
+          {/* v14 vertical blade: flat horizontal blade was invisible
+              from the side, oar read as a plain stick. */}
+          <RBox pos={[s * 2.02, -0.04, 0]} size={[0.72, 0.20, 0.035]}>
+            <meshStandardMaterial color="#9c6a38" roughness={0.85} />
           </RBox>
           <mesh position={[0, 0.02, 0]}>
             <cylinderGeometry args={[0.035, 0.035, 0.12, 8]} />
@@ -563,10 +586,10 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
         return (
           <mesh key={s} rotation={[-Math.PI / 2, 0, 0]}
             position={[s * 2.75, -0.16, -0.05 - sweep * 2.0]}
-            scale={[0.5 + pull * 0.9, 0.5 + pull * 0.9, 1]}>
+            scale={[0.6 + pull * 1.2, 0.6 + pull * 1.2, 1]}>
             <ringGeometry args={[0.30, 0.40, 24]} />
             <meshBasicMaterial color="#eef6f4" transparent depthWrite={false}
-              opacity={pull * 0.4} />
+              opacity={pull * 0.55} />
           </mesh>
         );
       })}

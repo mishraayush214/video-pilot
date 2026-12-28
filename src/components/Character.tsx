@@ -183,11 +183,11 @@ const poseFor = (anim: CharacterAnimation, t: number): Pose => {
     case 'row': {
       const p = Math.sin(t * (Math.PI * 2 / 2.4)); // reach (p=1) / pull (p=-1)
       const arm = (side: number): ArmPose => ({
-        shoulder: [-0.67 - 0.41 * p, 0, -side * (0.2 + 0.05 * p)],
-        elbow: [-1.14 + 0.68 * p, 0, 0], curl: 0.92, handRotX: 0.7,
+        shoulder: [-0.67 - 0.50 * p, 0, -side * (0.2 + 0.05 * p)],
+        elbow: [-1.14 + 0.80 * p, 0, 0], curl: 0.92, handRotX: 0.7,
       });
       const leg: LegPose = {hip: -1.18, knee: 1.05, ankle: 0.15};
-      return {...base, rootY: -0.34, lean: 0.2 + 0.17 * p, torsoY: 0,
+      return {...base, rootY: -0.34, lean: 0.2 + 0.22 * p, torsoY: 0,
         head: [0.06 + 0.05 * p, 0, 0], armL: arm(-1), armR: arm(1), legL: leg, legR: leg};
     }
     case 'wave': {
@@ -327,7 +327,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const hair = cfg.hairColor;
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
-    <group position={[0, 0.12, 0]} scale={1.30}>{/* v13: bigger head, 2.5D read at r~9m */}
+    <group position={[0, 0.12, 0]} scale={1.36}>{/* v14: bigger head, 2.5D read at r~9m */}
       {/* Skull + jaw + cheeks + ears: a head, not a ball on a stick. */}
       <Ball pos={[0, 0.01, 0]} radii={[0.104, 0.128, 0.108]} color={cfg.skin} roughness={0.52} />
       <Ball pos={[0, -0.058, 0.014]} radii={[0.08, 0.082, 0.086]} color={cfg.skin} roughness={0.52} />

@@ -650,7 +650,7 @@ const DryGrass: React.FC<{seed: number; count: number; minX: number; spreadX: nu
       const sign = seeded(spec.seed, i + 3) < 0.5 ? -1 : 1;
       const x = sign * (spec.minX + seeded(spec.seed, i) * spec.spreadX);
       const z = -8 + seeded(spec.seed, i + 50) * 54;
-      const h = 0.06 + seeded(spec.seed, i + 90) * 0.09;
+      const h = 0.07 + seeded(spec.seed, i + 90) * 0.09; // v14 round2: spike-carrot fault, chhota
       e.set((seeded(spec.seed, i + 130) - 0.5) * 0.5, seeded(spec.seed, i + 170) * 3,
             (seeded(spec.seed, i + 210) - 0.5) * 0.5);
       q.setFromEuler(e);
@@ -743,7 +743,7 @@ const Birds: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 // white pancake ellipses floating on the foreground.
 const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
   const map = useMemo(() => noiseTexture([2, 2]), []);
-  return <>{Array.from({length: 72}, (_, i) => {
+  return <>{Array.from({length: 110}, (_, i) => {
     const sign = seeded(seed, i + 900) < 0.5 ? -1 : 1;
     const x = sign * (2.95 + seeded(seed, i + 910) * 3.4);
     const z = -8 + seeded(seed, i + 920) * 54;
@@ -753,7 +753,7 @@ const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
         scale={[sc, sc * 0.42, sc * (1.8 + seeded(seed, i + 940) * 1.6)]}
         rotation={[0, (seeded(seed, i + 950) - 0.5) * 0.7, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
-        <meshStandardMaterial color={i % 3 === 0 ? '#c2d4e6' : i % 3 === 1 ? '#d5e3f0' : '#e8f0f8'} map={map}
+        <meshStandardMaterial color={i % 3 === 0 ? '#c3d5e8' : i % 3 === 1 ? '#d7e5f2' : '#ecf3fa'} map={map}
           roughness={0.95} envMapIntensity={0.35} />
       </mesh>
     );
@@ -776,9 +776,9 @@ const ReedsAndPads: React.FC<{seed: number; t: number}> = ({seed, t}) => (
         </mesh>
       );
     })}
-    {Array.from({length: 30}, (_, i) => {
+    {Array.from({length: 44}, (_, i) => {
       const sign = seeded(seed, i + 1100) < 0.5 ? -1 : 1;
-      const x = sign * (3.85 + seeded(seed, i + 1110) * 0.8);
+      const x = sign * (3.2 + seeded(seed, i + 1110) * 1.4);
       const z = -8 + ((seeded(seed, i + 1120) * 52 + t * 0.35) % 52);
       const r = 0.08 + seeded(seed, i + 1130) * 0.10;
       return (
@@ -1008,7 +1008,7 @@ const BankForeground: React.FC<{seed: number}> = ({seed}) => (
 );
 
 const Diyas: React.FC<{seed: number; t: number}> = ({seed, t}) => (
-  <>{Array.from({length: 26}, (_, i) => {
+  <>{Array.from({length: 36}, (_, i) => {
     const z = -8 + ((seeded(seed, i + 1500) * 52 + t * 0.55) % 52);
     const x = (seeded(seed, i + 1510) - 0.5) * 7.6;
     const flicker = 0.75 + 0.25 * Math.sin(t * 7 + i * 2.3);
@@ -1031,21 +1031,23 @@ const Diyas: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 const CityForeground: React.FC<{seed: number}> = ({seed}) => (
   <>
     {/* Traffic cones on the curb line: story-true foreground pops. */}
-    {Array.from({length: 8}, (_, i) => {
-      const x = i % 2 === 0 ? -3.55 : 3.55;
-      const z = -1.8 + i * 6.6 + seeded(seed, i + 1200) * 1.2;
+    {/* v14: cones x 3.55 h 0.52 loomed giant between low camera and
+        car; smaller, curb-side, sparser. */}
+    {Array.from({length: 6}, (_, i) => {
+      const x = i % 2 === 0 ? -4.45 : 4.45;
+      const z = -0.5 + i * 8.6 + seeded(seed, i + 1200) * 1.2;
       return (
         <group key={`c${i}`} position={[x, 0, z]}>
-          <mesh castShadow position={[0, 0.26, 0]}>
-            <coneGeometry args={[0.19, 0.52, 12]} />
+          <mesh castShadow position={[0, 0.19, 0]}>
+            <coneGeometry args={[0.14, 0.38, 12]} />
             <meshStandardMaterial color="#c65a28" roughness={0.8} />
           </mesh>
-          <mesh position={[0, 0.30, 0]}>
-            <cylinderGeometry args={[0.115, 0.14, 0.1, 12]} />
+          <mesh position={[0, 0.21, 0]}>
+            <cylinderGeometry args={[0.085, 0.105, 0.08, 12]} />
             <meshStandardMaterial color="#e8e4da" roughness={0.8} />
           </mesh>
-          <mesh position={[0, 0.025, 0]}>
-            <boxGeometry args={[0.4, 0.05, 0.4]} />
+          <mesh position={[0, 0.02, 0]}>
+            <boxGeometry args={[0.3, 0.04, 0.3]} />
             <meshStandardMaterial color="#a84c22" roughness={0.9} />
           </mesh>
         </group>
@@ -1081,11 +1083,13 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
 const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
   const geos = useMemo(() => [0, 1, 2].map((v) => pineLeafGeometry(v, true)), []);
   const barkGeo = useMemo(pineBarkGeometry, []);
-  return <>{Array.from({length: 36}, (_, i) => {
+  return <>{Array.from({length: 44}, (_, i) => {
     const sign = seeded(seed, i + 3) < 0.5 ? -1 : 1;
-    const x = sign * (3.15 + seeded(seed, i) * 2.3);
+    // v14: two bands clear of the hook/payoff camera band x 4.8-6.2.
+    const x = sign * (i % 2 === 0 ? 3.0 + seeded(seed, i) * 1.3
+                                  : 6.9 + seeded(seed, i) * 1.8);
     const z = -8 + seeded(seed, i + 50) * 54;
-    const sc = 0.20 + seeded(seed, i + 90) * 0.16;
+    const sc = 0.16 + seeded(seed, i + 90) * 0.12;
     return (
       <group key={i} position={[x, heightAt(x, z, 1) - 0.06, z]} scale={sc}
         rotation={[0, seeded(seed, i + 130) * Math.PI * 2, 0]}>
@@ -1100,6 +1104,25 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
     );
   })}</>;
 };
+
+// v14 flat drift-shadow ellipses: bottom-snow interest at zero height,
+// so no camera wipe is possible however close the lens passes.
+const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
+  <>{Array.from({length: 90}, (_, i) => {
+    const sign = seeded(seed, i + 2000) < 0.5 ? -1 : 1;
+    const x = sign * (2.7 + seeded(seed, i + 2010) * 5.5);
+    const z = -8 + seeded(seed, i + 2020) * 54;
+    const w = 0.5 + seeded(seed, i + 2030) * 1.1;
+    return (
+      <mesh key={i} rotation={[-Math.PI / 2, 0, (seeded(seed, i + 2040) - 0.5) * 0.9]}
+        position={[x, 0.012, z]} scale={[w, w * 0.32, 1]}>
+        <circleGeometry args={[1, 20]} />
+        <meshBasicMaterial color="#7d9cbd" transparent depthWrite={false}
+          opacity={0.07 + seeded(seed, i + 2050) * 0.08} />
+      </mesh>
+    );
+  })}</>
+);
 
 const MOUNTAIN_PALETTE = {low: '#eef4fb', rock: '#4d6076', high: '#fff3e0'};
 const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
@@ -1121,13 +1144,14 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
     <PineForest seed={seed + 40} count={300} minX={12.6} spreadX={24}
       zMin={-12} zMax={58} sMin={3.5} sMax={7.0} snow barkColor="#463322" />
     <ShrubBand seed={seed + 55} count={170} minX={11.9} spreadX={2.8} snow />
-    <Rocks seed={seed + 80} count={85} minX={3.6} spreadX={10} color="#a9bccd" sMax={0.42} />
-    <DryGrass seed={seed + 95} count={560} minX={2.9} spreadX={2.6}
-      palette={['#94835f', '#857452', '#a08e68']} />
+    <Rocks seed={seed + 80} count={110} minX={3.6} spreadX={10} color="#a9bccd" sMax={0.36} />
+    <DryGrass seed={seed + 95} count={900} minX={2.9} spreadX={2.6}
+      palette={['#7d6c4e', '#6e5f44', '#8a7a5a']} />
     <SnowSaplings seed={seed + 97} />
     <Cabin position={[-13.5, heightAt(-13.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
     <Cabin position={[14, heightAt(14, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
     <SnowMounds seed={seed} />
+    <DriftShadows seed={seed} />
     <Clouds seed={seed} t={t} tint="#f4e4d2" />
     <Birds seed={seed} t={t} />
   </>
@@ -1167,14 +1191,14 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       </mesh>
     ))}
     {/* Sun glitter streaks drifting downstream. */}
-    {Array.from({length: 95}, (_, i) => {
-      const z = -10 + ((i * 0.87 + t * 1.1) % 54);
+    {Array.from({length: 160}, (_, i) => {
+      const z = -10 + ((i * 0.53 + t * 1.1) % 54);
       const x = (seeded(seed, i + 400) - 0.5) * 8.6;
       return (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
-          <planeGeometry args={[0.26 + seeded(seed, i) * 0.5, 0.055]} />
+          <planeGeometry args={[0.16 + seeded(seed, i) * 0.32, 0.04]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
-            opacity={0.20 + 0.18 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.15 + 0.13 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
@@ -1197,6 +1221,21 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         </mesh>
       ))}
     </group>
+    {/* v14 ripple rings flat on the water: bottom-frame interest. */}
+    {Array.from({length: 42}, (_, i) => {
+      const phase = (seeded(seed, i + 600) + t * 0.14) % 1;
+      const x = (seeded(seed, i + 610) - 0.5) * 8.4;
+      const z = -8 + seeded(seed, i + 620) * 52;
+      const r = 0.15 + phase * 0.55;
+      return (
+        <mesh key={`rp${i}`} rotation={[-Math.PI / 2, 0, 0]}
+          position={[x, 0.205, z]} scale={[r, r * 0.55, 1]}>
+          <ringGeometry args={[0.86, 1, 26]} />
+          <meshBasicMaterial color="#dff2f2" transparent depthWrite={false}
+            opacity={(1 - phase) * 0.18} />
+        </mesh>
+      );
+    })}
     <BroadleafTrees seed={seed + 9} />
     <ShrubBand seed={seed + 59} count={90} minX={10.1} spreadX={1.8} amp={0} yBase={1.76} />
     <MooredBoats seed={seed} />
@@ -1220,8 +1259,8 @@ const facadeTextures = (variant: number) => {
   const diffuse = document.createElement('canvas'); diffuse.width = w; diffuse.height = h;
   const emissive = document.createElement('canvas'); emissive.width = w; emissive.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
-  const bases = ['#7d6a5e', '#6d7a90', '#85705f', '#77685c', '#5f7086'];
-  d.fillStyle = bases[variant % 3]; d.fillRect(0, 0, w, h);
+  const bases = ['#6d7a90', '#5f7086', '#7d6a5e', '#66788c', '#77685c']; // v14 cooler mix
+  d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h); // v14: was %3, 2 bases never used
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
   blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.12)', 'rgba(255,255,255,0.07)'], 40);
   const cols = [6, 5, 7, 6, 5][variant % 5];
@@ -1425,18 +1464,18 @@ const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
 const MooredBoats: React.FC<{seed: number}> = ({seed}) => (
   <>{Array.from({length: 10}, (_, i) => {
     const side = i % 2 === 0 ? -1 : 1;
-    const x = side * (4.52 + seeded(seed, i + 400) * 0.14);
+    const x = side * (4.9 + seeded(seed, i + 400) * 0.1); // v14 bank-hugging, end-cam clear
     const z = 4.5 + i * 6.1 + seeded(seed, i + 410) * 2;
     const hull = ['#14666e', '#9c5a34', '#7a4a2a', '#2e5f8a'][i % 4];
     return (
-      <group key={i} position={[x, 0.14, z]} scale={0.62}
+      <group key={i} position={[x, 0.08, z]} scale={0.52}
         rotation={[0, (seeded(seed, i + 420) - 0.5) * 0.35, 0]}>
         <mesh castShadow position={[0, 0.10, 0]} scale={[0.52, 0.30, 1.85]}>
           <sphereGeometry args={[1, 14, 10]} />
           <meshStandardMaterial color={hull} roughness={0.8} envMapIntensity={0.4} />
         </mesh>
         <mesh position={[0, 0.34, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.52, 1.85, 1]}>
-          <torusGeometry args={[0.98, 0.045, 8, 32]} />
+          <torusGeometry args={[0.98, 0.035, 8, 32]} />
           <meshStandardMaterial color="#6e4a2c" roughness={0.88} />
         </mesh>
         {[-0.9, 0, 0.9].map((dz) => (
@@ -1609,17 +1648,28 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
           </group>
         );
       })}
+      {/* v14: planters x 5.7 top ~1.02 m sat inside the hook/payoff
+          camera band (x 5.3-5.9, h 0.55) — end shot camera flew into
+          a shrub, ~9.6 s frame fully blocked. Now x 7.9 (free band
+          between camera bands), low box + flat shrub, top ~0.58 m. */}
       {Array.from({length: 14}, (_, i) => (
-        <group key={`pl${i}`} position={[side * 5.7, 0, -6 + i * 4.6 + seeded(seed, i + 90) * 1.4]}>
-          <mesh castShadow receiveShadow position={[0, 0.26, 0]}>
-            <boxGeometry args={[0.85, 0.52, 1.5]} />
+        <group key={`pl${i}`} position={[side * 7.9, 0, -6 + i * 4.6 + seeded(seed, i + 90) * 1.4]}>
+          <mesh castShadow receiveShadow position={[0, 0.17, 0]}>
+            <boxGeometry args={[0.8, 0.34, 1.5]} />
             <meshStandardMaterial color="#6e6258" roughness={0.95} />
           </mesh>
-          <mesh castShadow position={[0, 0.72, 0]} scale={[0.42, 0.30, 0.68]}>
+          <mesh castShadow position={[0, 0.42, 0]} scale={[0.30, 0.16, 0.48]}>
             <icosahedronGeometry args={[1, 1]} />
             <meshStandardMaterial color={['#3f6b3a', '#4d7a42', '#35603a'][i % 3]}
               roughness={0.95} flatShading envMapIntensity={0.35} />
           </mesh>
+          {[-0.4, 0, 0.4].map((dz) => (
+            <mesh key={dz} position={[0.12, 0.56, dz]}>
+              <sphereGeometry args={[0.045, 8, 8]} />
+              <meshStandardMaterial color={['#e86a8a', '#f2c14e', '#e8e4da'][i % 3]}
+                roughness={0.7} emissive="#5a2c14" emissiveIntensity={0.25} />
+            </mesh>
+          ))}
         </group>
       ))}
     </group>
@@ -1701,7 +1751,7 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     <Puddles seed={seed} />
     {Array.from({length: 5}, (_, i) => (
       <StreetLight key={i} leadZ={lead[2]}
-        position={[i % 2 === 0 ? -6.6 : 6.6, 0, 3 + i * 14]} />
+        position={[i % 2 === 0 ? -7.4 : 7.4, 0, 3 + i * 14]} />
     ))}
     <CityForeground seed={seed} />
     {/* v12: signal prop the narration twists on — red, amber, green at

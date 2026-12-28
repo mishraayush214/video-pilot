@@ -38,15 +38,15 @@ interface CamShot {
 // Look height raised (0.9-1.0) + closer radii shrink the empty bottom
 // foreground v5 frames showed (~40% featureless ground/water/asphalt).
 const VEHICLE_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [9.2, 8.2], h: [0.50, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'out'},
+  {until: 0.14, az: [145, 136], r: [9.8, 8.9], h: [0.50, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'out'}, // v14 r+: hook crop khatm
   {until: 0.34, az: [-38, -30], r: [13.0, 11.0], h: [1.7, 1.35], look: [0, 1.10, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 1.08, 0.4], fov: 46, ease: 'track'},
+  {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 1.08, 0.4], fov: 50, ease: 'track'}, // v14 fov+ side crop kam (r+ shopfront ke andar jata)
   // v12: detail shot pulled back — v11 wheel close cropped to a tyre slab
   // filling half the frame; now wheel + front quarter + driver window read.
   {until: 0.66, az: [0, 0], r: [0, 0], h: [0.90, 0.80], look: [0.55, 0.68, 1.15], fov: 46, ease: 'out',
     off: [[5.30, 0.95, 6.50], [4.90, 0.85, 6.00]]},
   {until: 0.84, az: [162, 152], r: [9.2, 8.4], h: [0.42, 0.48], look: [0, 1.12, 0.3], fov: 50, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [9.0, 8.5], h: [0.55, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'inOut'},
+  {until: 1.01, az: [140, 136], r: [9.6, 9.1], h: [0.55, 0.55], look: [0, 1.12, 0.4], fov: 50, ease: 'inOut'},
 ];
 
 // v13 river table: ghat steps rise to a 1.75 m promenade at |x| 9.4, so

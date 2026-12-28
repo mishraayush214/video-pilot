@@ -95,7 +95,7 @@
             "bottom": "pant",
             "bottomColor": "#3a3f4a",
             "headwear": "cap",
-            "headwearColor": "#b8542e",
+            "headwearColor": "#14524e",
             "shoeColor": "#4a3423",
             "height": 1.08,
             "build": 1.18
@@ -103,10 +103,10 @@
           "animation": "steer",
           "followLead": [
             -0.45,
-            0.22,
+            0.16,
             -0.18
           ],
-          "scale": 1.05
+          "scale": 1.12
         }
       ]
     }
