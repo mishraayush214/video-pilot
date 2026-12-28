@@ -69,7 +69,7 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
   ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
 }, [64, 64]);
 const waterTexture = () => canvasTexture((ctx, size) => {
-  ctx.fillStyle = '#35748c'; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#5da9bf'; ctx.fillRect(0, 0, size, size);
   blotches(ctx, size, 29, ['rgba(20,70,92,0.16)', 'rgba(120,180,196,0.12)'], 70);
   for (let i = 0; i < 520; i++) {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
@@ -207,7 +207,7 @@ export const heightAt = (x: number, z: number, amp: number) => {
     + Math.sin(x * 0.045 - z * 0.03) * 5.5
     + Math.sin((x + z) * 0.35) * 0.5;
   const far = Math.max(0, (z - 34) / 26) * 20 * (0.6 + 0.4 * Math.sin(x * 0.08));
-  return v * hills * amp + far - 0.12;
+  return v * hills * amp + far * Math.min(1, amp) - 0.12; // v12: river far-hill scaled too
 };
 
 const Terrain: React.FC<{palette: {low: string; rock: string; high: string}; amp?: number}> =
@@ -810,7 +810,7 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
       e.set((seeded(seed, i + 1340) - 0.5) * 0.4, seeded(seed, i + 1360) * 3,
             (seeded(seed, i + 1350) - 0.5) * 0.4);
       q.setFromEuler(e);
-      v.set(x, heightAt(x, z, 0.75) - 0.05, z);
+      v.set(x, heightAt(x, z, 0.38) - 0.05, z);
       const w = 0.35 + seeded(seed, i + 1370) * 0.5;
       sc.set(w, h, w);
       m4.compose(v, q, sc);
@@ -889,7 +889,7 @@ const BankForeground: React.FC<{seed: number}> = ({seed}) => {
         const x = sign * (5.9 + seeded(seed, i + 1610) * 3.0);
         const z = -8 + seeded(seed, i + 1620) * 54;
         const sc = 0.18 + seeded(seed, i + 1630) * 0.30;
-        const y = heightAt(x, z, 0.75);
+        const y = heightAt(x, z, 0.38);
         return (
           <mesh key={i} castShadow receiveShadow position={[x, y + sc * 0.32, z]}
             scale={[sc, sc * 0.62, sc]} rotation={[0, seeded(seed, i + 1640) * 3, 0]}>
@@ -928,8 +928,8 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
   <>
     {/* Traffic cones on the curb line: story-true foreground pops. */}
     {Array.from({length: 12}, (_, i) => {
-      const x = i % 2 === 0 ? -3.35 : 3.35;
-      const z = -4 + i * 4.4 + seeded(seed, i + 1200) * 1.2;
+      const x = i % 2 === 0 ? -3.62 : 3.62;
+      const z = -1.8 + i * 4.4 + seeded(seed, i + 1200) * 1.2;
       return (
         <group key={`c${i}`} position={[x, 0, z]}>
           <mesh castShadow position={[0, 0.26, 0]}>
@@ -973,7 +973,7 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
 );
 
 const MOUNTAIN_PALETTE = {low: '#eef4fb', rock: '#4d6076', high: '#fff3e0'};
-const RIVER_PALETTE = {low: '#4f7a44', rock: '#5f5e50', high: '#6d94a8'};
+const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
 
 const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   <>
@@ -1009,20 +1009,22 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
   return (
   <>
     <HdriGate intensity={LIGHTING.dawn.envIntensity} />
-    <Terrain palette={RIVER_PALETTE} amp={0.75} />
-    <Ridge z={66} baseH={7} varH={9} color="#68879a" seed={5} />
-    <Ridge z={92} baseH={12} varH={13} color="#93aeb8" seed={9} />
+    <Terrain palette={RIVER_PALETTE} amp={0.38} />
+    {/* v12: no mountain ridges / pine forest — Varanasi is a flat ghat
+        city: sandstone buildings, temple shikharas, broadleaf trees. */}
+    <GhatSkyline seed={seed} />
     {/* v11: teal dawn water with sky reflection — v10 was a black band
         in tracking and a grey slab in front shots. */}
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.18, 14]}>
       <planeGeometry args={[10, 64]} />
-      <meshPhysicalMaterial color="#0a6a8c" map={waterMap} roughness={0.62} metalness={0}
-        clearcoat={0.15} clearcoatRoughness={0.4} envMapIntensity={0.18} />
+      <meshPhysicalMaterial color="#d7edf2" map={waterMap} roughness={0.42} metalness={0}
+        clearcoat={0.3} clearcoatRoughness={0.35} envMapIntensity={0.55}
+        emissive="#123c4c" emissiveIntensity={0.35} />
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
         <planeGeometry args={[1.8, 64]} />
-        <meshStandardMaterial color="#6d7f58" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
+        <meshStandardMaterial color="#9a8d72" map={bankMap} roughness={0.97} envMapIntensity={0.25} />
       </mesh>
     ))}
     {/* Muddy waterline edge so bank/water boundary is not a hard ruler line. */}
@@ -1040,7 +1042,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
           <planeGeometry args={[0.26 + seeded(seed, i) * 0.5, 0.055]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
-            opacity={0.09 + 0.11 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.16 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
@@ -1063,13 +1065,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         </mesh>
       ))}
     </group>
-    <HeroPines seed={seed + 9} count={7} minX={7.6} spreadX={2.2} amp={0.75}
-      barkColor="#463322" />
-    <PineForest seed={seed + 49} count={240} minX={10} spreadX={23}
-      zMin={-12} zMax={56} sMin={3.5} sMax={6.8} amp={0.75} barkColor="#463322" />
-    <ShrubBand seed={seed + 59} count={170} minX={6.0} spreadX={3.2} amp={0.75} />
-    <Rocks seed={seed + 89} count={40} minX={5.2} spreadX={5} amp={0.75} color="#6b6a5e" sMax={0.6} />
-    <Cabin position={[-10, heightAt(-10, 24, 0.75) - 0.1, 24]} rotationY={0.6} scale={1.6} />
+    <BroadleafTrees seed={seed + 9} />
+    <ShrubBand seed={seed + 59} count={120} minX={6.0} spreadX={3.2} amp={0.38} />
+    <MooredBoats seed={seed} />
     <GhatSteps seed={seed} />
     <BankForeground seed={seed} />
     <Diyas seed={seed} t={t} />
@@ -1121,6 +1119,190 @@ const facadeTextures = (variant: number) => {
     return tex;
   };
   return {map: make(diffuse), emissiveMap: make(emissive)};
+};
+
+
+// v12 Varanasi ghat skyline: sandstone/ochre ghat buildings with lit dawn
+// windows, temple shikharas (stepped spire + gold kalash), domed chhatris,
+// broadleaf peepal/banyan trees, moored boats. Replaces the pine forest +
+// cabin + mountain ridges that made v11 read as a Himalayan lake, not
+// Varanasi. Facade texture reuse keeps draw calls low.
+const GhatSkyline: React.FC<{seed: number}> = ({seed}) => {
+  const variants = useMemo(() => [0, 1, 2].map(facadeTextures), []);
+  const walls = ['#f0d9b8', '#e8c9a0', '#f4e2c4', '#e2bd92', '#eed2ac'];
+  return <>{[-1, 1].map((side) => (
+    <group key={side}>
+      {Array.from({length: 8}, (_, i) => {
+        const hgt = 3.9 + seeded(seed + side, i + 200) * 3.4;
+        const wid = 5.4 + seeded(seed + side, i + 210) * 1.8;
+        const x = side * (13.6 + seeded(seed + side, i + 220) * 2.4);
+        const z = -9 + i * 7.6 + seeded(seed + side, i + 230) * 1.6;
+        const tex = variants[(i + (side > 0 ? 1 : 0)) % 3];
+        const temple = i % 3 === 1;
+        return (
+          <group key={i} position={[x, 0, z]}>
+            <mesh receiveShadow castShadow position={[0, hgt / 2, 0]}>
+              <boxGeometry args={[wid, hgt, 6.4]} />
+              <meshStandardMaterial map={tex.map} color={walls[i % walls.length]}
+                emissive="#ffca8a" emissiveMap={tex.emissiveMap}
+                emissiveIntensity={0.38} roughness={0.94} envMapIntensity={0.3} />
+            </mesh>
+            {/* Flat-roof parapet */}
+            <mesh position={[0, hgt + 0.14, 0]}>
+              <boxGeometry args={[wid + 0.24, 0.28, 6.64]} />
+              <meshStandardMaterial color="#8a6c4c" roughness={0.95} />
+            </mesh>
+            {temple ? (
+              <group position={[-side * (wid / 2 - 1.1), hgt, 0]}>
+                {[0, 1, 2, 3].map((s) => (
+                  <mesh key={s} castShadow position={[0, 0.55 + s * 0.85, 0]}>
+                    <boxGeometry args={[2.3 - s * 0.42, 1.05, 2.3 - s * 0.42]} />
+                    <meshStandardMaterial color={s % 2 ? '#c97e52' : '#b5533c'}
+                      roughness={0.9} flatShading />
+                  </mesh>
+                ))}
+                <mesh castShadow position={[0, 4.35, 0]}>
+                  <coneGeometry args={[0.55, 1.15, 8]} />
+                  <meshStandardMaterial color="#a84a34" roughness={0.85} flatShading />
+                </mesh>
+                <mesh position={[0, 5.12, 0]}>
+                  <sphereGeometry args={[0.17, 10, 10]} />
+                  <meshStandardMaterial color="#e8b64c" roughness={0.35} metalness={0.7}
+                    emissive="#8a5c14" emissiveIntensity={0.4} />
+                </mesh>
+              </group>
+            ) : i % 3 === 2 ? (
+              /* Domed chhatri pavilion on the roof */
+              <group position={[0, hgt + 0.28, 0]}>
+                {[-0.8, 0.8].map((dx) => [-0.8, 0.8].map((dz) => (
+                  <mesh key={`${dx}${dz}`} position={[dx, 0.55, dz]}>
+                    <cylinderGeometry args={[0.09, 0.09, 1.1, 7]} />
+                    <meshStandardMaterial color="#d8c49c" roughness={0.9} />
+                  </mesh>
+                )))}
+                <mesh castShadow position={[0, 1.45, 0]} scale={[1, 0.78, 1]}>
+                  <sphereGeometry args={[1.25, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                  <meshStandardMaterial color="#9c5a40" roughness={0.9} flatShading />
+                </mesh>
+              </group>
+            ) : null}
+          </group>
+        );
+      })}
+      {/* Far-bank low silhouette line so the horizon is city, not void */}
+      <mesh position={[side * 30, 2.2, 16]}>
+        <boxGeometry args={[10, 4.4, 78]} />
+        <meshStandardMaterial color="#a68a68" roughness={1} envMapIntensity={0.2} />
+      </mesh>
+    </group>
+  ))}</>;
+};
+
+// Broadleaf trees (peepal/banyan): thick trunk + clustered round canopy,
+// the tree shape Varanasi ghats actually have — not conifer tiers.
+const BroadleafTrees: React.FC<{seed: number}> = ({seed}) => (
+  <>{Array.from({length: 22}, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (9.6 + seeded(seed, i + 300) * 2.8);
+    const z = -8 + seeded(seed, i + 310) * 54;
+    const s = 0.78 + seeded(seed, i + 320) * 0.42;
+    const y = heightAt(x, z, 0.38);
+    return (
+      <group key={i} position={[x, y - 0.1, z]} scale={s}>
+        <mesh castShadow position={[0, 1.15, 0]}>
+          <cylinderGeometry args={[0.13, 0.24, 2.3, 8]} />
+          <meshStandardMaterial color="#5a4230" roughness={0.95} />
+        </mesh>
+        {[[0, 3.05, 0, 1.45], [-0.95, 2.6, 0.3, 1.0], [0.95, 2.7, -0.25, 1.05],
+          [0.25, 2.55, 0.85, 0.9], [-0.3, 2.6, -0.85, 0.92]].map(([dx, dy, dz, r], j) => (
+          <mesh key={j} castShadow position={[dx, dy, dz]} scale={[1, 0.82, 1]}>
+            <icosahedronGeometry args={[r, 1]} />
+            <meshStandardMaterial roughness={0.95} flatShading envMapIntensity={0.32}
+              color={['#3f6b3a', '#4d7a42', '#35603a', '#5a8448'][(i + j) % 4]} />
+          </mesh>
+        ))}
+      </group>
+    );
+  })}</>
+);
+
+// Moored wooden boats along both ghats: hull + rim + bench, story-true
+// foreground/midground dressing on the water edge.
+const MooredBoats: React.FC<{seed: number}> = ({seed}) => (
+  <>{Array.from({length: 10}, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (4.48 + seeded(seed, i + 400) * 0.22);
+    const z = -3.2 + i * 5.6 + seeded(seed, i + 410) * 2;
+    const hull = ['#14666e', '#b85c1e', '#7a4a2a', '#2e5f8a'][i % 4];
+    return (
+      <group key={i} position={[x, 0.16, z]} scale={0.78}
+        rotation={[0, (seeded(seed, i + 420) - 0.5) * 0.35, 0]}>
+        <mesh castShadow position={[0, 0.14, 0]} scale={[0.52, 0.30, 1.85]}>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshStandardMaterial color={hull} roughness={0.8} envMapIntensity={0.4} />
+        </mesh>
+        <mesh position={[0, 0.36, 0]}>
+          <boxGeometry args={[0.86, 0.07, 3.1]} />
+          <meshStandardMaterial color="#8a6a48" roughness={0.92} />
+        </mesh>
+        {[-0.9, 0, 0.9].map((dz) => (
+          <mesh key={dz} position={[0, 0.42, dz]}>
+            <boxGeometry args={[0.8, 0.05, 0.3]} />
+            <meshStandardMaterial color="#a8845c" roughness={0.92} />
+          </mesh>
+        ))}
+      </group>
+    );
+  })}</>
+);
+
+// v12 traffic signal: pole + arm over the road + 3-lamp housing facing
+// -Z (toward the approaching car/camera). Phase is story-timed: red
+// while the narration says the car is stuck, amber 6.0-6.3 s, green from
+// 6.3 s when the caption says "signal hara" (city captionChunkStarts).
+const TrafficSignal: React.FC<{position: [number, number, number]; t: number;
+  rotationY?: number}> = ({position, t, rotationY = 0}) => {
+  const phase = t < 6.0 ? 0 : t < 6.3 ? 1 : 2;
+  const lamps = [
+    {y: 0.36, on: '#ff3b30', off: '#4a2320'},
+    {y: 0, on: '#ffb340', off: '#4a3a20'},
+    {y: -0.36, on: '#2ee66b', off: '#1e4030'},
+  ];
+  const armDir = position[0] > 0 ? -1 : 1;
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh castShadow position={[0, 2.1, 0]}>
+        <cylinderGeometry args={[0.045, 0.06, 4.2, 10]} />
+        <meshStandardMaterial color="#2e3236" roughness={0.55} metalness={0.6} />
+      </mesh>
+      <mesh castShadow position={[armDir * 0.85, 4.18, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.035, 0.035, 1.7, 8]} />
+        <meshStandardMaterial color="#2e3236" roughness={0.55} metalness={0.6} />
+      </mesh>
+      <group position={[armDir * 1.55, 3.55, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.42, 1.18, 0.34]} />
+          <meshStandardMaterial color="#1c1f22" roughness={0.7} />
+        </mesh>
+        {lamps.map((lamp, i) => (
+          <group key={i} position={[0, lamp.y, -0.19]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.135, 0.135, 0.05, 18]} />
+              <meshStandardMaterial color={phase === i ? lamp.on : lamp.off}
+                emissive={lamp.on} emissiveIntensity={phase === i ? 2.6 : 0.04}
+                toneMapped={phase !== i} roughness={0.4} />
+            </mesh>
+            {phase === i ? (
+              <sprite position={[0, 0, -0.12]} scale={[0.85, 0.85, 1]}>
+                <spriteMaterial map={softDotTexture()} color={lamp.on} transparent
+                  opacity={0.4} depthWrite={false} />
+              </sprite>
+            ) : null}
+          </group>
+        ))}
+      </group>
+    </group>
+  );
 };
 
 const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
@@ -1233,6 +1415,11 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
         position={[i % 2 === 0 ? -5.3 : 5.3, 0, -3 + i * 11.5]} />
     ))}
     <CityForeground seed={seed} />
+    {/* v12: signal prop the narration twists on — red, amber, green at
+        6.3 s exactly when the caption says "signal hara". */}
+    <TrafficSignal position={[4.65, 0, 10]} t={t} />
+    <TrafficSignal position={[4.65, 0, 24]} t={t} />
+    <TrafficSignal position={[-4.65, 0, 17]} t={t} rotationY={Math.PI} />
     <Clouds seed={seed + 11} t={t} tint="#c9a58e" />
   </>
   );

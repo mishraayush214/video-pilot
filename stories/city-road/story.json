@@ -51,7 +51,7 @@
           ],
           "animation": "drive",
           "scale": 1.0,
-          "paint": "#2f7fd0",
+          "paint": "#1f5fa8",
           "rotationY": 0
         }
       ],
@@ -87,19 +87,22 @@
             "hairStyle": "wavy",
             "hairColor": "#17120f",
             "outfit": "shirt",
-            "outfitColor": "#2f6fb8",
+            "outfitColor": "#8c2f39",
             "outfitAccent": "#dfe8f2",
             "bottom": "pant",
             "bottomColor": "#2e3440",
             "headwear": "none",
-            "shoeColor": "#26221f"
+            "shoeColor": "#26221f",
+            "height": 1.08,
+            "build": 1.14
           },
           "animation": "steer",
           "followLead": [
-            -0.38,
-            0.18,
+            -0.4,
+            0.14,
             0.15
-          ]
+          ],
+          "scale": 1.1
         }
       ]
     }

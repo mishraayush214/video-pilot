@@ -23,9 +23,9 @@ const upgradeMaterials = (root: THREE.Object3D, paint?: string, keepMap?: boolea
     if (!m || !('roughness' in m)) return;
     const name = (m.name || '').toLowerCase();
     if (name.includes('glass')) {
-      mesh.material = new THREE.MeshPhysicalMaterial({color: '#7fb2c9', roughness: 0.08,
+      mesh.material = new THREE.MeshPhysicalMaterial({color: '#9fc9dc', roughness: 0.08,
         metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.0,
-        transparent: true, opacity: 0.42}); // v11 2.5D: driver character dikhe
+        transparent: true, opacity: 0.26}); // v11 2.5D: driver character dikhe
     } else if (name.includes('black')) {
       // Tyre rubber.
       mesh.material = new THREE.MeshStandardMaterial({color: '#232527',
@@ -51,7 +51,7 @@ const upgradeMaterials = (root: THREE.Object3D, paint?: string, keepMap?: boolea
         // shade lighter than the curved body in side shots (v9 city sheet,
         // 0.8x was not enough). Doors: 0.62x paint, rougher, no clearcoat,
         // low env so they sit at body value.
-        color: paint ? new THREE.Color(paint).multiplyScalar(isDoor ? 0.88 : 1.12)
+        color: paint ? new THREE.Color(paint).multiplyScalar(isDoor ? 0.94 : 1.0)
           : (m.map ? '#ffffff' : m.color),
         roughness: keepMap ? 0.55 : isDoor ? 0.85 : 0.68, metalness: 0,
         clearcoat: keepMap ? 0.35 : isDoor ? 0 : 0.12, clearcoatRoughness: 0.3,

@@ -41,8 +41,10 @@ const VEHICLE_10S: CamShot[] = [
   {until: 0.14, az: [145, 136], r: [9.8, 8.6], h: [0.50, 0.55], look: [0, 1.00, 0.4], fov: 50, ease: 'out'},
   {until: 0.34, az: [-38, -30], r: [13.0, 11.0], h: [1.7, 1.35], look: [0, 1.00, 1.0], fov: 48, ease: 'inOut'},
   {until: 0.52, az: [78, 98], r: [11.0, 10.4], h: [0.60, 0.55], look: [0, 0.95, 0.4], fov: 46, ease: 'track'},
-  {until: 0.66, az: [0, 0], r: [0, 0], h: [0.45, 0.40], look: [0.87, 0.50, 1.54], fov: 42, ease: 'out',
-    off: [[3.90, 0.50, 5.00], [3.50, 0.45, 4.50]]},
+  // v12: detail shot pulled back — v11 wheel close cropped to a tyre slab
+  // filling half the frame; now wheel + front quarter + driver window read.
+  {until: 0.66, az: [0, 0], r: [0, 0], h: [0.90, 0.80], look: [0.55, 0.68, 1.15], fov: 46, ease: 'out',
+    off: [[5.30, 0.95, 6.50], [4.90, 0.85, 6.00]]},
   {until: 0.84, az: [162, 152], r: [9.6, 8.6], h: [0.38, 0.45], look: [0, 1.00, 0.3], fov: 50, ease: 'out'},
   {until: 1.01, az: [140, 136], r: [9.4, 8.8], h: [0.55, 0.55], look: [0, 1.00, 0.4], fov: 50, ease: 'inOut'},
 ];
@@ -50,8 +52,8 @@ const VEHICLE_10S: CamShot[] = [
 // River variant: radius x1.02 (loop-1 stills: boat hull is long, x0.92
 // cropped it), height +0.15, wheel close becomes a bow/wake close.
 const RIVER_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 3
-  ? {...s, h: [0.75, 0.65] as [number, number], look: [0, 0.65, 1.4] as [number, number, number],
-     off: [[4.2, 0.80, 5.2], [3.8, 0.70, 4.7]] as CamShot['off']}
+  ? {...s, h: [1.15, 1.05] as [number, number], look: [0, 0.72, 1.0] as [number, number, number],
+     off: [[5.5, 1.20, 6.7], [5.1, 1.10, 6.2]] as CamShot['off']}
   : {...s, r: [s.r[0] * 1.02, s.r[1] * 1.02] as [number, number],
      h: [s.h[0] + 0.15, s.h[1] + 0.15] as [number, number],
      look: [s.look[0], Math.min(s.look[1], 0.85), s.look[2]] as [number, number, number]});

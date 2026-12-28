@@ -337,3 +337,23 @@ faded cheap khatm. Voice bake-off: Chatterbox Multilingual V3 Hindi MIT
 choose (Kokoro grade-C ceiling, XTTS/F5/MMS/Piper licence FAIL), CI sample
 ASR word-exact verify, ex0.7. Story v11 emotion+visible twist. Env v11
 saturated sharp. Character procedural system wire teeno story.
+
+## Engine v12 — v11 faults fix loop (2026-12-28)
+V11 faults (frames khud judge): jeep paint zyada red slab, driver window
+me chhota, wheel close crop, river pine Varanasi-wrong + water dark,
+city signal prop missing. Fixes: mountain paint teal #0e7a72 + jacket
+orange contrast, city paint deeper blue, paint multiplier 1.12->1.0,
+grade saturation 1.38->1.22; driver scale 1.10 + followLead y 0.14
+(round1 y0.30/scale1.16 me cap roof ke upar tha, still me pakda, fix),
+glass opacity 0.42->0.26; wheel/bow detail shot pull-back (off
+5.3/6.5, look front-quarter) — tyre slab crop khatm; river pine forest/
+hero pines/cabin/ridges hataye, Varanasi ghat skyline (sandstone
+buildings, temple shikhara+kalash, chhatri dome, broadleaf peepal,
+moored boats), water map x colour double-multiply dark tha — map base
+halka + colour near-white + emissive, paani ab dawn blue; terrain amp
+0.38 + far-hill scale (sand slope fault); city TrafficSignal prop
+(red -> amber 6.0 -> green 6.3s, caption "signal hara" sync), far-side
+signal twist camera ki taraf, pole camera corridor se bahar.
+Voice/story/caption timing v11 wale hi (Chatterbox Hindi ex0.7, ASR
+timing) — is loop me audio change nahi. Still review 12 frames.
+Industry-ready verdict CI dense frames ke baad.
