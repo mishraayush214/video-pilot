@@ -395,9 +395,9 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
     const len = 46 + seeded(i, 407) * 120;
     const sway = (seeded(i, 409) - 0.5) * 7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.17)'
-      : i % 4 === 1 ? 'rgba(190,228,240,0.15)' : 'rgba(6,34,54,0.22)';
-    ctx.lineWidth = 6 + seeded(i, 411) * 9; // tile chhota: patli line ghul jaati thi
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.26)' // v33 streak saaf
+      : i % 4 === 1 ? 'rgba(190,228,240,0.22)' : 'rgba(6,34,54,0.26)';
+    ctx.lineWidth = 7 + seeded(i, 411) * 10; // tile chhota: patli line ghul jaati thi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
@@ -2187,11 +2187,11 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={`lr${i}`} rotation={[-Math.PI / 2, 0,
             (seeded(seed, i + 2720) - 0.5) * 0.1]}
           position={[x, 0.204, z]}>
-          <planeGeometry args={[0.22 + seeded(seed, i + 2730) * 0.2,
-            0.9 + seeded(seed, i + 2740) * 1.4]} />
+          <planeGeometry args={[0.26 + seeded(seed, i + 2730) * 0.20,
+            1.1 + seeded(seed, i + 2740) * 1.7]} />
           <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#ffd9a0' : '#ffb46b'}
-            opacity={0.10 + seeded(seed, i + 2750) * 0.08} /> {/* v32 column saaf */}
+            opacity={0.14 + seeded(seed, i + 2750) * 0.08} /> {/* v33 column aur saaf */}
         </mesh>
       );
     })}
@@ -2215,10 +2215,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <mesh key={`eg${x}-${i}`} rotation={[-Math.PI / 2, 0, 0]}
         position={[x + (seeded(seed, i + 2900) - 0.5) * 0.22, 0.207,
           -9 + i * 2.1 + seeded(seed, i + 2910) * 0.9]}>
-        <planeGeometry args={[0.30, 1.5 + seeded(seed, i + 2920) * 1.1]} />
+        <planeGeometry args={[0.38, 1.7 + seeded(seed, i + 2920) * 1.3]} />
         <meshBasicMaterial color="#ffd9a0" transparent depthWrite={false}
           map={softDotTexture()}
-          opacity={0.10 + 0.08 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))} />
+          opacity={0.14 + 0.09 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))} />
       </mesh>
     )))}
     <BroadleafTrees seed={seed + 9} />

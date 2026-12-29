@@ -334,6 +334,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const skinShade = new THREE.Color(cfg.skin).multiplyScalar(0.80).getStyle();
   const skinDeep = new THREE.Color(cfg.skin).multiplyScalar(0.66).getStyle();
   const hair = cfg.hairColor;
+  const hairSoft = new THREE.Color(hair).multiplyScalar(1.4).getStyle(); // v33 sideburn halka, kala patch nahi
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
     <group position={[0, 0.13, 0]} scale={2.04}>{/* v25: chehra aur bada, side/wide me saaf padhe */}
@@ -349,8 +350,14 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <Ball pos={[s * 0.104, -0.012, -0.004]} radii={[0.020, 0.036, 0.029]} color={cfg.skin} roughness={0.52} /> {/* v26 kaan profile me saaf */}
           <Ball pos={[s * 0.118, -0.010, -0.002]} radii={[0.008, 0.020, 0.016]} color={skinShade} roughness={0.6} />
           {cfg.hairStyle !== 'bald' ? (
-            <Box pos={[s * 0.101, 0.032, 0.026]} size={[0.016, 0.052, 0.024]}
-              color={hair} radius={0.008} rotation={[0.10, 0, s * 0.06]} roughness={0.68} />
+            /* v33 sideburn tapered: upar chauda hair se juda, neeche
+               patla nok — v32 ka seedha kala Box patch gaya. */
+            <group>
+              <Ball pos={[s * 0.100, 0.048, 0.016]} radii={[0.012, 0.030, 0.017]}
+                color={hairSoft} roughness={0.68} rotation={[0.16, 0, s * 0.05]} />
+              <Ball pos={[s * 0.099, 0.010, 0.022]} radii={[0.009, 0.019, 0.011]}
+                color={hairSoft} roughness={0.68} rotation={[0.10, 0, s * 0.04]} />
+            </group>
           ) : null}
           <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.026, 0.016, 0.010]}>
             <sphereGeometry args={[1, 14, 10]} />
