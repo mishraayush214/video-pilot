@@ -539,15 +539,27 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
               dhalaan — helmet gumbad ki gol simetri toote. */}
           <Ball pos={[-0.082, 0.096, 0.018]} radii={[0.034, 0.040, 0.062]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
           <Ball pos={[0.086, 0.072, -0.006]} radii={[0.030, 0.034, 0.058]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
+          {/* v42 fringe Box band gaya (helmet kinara ki sabse saaf
+              nishani): teen sweep clump, beech maang-gap, unchai
+              alag — maathe par baal ki disha padhe, patti nahi.
+              Brow y 0.058-0.079 se upar hi rahe. */}
           {cfg.hairStyle === 'short' ? (
-            <Box pos={[-0.012, 0.104, 0.074]} size={[0.152, 0.036, 0.046]} color={hair}
-              radius={0.016} rotation={[-0.52, 0.06, 0.10]} roughness={0.68} />
+            <group>
+              {[[-0.052, 0.118, 0.30], [0.0, 0.128, 0.06], [0.052, 0.114, -0.22]].map(([x, y, rz], i) => (
+                <Ball key={`fr${i}`} pos={[x, y, 0.062]}
+                  radii={[0.036, 0.017, 0.034]} color={i === 1 ? hairSoft : hair}
+                  roughness={0.72} rotation={[0.42, x * 1.8, rz]} />
+              ))}
+            </group>
           ) : null}
           {cfg.hairStyle === 'side-part' ? (
-            // v18 fringe uncha/patla: boatman brows alag dikhen, kala
-            // band na lage (brow y 0.058-0.079, fringe bottom ~0.10).
-            <Box pos={[0.022, 0.134, 0.062]} size={[0.164, 0.026, 0.044]} color={hair}
-              radius={0.012} rotation={[-0.58, -0.05, -0.19]} roughness={0.68} />
+            <group>
+              {[[-0.058, 0.122, 0.38], [-0.006, 0.134, 0.10], [0.050, 0.126, -0.30]].map(([x, y, rz], i) => (
+                <Ball key={`fr${i}`} pos={[x, y, 0.058]}
+                  radii={[0.038, 0.016, 0.034]} color={i === 1 ? hairSoft : hair}
+                  roughness={0.72} rotation={[0.46, x * 1.8, rz]} />
+              ))}
+            </group>
           ) : null}
           {cfg.hairStyle === 'wavy' ? (
             <group>

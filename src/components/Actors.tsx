@@ -94,22 +94,29 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
 
 const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vDustY;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vDustPos;')
     .replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nvDustY = (modelMatrix * vec4(position, 1.0)).y;');
+      '#include <begin_vertex>\nvDustPos = (modelMatrix * vec4(position, 1.0)).xyz;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying float vDustY;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vDustPos;')
     .replace('#include <color_fragment>', `#include <color_fragment>
-      float dustF = smoothstep(0.85, 0.18, vDustY) * 0.34;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.38, 0.33), dustF);`)
+      float dustF = smoothstep(0.85, 0.18, vDustPos.y) * 0.34;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.38, 0.33), dustF);
+      // v42 slab side toote: beltline par naram highlight band,
+      // neeche rocker gehra, aur lambai par halka panel-tone farak —
+      // ek-rang bada dabba side na lage (jeep + gaadi dono).
+      float belt = exp(-pow((vDustPos.y - 1.0) * 4.2, 2.0)) * 0.11;
+      float rocker = smoothstep(0.62, 0.30, vDustPos.y) * 0.15;
+      float panelTone = sin(vDustPos.z * 1.7 + sin(vDustPos.x * 3.1) * 1.3) * 0.022;
+      diffuseColor.rgb *= 1.0 + belt - rocker + panelTone;`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor
-        + smoothstep(0.85, 0.18, vDustY) * 0.28, 0.0, 1.0);`);
+        + smoothstep(0.85, 0.18, vDustPos.y) * 0.28, 0.0, 1.0);`);
 };
 const paintMat = (paint: string, rough = 0.36) => ( // v22 paint reflection saaf
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
     clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05}
-    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v28-dust'} />
+    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v42-dust'} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />

@@ -785,7 +785,11 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   }
   for (let v = 0; v < pos.count; v++) {
     const yK = (pos.getY(v) - minY) / Math.max(0.001, maxY - minY);
-    const jitter = 0.74 + seeded(variant * 57 + tierT * 13, v * 7 + 3) * 0.52; // v36 rang patchy
+    // v42 rang sector-wise (per-vertex random nahi): nokile shard
+    // patch ki jagah tehni-hisse jaisa naram farak.
+    const sector = Math.floor(((Math.atan2(pos.getZ(v), pos.getX(v)) + Math.PI) /
+      (Math.PI * 2)) * 7);
+    const jitter = 0.80 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.40;
     c.copy(base).multiplyScalar(jitter * (0.72 + yK * 0.38));
     if (snow) {
       // Snow settles on upper tier surfaces, patchy per vertex.
@@ -815,14 +819,19 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     const r = 0.39 * Math.pow(1 - t * 0.60, 0.92) * // v37 chauda: gap/trunk kam
       (0.80 + seeded(variant * 31 + i, 5) * 0.44);
     const h = 0.38 - t * 0.10; // v37 overlap: tier disc kam
-    const g = new THREE.ConeGeometry(r, h, 13, 1, true); // v40 radial zyada, kinara gol
+    // v42 curved tier profile: 2 height segment, beech ring bahar
+    // phoola — seedhi cone diwaar (nokila triangle) ki jagah gol
+    // tehni-mass padhe. Radial 13->11, tri lagbhag wahi.
+    const g = new THREE.ConeGeometry(r, h, 11, 2, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
+      const tY = (y + h / 2) / h; // 0 rim, 1 nok
+      const bulge = 1 + Math.sin(tY * Math.PI) * 0.17;
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = 0.92 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.12; // v40 sector aur sankra (max v39 jitna hi), shard nok kam
+      const j = (0.92 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.12) * bulge;
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
