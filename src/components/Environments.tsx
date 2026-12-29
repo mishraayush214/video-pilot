@@ -822,11 +822,11 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const rim = y < -h / 2 + 0.01;
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = 0.80 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.34; // v37 shard kam
+      const j = 0.88 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.20; // v38 shard aur kam
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.055); // v37 nok-droop kam
+        seeded(variant + i, sector + 120) * 0.038); // v38 nok-droop aur kam
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -843,9 +843,9 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     for (let b = 0; b < branches; b++) {
       const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
       const br = r * (0.55 + seeded(variant + i, b + 910) * 0.45);
-      const bl = 0.20 + seeded(variant + i, b + 930) * 0.16;
+      const bl = 0.17 + seeded(variant + i, b + 930) * 0.12; // v38 branch chhota
       const branch = new THREE.ConeGeometry(
-        0.058 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5),
+        0.068 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v38 branch mota, shard nok kam
         bl, 5, 1, true);
       branch.rotateZ(-1.55 - seeded(variant + i, b + 950) * 0.45);
       branch.rotateY(-a);
@@ -1870,9 +1870,9 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
     const z = -8 + seeded(seed, i + 50) * 54;
     // v19: akela chhota sapling ajeeb lagta tha — scale bada + neeche
     // snow mound base; castShadow off (render time, itna chhota hai).
-    const sc = 0.22 + seeded(seed, i + 90) * 0.14;
+    const sc = 0.19 + seeded(seed, i + 90) * 0.11; // v38 sapling chhota, khilona kam
     return (
-      <group key={i} position={[x, heightAt(x, z, 1) - 0.06, z]} scale={sc}
+      <group key={i} position={[x, heightAt(x, z, 1) - 0.10, z]} // v38 barf me dhansa scale={sc}
         rotation={[0, seeded(seed, i + 130) * Math.PI * 2, 0]}>
         <mesh position={[0, 0.05, 0]} scale={[1.15, 0.28, 1.15]} receiveShadow>
           <sphereGeometry args={[1, 12, 8]} />

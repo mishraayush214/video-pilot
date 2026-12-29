@@ -512,24 +512,28 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
         <group>
           {/* v37 baal volume: dome uncha + do sweep ridge — flat
               cap-jaisa kam, baal ki disha padhe. */}
-          <Ball pos={[0, 0.074, -0.032]} radii={[0.108, 0.104, 0.114]} color={hair} roughness={0.68} />
-          <Ball pos={[-0.038, 0.154, -0.010]} radii={[0.058, 0.030, 0.082]} color={hairSoft} roughness={0.68} rotation={[0.22, 0.25, 0.10]} />
-          <Ball pos={[0.040, 0.146, -0.028]} radii={[0.052, 0.028, 0.076]} color={hair} roughness={0.68} rotation={[0.26, -0.20, -0.08]} />
+          <Ball pos={[0.006, 0.078, -0.038]} radii={[0.104, 0.100, 0.112]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
+          <Ball pos={[-0.034, 0.158, 0.002]} radii={[0.056, 0.028, 0.086]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} />
+          <Ball pos={[0.044, 0.142, -0.040]} radii={[0.050, 0.026, 0.078]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
           {[-1, 1].map((s) => (
             // v26 side hair peeche/chhota: profile me gaal/kaan dhake nahi.
             <Ball key={s} pos={[s * 0.094, 0.036, -0.052]} radii={[0.028, 0.042, 0.050]}
               color={hair} roughness={0.68} />
           ))}
           <Ball pos={[0, 0.045, -0.082]} radii={[0.1, 0.085, 0.045]} color={hair} roughness={0.68} />
+          {/* v38 asymmetric sweep: ek taraf uncha, dusri taraf neeche
+              dhalaan — helmet gumbad ki gol simetri toote. */}
+          <Ball pos={[-0.082, 0.096, 0.018]} radii={[0.034, 0.040, 0.062]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
+          <Ball pos={[0.086, 0.072, -0.006]} radii={[0.030, 0.034, 0.058]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
           {cfg.hairStyle === 'short' ? (
-            <Box pos={[0, 0.100, 0.076]} size={[0.160, 0.040, 0.046]} color={hair}
-              radius={0.016} rotation={[-0.48, 0, 0]} roughness={0.68} />
+            <Box pos={[-0.012, 0.104, 0.074]} size={[0.152, 0.036, 0.046]} color={hair}
+              radius={0.016} rotation={[-0.52, 0.06, 0.10]} roughness={0.68} />
           ) : null}
           {cfg.hairStyle === 'side-part' ? (
             // v18 fringe uncha/patla: boatman brows alag dikhen, kala
             // band na lage (brow y 0.058-0.079, fringe bottom ~0.10).
-            <Box pos={[0.018, 0.132, 0.064]} size={[0.170, 0.028, 0.044]} color={hair}
-              radius={0.012} rotation={[-0.54, 0, -0.13]} roughness={0.68} />
+            <Box pos={[0.022, 0.134, 0.062]} size={[0.164, 0.026, 0.044]} color={hair}
+              radius={0.012} rotation={[-0.58, -0.05, -0.19]} roughness={0.68} />
           ) : null}
           {cfg.hairStyle === 'wavy' ? (
             <group>
