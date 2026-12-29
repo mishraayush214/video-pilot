@@ -103,7 +103,7 @@ const darkMat = (color = '#22262b', rough = 0.8) => (
 const RBox: React.FC<{pos: [number, number, number]; size: [number, number, number];
   rot?: [number, number, number]; children: React.ReactNode}> = ({pos, size, rot, children}) => (
   <RoundedBox castShadow receiveShadow args={size}
-    radius={Math.min(0.11, Math.min(...size) / 2.05)} smoothness={4} // v22 bevel bada: toy kinara kam
+    radius={Math.min(0.14, Math.min(...size) / 2.05)} smoothness={4} // v23 bevel aur bada
     position={pos} rotation={rot}>
     {children}
   </RoundedBox>
@@ -264,13 +264,13 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
   <group>
     {/* Body tub + bonnet (short, upright: jeep, not van). */}
     <RBox pos={[0, 0.80, -0.15]} size={[1.84, 0.64, 3.9]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 1.10, 1.42]} size={[1.72, 0.15, 1.30]} rot={[0.045, 0, 0]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 1.08, 1.42]} size={[1.64, 0.14, 1.30]} rot={[0.09, 0, 0]}>{paintMat(paint)}</RBox>
     {/* Snow dusting on bonnet + tub top edges. */}
     <RBox pos={[0.18, 1.185, 1.35]} size={[1.15, 0.035, 0.95]} rot={[0.045, 0, 0]}>
       <meshStandardMaterial color="#eef4fb" roughness={0.95} envMapIntensity={0.35} />
     </RBox>
     {/* Front face: grille slats, round headlights, indicators, bumper. */}
-    <RBox pos={[0, 0.84, 1.96]} size={[1.66, 0.58, 0.14]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.82, 1.96]} size={[1.58, 0.54, 0.14]} rot={[0.06, 0, 0]}>{paintMat(paint)}</RBox>
     {[-0.3, -0.15, 0, 0.15, 0.3].map((x) => (
       <mesh key={x} position={[x, 0.84, 2.04]}>
         <boxGeometry args={[0.07, 0.42, 0.03]} />
@@ -449,8 +449,8 @@ const chromeMat = (
 
 const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
   const body = useMemo(() => loftGeometry([
-    {z: 2.18, w: 0.80, y0: 0.34, y1: 0.80, topW: 0.60},
-    {z: 1.95, w: 0.88, y0: 0.28, y1: 0.88, topW: 0.68},
+    {z: 2.18, w: 0.76, y0: 0.36, y1: 0.74, topW: 0.54},
+    {z: 1.95, w: 0.86, y0: 0.28, y1: 0.84, topW: 0.64},
     {z: 1.45, w: 0.91, y0: 0.26, y1: 0.96, topW: 0.72},
     {z: 0.90, w: 0.92, y0: 0.26, y1: 1.00, topW: 0.74},
     {z: 0.00, w: 0.92, y0: 0.26, y1: 1.01, topW: 0.74},
@@ -462,8 +462,8 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
   // chauda, A/C pillars tak slope; neeche dark headliner.
   const roof = useMemo(() => loftGeometry([
     {z: 0.50, w: 0.71, y0: 1.58, y1: 1.74, topW: 0.54},
-    {z: 0.12, w: 0.73, y0: 1.64, y1: 1.81, topW: 0.57},
-    {z: -0.62, w: 0.72, y0: 1.64, y1: 1.81, topW: 0.56},
+    {z: 0.12, w: 0.70, y0: 1.62, y1: 1.78, topW: 0.52},
+    {z: -0.62, w: 0.69, y0: 1.62, y1: 1.78, topW: 0.51},
     {z: -1.08, w: 0.63, y0: 1.54, y1: 1.69, topW: 0.47},
   ]), []); // v21 roof neeche/rear taper, toy-hatch kam
   return (

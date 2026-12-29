@@ -46,13 +46,13 @@ interface CamShot {
 // v18 look height wide/side shots me halka aur upar (1.20->1.27):
 // bottom plain band sikude, subject top cut nahi (still verify).
 const VEHICLE_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [8.8, 8.1], h: [0.82, 0.88], look: [-0.15, 1.36, 0.4], fov: 50, ease: 'out'}, // v22 look upar+paas: bottom band sikuda
-  {until: 0.34, az: [-38, -30], r: [11.6, 10.0], h: [1.7, 1.4], look: [0, 1.40, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [78, 98], r: [9.8, 9.2], h: [1.08, 1.02], look: [0, 1.58, 0.4], fov: 50, ease: 'track'}, // v22 side bottom band aur sikuda, chehra bada
+  {until: 0.14, az: [145, 136], r: [8.3, 7.7], h: [0.74, 0.80], look: [-0.15, 1.44, 0.4], fov: 50, ease: 'out'}, // v22 look upar+paas: bottom band sikuda
+  {until: 0.34, az: [-38, -30], r: [10.8, 9.4], h: [1.45, 1.25], look: [0, 1.48, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [78, 98], r: [9.0, 8.5], h: [0.95, 0.90], look: [0, 1.62, 0.4], fov: 50, ease: 'track'}, // v22 side bottom band aur sikuda, chehra bada
   {until: 0.66, az: [0, 0], r: [0, 0], h: [0.95, 0.88], look: [0.15, 0.92, 0.95], fov: 46, ease: 'out',
     off: [[4.75, 1.00, 5.85], [4.45, 0.92, 5.45]]},
-  {until: 0.84, az: [162, 152], r: [8.3, 7.7], h: [0.72, 0.78], look: [-0.15, 1.38, 0.3], fov: 50, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [8.7, 8.3], h: [0.88, 0.88], look: [-0.1, 1.36, 0.4], fov: 50, ease: 'inOut'},
+  {until: 0.84, az: [162, 152], r: [7.9, 7.4], h: [0.68, 0.74], look: [-0.15, 1.46, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [8.2, 7.9], h: [0.80, 0.80], look: [-0.1, 1.44, 0.4], fov: 50, ease: 'inOut'},
 ];
 
 // v13 river table: ghat steps rise to a 1.75 m promenade at |x| 9.4, so
@@ -60,13 +60,13 @@ const VEHICLE_10S: CamShot[] = [
 // (steps + diyas fill the bottom foreground instead of the dark bank
 // void); hook/detail/twist stay low over the water.
 const RIVER_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [8.5, 7.6], h: [1.00, 1.05], look: [0, 1.10, 0.4], fov: 50, ease: 'out'}, // v22 bottom paani band sikuda
-  {until: 0.34, az: [-38, -30], r: [11.2, 10.0], h: [2.70, 2.40], look: [0, 1.10, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [75, 94], r: [7.9, 7.5], h: [2.80, 2.60], look: [0, 1.24, 0.3], fov: 46, ease: 'track'}, // v22 side bottom paani aur sikuda
+  {until: 0.14, az: [145, 136], r: [8.0, 7.2], h: [0.90, 0.95], look: [0, 1.18, 0.4], fov: 50, ease: 'out'}, // v22 bottom paani band sikuda
+  {until: 0.34, az: [-38, -30], r: [10.4, 9.4], h: [2.25, 2.05], look: [0, 1.20, 1.0], fov: 48, ease: 'inOut'},
+  {until: 0.52, az: [75, 94], r: [7.3, 7.0], h: [2.15, 2.00], look: [0, 1.30, 0.3], fov: 46, ease: 'track'}, // v22 side bottom paani aur sikuda
   {until: 0.66, az: [0, 0], r: [0, 0], h: [1.30, 1.20], look: [0, 0.82, 0.6], fov: 46, ease: 'out',
     off: [[4.85, 1.30, 5.8], [4.6, 1.20, 5.45]]},
-  {until: 0.84, az: [162, 152], r: [8.4, 7.7], h: [0.62, 0.66], look: [0, 1.10, 0.3], fov: 50, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [8.3, 7.8], h: [1.08, 1.08], look: [0, 1.10, 0.4], fov: 50, ease: 'inOut'},
+  {until: 0.84, az: [162, 152], r: [7.9, 7.3], h: [0.58, 0.62], look: [0, 1.18, 0.3], fov: 50, ease: 'out'},
+  {until: 1.01, az: [140, 136], r: [7.8, 7.4], h: [0.98, 0.98], look: [0, 1.18, 0.4], fov: 50, ease: 'inOut'},
 ];
 
 // v13 city table: twist shot (0.66-0.84) is a rear-three-quarter looking
@@ -80,7 +80,7 @@ const RIVER_10S: CamShot[] = [
 // signal shot (green lands 5.85 s inside the caption window) and
 // 6.6-8.4 is low front power for "gaadi bhaag nikli!".
 const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 3
-  ? {until: 0.66, az: [18, 12], r: [10.2, 9.8], h: [2.00, 1.85],
+  ? {until: 0.66, az: [18, 12], r: [9.6, 9.2], h: [1.80, 1.68],
      look: [0.2, 1.35, 2.2] as [number, number, number], fov: 48, ease: 'out' as const}
   : {...s, fov: s.fov - 2});
 
