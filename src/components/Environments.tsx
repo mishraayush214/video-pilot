@@ -17,7 +17,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 // pavement grid, water streaks. They multiply material colour.
 const canvasTexture = (draw: (ctx: CanvasRenderingContext2D, size: number) => void,
   repeat: [number, number]): THREE.CanvasTexture => {
-  const size = 256;
+  const size = 512; // v27: 256 canvas bade ground par magnify hokar soft padta tha
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   draw(canvas.getContext('2d')!, size);
@@ -25,7 +25,9 @@ const canvasTexture = (draw: (ctx: CanvasRenderingContext2D, size: number) => vo
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat[0], repeat[1]);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16; // v27 max: grazing angle par ground/road sharp
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return tex;
 };
 // v11: soft large blotches + faint grain. v10 2px high-contrast speckle
@@ -47,10 +49,10 @@ const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => 
   blotches(ctx, size, 11, ['rgba(128,156,190,0.30)', 'rgba(255,255,255,0.16)',
     'rgba(150,172,200,0.26)', 'rgba(226,208,178,0.16)'], 150); // v24 snow shadow-patch gehre: pale plain toote
   blotches(ctx, size, 61, ['rgba(110,140,176,0.20)', 'rgba(255,255,255,0.12)'], 190);
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < 6200; i++) { // v27 fine grain layer
     const v = 238 + Math.floor(seeded(i, 7) * 17);
     ctx.fillStyle = `rgba(${v - 14},${v - 6},${v},0.5)`;
-    ctx.fillRect(seeded(i, 11) * size, seeded(i, 13) * size, 1.5, 1.5);
+    ctx.fillRect(seeded(i, 11) * size, seeded(i, 13) * size, 2, 2);
   }
 }, repeat);
 const pavementTexture = () => canvasTexture((ctx, size) => {
@@ -67,20 +69,20 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
     'rgba(110,116,124,0.13)'], 90);
   // v22 teesri noise layer (chhote blotch): flat slab surface toote.
   blotches(ctx, size, 43, ['rgba(80,88,98,0.10)', 'rgba(240,242,244,0.09)'], 160);
-  for (let i = 0; i < 1700; i++) {
+  for (let i = 0; i < 6200; i++) { // v27 fine aggregate
     const v = 178 + Math.floor(seeded(i, 17) * 62);
     ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
-    ctx.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 1.5, 1.5);
+    ctx.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 2, 2);
   }
   // Slab joints: repeat 64 over the 120 m plane = ~0.94 m slabs, not the
   // giant 4.6 m grid that filled the v10 city foreground.
   // v18 joint contrast zyada (bottom band texture padhe).
-  ctx.strokeStyle = 'rgba(48,52,60,0.38)'; ctx.lineWidth = 3; // v22 joint halka
+  ctx.strokeStyle = 'rgba(40,44,52,0.48)'; ctx.lineWidth = 6; // v27 joint crisp // v22 joint halka
   ctx.strokeRect(0, 0, size, size);
   ctx.beginPath(); ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
   ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
   // v21 quarter joints halke: bottom pavement bade slab plain na padhe.
-  ctx.strokeStyle = 'rgba(48,52,60,0.20)'; ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(40,44,52,0.28)'; ctx.lineWidth = 3;
   ctx.beginPath();
   [size / 4, 3 * size / 4].forEach((v) => {
     ctx.moveTo(v, 0); ctx.lineTo(v, size); ctx.moveTo(0, v); ctx.lineTo(size, v);
@@ -88,17 +90,17 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
 }, [64, 64]);
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
-  ctx.fillStyle = '#2f6f8c'; // v25 aur gehra base ctx.fillRect(0, 0, size, size); // v24 gehra base: front pale wash kam
+  ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
   blotches(ctx, size, 29, ['rgba(6,36,58,0.40)', 'rgba(150,205,222,0.13)', 'rgba(255,206,140,0.10)'], 170);
   blotches(ctx, size, 53, ['rgba(8,52,78,0.32)', 'rgba(195,230,240,0.20)'], 240); // v24 contrast aur
-  for (let i = 0; i < 5600; i++) {
+  for (let i = 0; i < 11000; i++) { // v27
     // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
-    const len = 4 + seeded(i, 37) * 13;
+    const len = 7 + seeded(i, 37) * 24; // v27 512 canvas scale
     const bend = (seeded(i, 43) - 0.5) * 3;
     ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.20)'
       : i % 3 === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(8,40,64,0.28)';
-    ctx.lineWidth = 0.7 + seeded(i, 41) * 1.1;
+    ctx.lineWidth = 1.1 + seeded(i, 41) * 1.8;
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4); ctx.stroke();
   }
@@ -236,7 +238,7 @@ const useSnowPbr = (rx: number, ry: number) => {
     const [nor, rough] = tex.map((t) => {
       const c = t.clone();
       c.wrapS = c.wrapT = THREE.RepeatWrapping;
-      c.repeat.set(rx, ry); c.anisotropy = 8; c.needsUpdate = true;
+      c.repeat.set(rx, ry); c.anisotropy = 16; // v27 c.needsUpdate = true;
       return c;
     });
     return {nor, rough};
@@ -287,7 +289,7 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
     <mesh receiveShadow geometry={geo}>
       {snowPbr && snow ? (
         <meshStandardMaterial vertexColors map={map}
-          normalMap={snow.nor} normalScale={[0.35, 0.35]}
+          normalMap={snow.nor} normalScale={[0.45, 0.45]} // v27 detail padhe
           roughnessMap={snow.rough} roughness={1} metalness={0}
           envMapIntensity={0.5} />
       ) : (
@@ -337,7 +339,7 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
       <planeGeometry args={[width, 64]} />
       {snowPbr && snow ? (
         <meshStandardMaterial color={color} map={map}
-          normalMap={snow.nor} normalScale={[0.3, 0.3]}
+          normalMap={snow.nor} normalScale={[0.55, 0.55]} // v27
           roughnessMap={snow.rough} roughness={0.85} envMapIntensity={0.65} />
       ) : (
         // v16 wet city road: roughness 0.35 + env 0.75 so signal/lamp
@@ -1852,7 +1854,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
 // at dusk; a lit-window facade is what makes a dusk city frame alive.
 // GLB towers stay behind as far skyline.
 const facadeTextures = (variant: number) => {
-  const w = 384, h = 768;
+  const w = 512, h = 1024; // v27 POT + bada: khidki kinare sharp
   const diffuse = document.createElement('canvas'); diffuse.width = w; diffuse.height = h;
   const emissive = document.createElement('canvas'); emissive.width = w; emissive.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
@@ -1913,7 +1915,7 @@ const facadeTextures = (variant: number) => {
   const make = (canvas: HTMLCanvasElement) => {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = 16; // v27
     return tex;
   };
   return {map: make(diffuse), emissiveMap: make(emissive)};
@@ -1924,7 +1926,7 @@ const facadeTextures = (variant: number) => {
 // warm lit windows — the city lit-grid texture made v12 read as
 // apartment blocks, not a ghat.
 const ghatTextures = (variant: number) => {
-  const w = 384, h = 768;
+  const w = 512, h = 1024; // v27 POT + bada: khidki kinare sharp
   const diffuse = document.createElement('canvas'); diffuse.width = w; diffuse.height = h;
   const emissive = document.createElement('canvas'); emissive.width = w; emissive.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
@@ -1971,7 +1973,7 @@ const ghatTextures = (variant: number) => {
   const make = (canvas: HTMLCanvasElement) => {
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = 16; // v27
     return tex;
   };
   return {map: make(diffuse), emissiveMap: make(emissive)};

@@ -11,7 +11,7 @@
   "voice": {
     "engine": "chatterbox-multilingual-v3",
     "voice": "default-hi",
-    "exaggeration": 0.7,
+    "exaggeration": 0.6,
     "licence": "MIT, PerTh watermark"
   },
   "audio": {
@@ -25,8 +25,8 @@
     {
       "id": "mountain-jeep-main",
       "durationSec": 10,
-      "narration": "Ruko! Gulmarg, subah 6 baje — jeep phisli, dil ruk gaya! Tyre ghumte rahe, jeep hili nahi. Steering ulta... jeep nikli! Phir phislegi?",
-      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — जीप फिसली, दिल रुक गया! टायर घूमते रहे, जीप हिली नहीं। स्टीयरिंग उल्टा... जीप निकली! फिर फिसलेगी?",
+      "narration": "Ruko! Gulmarg, subah 6 baje — barf par jeep phisal gayi! Tyre ghumte rahe, jeep aage badhi nahi. Steering ulta ghumaya... jeep nikal gayi!",
+      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — बर्फ़ पर जीप फिसल गयी! टायर घूमते रहे, जीप आगे बढ़ी नहीं। स्टीयरिंग उल्टा घुमाया... जीप निकल गयी!",
       "renderer": "3d",
       "environment": "mountain",
       "lighting": "golden",
@@ -61,10 +61,10 @@
         "bloom": 0.32
       },
       "captionKeywords": [
-        "phisli",
+        "phisal",
         "nahi",
         "ulta",
-        "nikli"
+        "nikal"
       ],
       "voiceStartSec": 0.09,
       "voiceEndSec": 7.75,

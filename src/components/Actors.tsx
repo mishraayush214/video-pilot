@@ -756,8 +756,8 @@ const hullGeometry = (): THREE.BufferGeometry => {
 };
 
 const plankTexture = (): THREE.CanvasTexture => {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d')!;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; // v27 plank detail
+  const ctx = c.getContext('2d')!; ctx.scale(2, 2);
   ctx.fillStyle = '#f2ece2'; ctx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 32) {
     ctx.fillStyle = `rgba(90,64,40,${0.10 + (y % 64) / 640})`;
@@ -765,14 +765,14 @@ const plankTexture = (): THREE.CanvasTexture => {
     ctx.fillStyle = 'rgba(40,26,16,0.55)';
     ctx.fillRect(0, y + 30, 256, 2);
   }
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 700; i++) { // v27 wood grain ghana
     ctx.fillStyle = `rgba(70,48,28,${0.05 + seeded(i, 3) * 0.08})`;
     ctx.fillRect(seeded(i, 5) * 256, seeded(i, 7) * 256, 18 + seeded(i, 9) * 40, 1.6);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = 16; // v27
   return tex;
 };
 
