@@ -136,9 +136,11 @@ const blotches = (ctx: CanvasRenderingContext2D, size: number, seedOff: number,
 };
 const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => {
   ctx.fillStyle = '#f6f8fa'; ctx.fillRect(0, 0, size, size);
-  blotches(ctx, size, 11, ['rgba(128,156,190,0.30)', 'rgba(255,255,255,0.16)',
-    'rgba(150,172,200,0.26)', 'rgba(226,208,178,0.16)'], 150); // v24 snow shadow-patch gehre: pale plain toote
-  blotches(ctx, size, 61, ['rgba(110,140,176,0.20)', 'rgba(255,255,255,0.12)'], 190);
+  // v43 snow patchy-slab kam: bade blotch halke (foreground me neele/
+  // bhoore slab padhte the), chhoti layer zyada taaki plain bhi na ho.
+  blotches(ctx, size, 11, ['rgba(128,156,190,0.17)', 'rgba(255,255,255,0.14)',
+    'rgba(150,172,200,0.14)', 'rgba(226,208,178,0.07)'], 170);
+  blotches(ctx, size, 61, ['rgba(110,140,176,0.12)', 'rgba(255,255,255,0.10)'], 260);
   for (let i = 0; i < 6200; i++) { // v27 fine grain layer
     const v = 238 + Math.floor(seeded(i, 7) * 17);
     ctx.fillStyle = `rgba(${v - 14},${v - 6},${v},0.5)`;
@@ -378,16 +380,22 @@ const waterTexture = () => canvasTexture((ctx, size) => {
   ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
   blotches(ctx, size, 29, ['rgba(6,36,58,0.28)', 'rgba(150,205,222,0.10)', 'rgba(255,206,140,0.08)'], 170); // v30 contrast halka
   blotches(ctx, size, 53, ['rgba(8,52,78,0.22)', 'rgba(195,230,240,0.13)'], 240); // v30 graphic blotch kam
-  for (let i = 0; i < 3600; i++) { // v41 streak aur kam/halke, graphic dash nahi
+  for (let i = 0; i < 2600; i++) { // v43 streak aur kam/halke, toote hue
     // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 14 + seeded(i, 37) * 38; // v30 lambe naram streak
     const bend = (seeded(i, 43) - 0.5) * 3;
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.08)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(8,40,64,0.11)'; // v41
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.05)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(8,40,64,0.07)'; // v43
     ctx.lineWidth = 1.6 + seeded(i, 41) * 2.6; // v30 chauda halka, patli line nahi
+    // v43 do tukdo me toota streak: ek saaf graphic line nahi padhe.
+    const gap = 0.35 + seeded(i, 47) * 0.3;
     ctx.beginPath(); ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4); ctx.stroke();
+    ctx.quadraticCurveTo(x + len * gap / 2, y + bend * gap,
+      x + len * gap, y + bend * gap * 0.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + len * (gap + 0.18), y + bend * 0.3);
+    ctx.quadraticCurveTo(x + len * 0.85, y + bend * 0.6,
+      x + len, y + bend * 0.4); ctx.stroke();
   }
   // v32 reflection column: canvas-y disha me lambe tehre streak —
   // kinare ki roshni paani par khinchi hui padhe, graphic dash nahi.
@@ -395,8 +403,8 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
     const len = 46 + seeded(i, 407) * 120;
     const sway = (seeded(i, 409) - 0.5) * 7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.10)' // v41 smear aur halka
-      : i % 4 === 1 ? 'rgba(190,228,240,0.09)' : 'rgba(6,34,54,0.12)';
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.07)' // v43 smear aur halka
+      : i % 4 === 1 ? 'rgba(190,228,240,0.06)' : 'rgba(6,34,54,0.08)';
     ctx.lineWidth = 4 + seeded(i, 411) * 7; // tile chhota: patli line ghul jaati thi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
@@ -575,7 +583,7 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       // v28 vertex AO: dhalan/gahrai me halki darkening (baked, free).
       c.multiplyScalar(0.84 + 0.16 * up - rockW * 0.10);
       // Deterministic value breakup so facets never read as flat paper.
-      const n = 0.92 + seeded(Math.round(x * 3), Math.round(z * 3)) * 0.16;
+      const n = 0.96 + seeded(Math.round(x * 3), Math.round(z * 3)) * 0.08; // v43 facet patch halka
       colors.set([c.r * n, c.g * n, c.b * n], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -2360,6 +2368,17 @@ const facadeTextures = (variant: number) => {
         else { lg.addColorStop(0, '#f2d8a8'); lg.addColorStop(1, '#fff0c8'); }
         e.fillStyle = lg;
         e.fillRect(x + inset, y + 5, iw, ih);
+        // v43 kuch khidki aadhi jali (upar ya neeche band): ek-jaisi
+        // roshan dabba-grid toote, har khidki ka aakar alag padhe.
+        const half = seeded(cx * 7 + variant, ry * 3 + 91);
+        if (half < 0.34) {
+          e.fillStyle = '#000000';
+          if (half < 0.17) e.fillRect(x + inset, y + 5, iw, ih * (0.38 + half));
+          else e.fillRect(x + inset, y + 5 + ih * (0.55 + half * 0.3), iw, ih);
+        }
+        // v43 frame ki andheri kinari roshni ke chaaron taraf.
+        e.strokeStyle = 'rgba(10,8,4,0.85)'; e.lineWidth = 3;
+        e.strokeRect(x + inset + 1.5, y + 6.5, iw - 3, ih - 3);
         if (jr > 0.35 && jr <= 0.62) { // blind slats
           e.fillStyle = 'rgba(26,18,8,0.42)';
           for (let by = y + 9; by < y + 5 + ih - 3; by += 8) e.fillRect(x + inset, by, iw, 2.5);
