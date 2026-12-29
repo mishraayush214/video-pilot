@@ -25,8 +25,8 @@
     {
       "id": "night-bazaar-main",
       "durationSec": 10,
-      "narration": "Raat 11 baje, bazaar band ho gaya! Ravi ki gaadi ruki — petrol khatam. Meena boli, dhakka lagao! Gaadi chali... petrol pump aa gaya!",
-      "narrationTts": "रात ग्यारह बजे, बाज़ार बंद हो गया! रवि की गाड़ी रुकी — पेट्रोल ख़त्म। मीना बोली, धक्का लगाओ! गाड़ी चली... पेट्रोल पंप आ गया!",
+      "narration": "Raat 11 baje, bazaar band ho gaya! Ravi ki gaadi achanak ruki — petrol bilkul khatam. Meena boli, dhakka lagao! Gaadi chali... petrol pump aa gaya!",
+      "narrationTts": "रात ग्यारह बजे, बाज़ार बंद हो गया! रवि की गाड़ी अचानक रुकी — पेट्रोल बिल्कुल ख़त्म। मीना बोली, धक्का लगाओ! गाड़ी चली... पेट्रोल पंप आ गया!",
       "renderer": "3d",
       "environment": "city",
       "lighting": "night",
@@ -67,7 +67,7 @@
         "pump"
       ],
       "voiceStartSec": 0.09,
-      "voiceEndSec": 8.0,
+      "voiceEndSec": 7.22,
       "hookText": "RAAT 11: PETROL KHATAM!",
       "characters": [
         {
@@ -117,6 +117,19 @@
           ],
           "scale": 0.9
         }
+      ],
+      "captionChunkStarts": [
+        0.14,
+        0.92,
+        1.59,
+        2.33,
+        2.85,
+        3.62,
+        4.38,
+        5.15,
+        5.41,
+        6.11,
+        6.62
       ]
     }
   ],

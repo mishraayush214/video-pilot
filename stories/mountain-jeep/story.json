@@ -25,8 +25,8 @@
     {
       "id": "mountain-jeep-main",
       "durationSec": 10,
-      "narration": "Ruko! Gulmarg, subah 6 baje — barf par jeep phisal gayi! Tyre ghumte rahe, jeep aage badhi nahi. Steering ulta ghumaya... jeep nikal gayi!",
-      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — बर्फ़ पर जीप फिसल गयी! टायर घूमते रहे, जीप आगे बढ़ी नहीं। स्टीयरिंग उल्टा घुमाया... जीप निकल गयी!",
+      "narration": "Ruko! Gulmarg, subah 6 baje — barf par jeep achanak phisal gayi! Tyre ghumte rahe, jeep aage badhi hi nahi. Steering ulta ghumaya... jeep nikal gayi!",
+      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — बर्फ़ पर जीप अचानक फिसल गयी! टायर घूमते रहे, जीप आगे बढ़ी ही नहीं। स्टीयरिंग उल्टा घुमाया... जीप निकल गयी!",
       "renderer": "3d",
       "environment": "mountain",
       "lighting": "golden",
@@ -67,20 +67,19 @@
         "nikal"
       ],
       "voiceStartSec": 0.09,
-      "voiceEndSec": 7.75,
+      "voiceEndSec": 7.04,
       "hookText": "RUKO! JEEP PHISLI!",
       "captionChunkStarts": [
-        0.09,
-        0.57,
-        1.44,
-        2.31,
-        2.94,
-        3.87,
-        4.44,
-        5.37,
-        5.82,
-        6.51,
-        7.05
+        0.14,
+        0.41,
+        1.16,
+        1.96,
+        2.49,
+        3.51,
+        4.05,
+        4.85,
+        5.38,
+        6.18
       ],
       "characters": [
         {
