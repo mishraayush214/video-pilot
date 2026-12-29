@@ -436,8 +436,8 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 14 + seeded(i, 37) * 38; // v30 lambe naram streak
     const bend = (seeded(i, 43) - 0.5) * 3;
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.05)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(8,40,64,0.07)'; // v43
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.10)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.065)' : 'rgba(8,40,64,0.09)'; // v50 shimmer dikhe, graphic dash nahi
     ctx.lineWidth = 1.6 + seeded(i, 41) * 2.6; // v30 chauda halka, patli line nahi
     // v43 do tukdo me toota streak: ek saaf graphic line nahi padhe.
     const gap = 0.35 + seeded(i, 47) * 0.3;
@@ -454,8 +454,8 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
     const len = 46 + seeded(i, 407) * 120;
     const sway = (seeded(i, 409) - 0.5) * 7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.07)' // v43 smear aur halka
-      : i % 4 === 1 ? 'rgba(190,228,240,0.06)' : 'rgba(6,34,54,0.08)';
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.14)' // v50 kinare ki roshni ka smear padhe
+      : i % 4 === 1 ? 'rgba(190,228,240,0.11)' : 'rgba(6,34,54,0.10)';
     ctx.lineWidth = 4 + seeded(i, 411) * 7; // tile chhota: patli line ghul jaati thi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
@@ -838,7 +838,7 @@ const GlbScatter: React.FC<ScatterSpec> = (spec) => {
 // olive/khaki under the warm sun), darker undersides, and snow dusting on
 // tier tops for the mountain variant (dry pines in a snow scene was a
 // top fault). Instance colour is now only a brightness/distance multiplier.
-const PINE_GREENS = ['#173f2c', '#1d4d34', '#143826', '#21573a']; // v26 gehre: pale cone kam
+const PINE_GREENS = ['#1c4d34', '#225c3e', '#173f2c', '#266544']; // v50 halke: sunset ke saamne kaala shard kam, pale cone nahi
 const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   tierT: number) => {
   const pos = g.attributes.position;
@@ -856,13 +856,13 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
     // patch ki jagah tehni-hisse jaisa naram farak.
     const sector = Math.floor(((Math.atan2(pos.getZ(v), pos.getX(v)) + Math.PI) /
       (Math.PI * 2)) * 7);
-    const jitter = 0.62 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.62; // v48 sector contrast zyada: solid mass toote
+    const jitter = 0.70 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.52; // v50 floor upar: tehni kaali silhouette na bane
     c.copy(base).multiplyScalar(jitter * (0.72 + yK * 0.38));
     if (snow) {
       // Snow settles on upper tier surfaces, patchy per vertex.
       const patch = seeded(variant * 91 + tierT * 17, v * 11 + 5);
-      const snowK = Math.min(1, Math.max(0, (yK - 0.74) * 3.2)) *
-        (patch > 0.62 ? 0.44 : 0.05); // v48 barf rim zyada: tehni kinare padhein
+      const snowK = Math.min(1, Math.max(0, (yK - 0.62) * 2.8)) *
+        (patch > 0.58 ? 0.48 : 0.07); // v50 barf dusting neeche tak: tier kinare padhein
       c.lerp(snowC, snowK);
     }
     colors.set([c.r, c.g, c.b], v * 3);
@@ -2181,7 +2181,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
       <meshPhysicalMaterial color="#86aebc" map={waterMap} roughness={1} metalness={0}
-        normalMap={waterSurf.normalMap} normalScale={[0.55, 0.55]}
+        normalMap={waterSurf.normalMap} normalScale={[0.85, 0.85]} // v50 leher normal tez: flat graphic kam
         roughnessMap={waterSurf.roughnessMap}
         clearcoat={0.25} clearcoatRoughness={0.5} envMapIntensity={0.34}
         emissive="#0a2c40" emissiveIntensity={0.08} /> {/* v37 map x color double-dark tha, tint halka */}

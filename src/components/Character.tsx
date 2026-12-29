@@ -334,7 +334,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const skinShade = new THREE.Color(cfg.skin).multiplyScalar(0.80).getStyle();
   const skinDeep = new THREE.Color(cfg.skin).multiplyScalar(0.66).getStyle();
   const hair = cfg.hairColor;
-  const hairSoft = new THREE.Color(hair).multiplyScalar(1.4).getStyle(); // v33 sideburn halka, kala patch nahi
+  const hairSoft = new THREE.Color(hair).multiplyScalar(2.0).getStyle(); // v50 strand highlight dikhe: helmet-mass toote
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
     <group position={[0, 0.13, 0]} scale={2.04}>{/* v25: chehra aur bada, side/wide me saaf padhe */}
@@ -525,8 +525,8 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           ))}
           {[-0.062, -0.031, 0, 0.031, 0.062].map((x, i) => (
             <Ball key={`strand${i}`} pos={[x, 0.136 - Math.abs(i - 2) * 0.008, -0.010]}
-              radii={[0.019, 0.011, 0.088]} color={i % 2 ? hairSoft : hair}
-              roughness={0.62} rotation={[0.22, x * 1.6, 0]} />
+              radii={[0.019, 0.014, 0.088]} color={i % 2 ? hairSoft : hair}
+              roughness={0.42} rotation={[0.22, x * 1.6, 0]} />
           ))}
           <Ball pos={[-0.034, 0.158, 0.002]} radii={[0.056, 0.028, 0.086]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} />
           <Ball pos={[0.044, 0.142, -0.040]} radii={[0.050, 0.026, 0.078]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
