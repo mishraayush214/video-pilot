@@ -207,14 +207,39 @@ const asphaltPbr = (): PbrSet => pbrSet([2, 20], 2.2, (d, hgt, rgh, size) => {
     'rgba(70,74,80,0.30)'], 130);
   blotches(hgt, size, 71, ['rgba(96,96,96,0.30)', 'rgba(170,170,170,0.25)'], 130);
   blotches(rgh, size, 73, ['rgba(70,70,70,0.55)', 'rgba(190,190,190,0.35)'], 110);
-  // Tar patch rectangles: gehre, smooth (wet), halke dhase hue.
-  for (let i = 0; i < 7; i++) {
-    const x = seeded(i, 81) * size * 0.8, y = seeded(i, 83) * size * 0.85;
-    const w = 60 + seeded(i, 87) * 150, hh = 40 + seeded(i, 89) * 110;
-    d.fillStyle = 'rgba(44,48,54,0.55)'; d.fillRect(x, y, w, hh);
-    d.strokeStyle = 'rgba(24,26,30,0.38)'; d.lineWidth = 3; d.strokeRect(x, y, w, hh); // v29 kinara naram
-    hgt.fillStyle = 'rgba(104,104,104,0.8)'; hgt.fillRect(x, y, w, hh);
-    rgh.fillStyle = 'rgba(64,64,64,0.85)'; rgh.fillRect(x, y, w, hh);
+  // v30 tar patch: rectangle graphic padhta tha — ab irregular
+  // jittered blob, parat-dar-parat alpha (bahar halka, andar gehra),
+  // koi stroke kinara nahi. Count 7->5, alpha halki.
+  for (let i = 0; i < 5; i++) {
+    const cx = (0.15 + seeded(i, 81) * 0.7) * size;
+    const cy = (0.15 + seeded(i, 83) * 0.7) * size;
+    const rx = 42 + seeded(i, 87) * 78, ry = 30 + seeded(i, 89) * 58;
+    const pts: [number, number][] = [];
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 11) * Math.PI * 2;
+      const j = 0.72 + seeded(i * 13 + k, 93) * 0.5;
+      pts.push([cx + Math.cos(a) * rx * j, cy + Math.sin(a) * ry * j]);
+    }
+    const blob = (c: CanvasRenderingContext2D, scale: number) => {
+      c.beginPath();
+      pts.forEach(([px, py], k) => {
+        const qx = cx + (px - cx) * scale, qy = cy + (py - cy) * scale;
+        if (k === 0) c.moveTo(qx, qy);
+        else {
+          const [ox, oy] = pts[k - 1];
+          c.quadraticCurveTo(cx + (ox - cx) * scale, cy + (oy - cy) * scale,
+            (qx + cx + (ox - cx) * scale) / 2, (qy + cy + (oy - cy) * scale) / 2);
+        }
+      });
+      c.closePath(); c.fill();
+    };
+    d.fillStyle = 'rgba(46,50,56,0.16)'; blob(d, 1.18);
+    d.fillStyle = 'rgba(44,48,54,0.30)'; blob(d, 1.0);
+    d.fillStyle = 'rgba(40,44,50,0.22)'; blob(d, 0.78);
+    hgt.fillStyle = 'rgba(108,108,108,0.35)'; blob(hgt, 1.05);
+    hgt.fillStyle = 'rgba(104,104,104,0.45)'; blob(hgt, 0.85);
+    rgh.fillStyle = 'rgba(70,70,70,0.40)'; blob(rgh, 1.05);
+    rgh.fillStyle = 'rgba(64,64,64,0.50)'; blob(rgh, 0.85);
   }
   // Oil stains: bahut smooth gehre blotch.
   blotches(d, size, 91, ['rgba(30,32,36,0.42)'], 26);
@@ -351,20 +376,20 @@ const shutterPbr = () => pbrFromHeight((ctx, size) => {
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
-  blotches(ctx, size, 29, ['rgba(6,36,58,0.40)', 'rgba(150,205,222,0.13)', 'rgba(255,206,140,0.10)'], 170);
-  blotches(ctx, size, 53, ['rgba(8,52,78,0.32)', 'rgba(195,230,240,0.20)'], 240); // v24 contrast aur
-  for (let i = 0; i < 11000; i++) { // v27
+  blotches(ctx, size, 29, ['rgba(6,36,58,0.28)', 'rgba(150,205,222,0.10)', 'rgba(255,206,140,0.08)'], 170); // v30 contrast halka
+  blotches(ctx, size, 53, ['rgba(8,52,78,0.22)', 'rgba(195,230,240,0.13)'], 240); // v30 graphic blotch kam
+  for (let i = 0; i < 6000; i++) { // v30 dash ghana graphic tha, kam
     // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
-    const len = 7 + seeded(i, 37) * 24; // v27 512 canvas scale
+    const len = 14 + seeded(i, 37) * 38; // v30 lambe naram streak
     const bend = (seeded(i, 43) - 0.5) * 3;
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.20)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(8,40,64,0.28)';
-    ctx.lineWidth = 1.1 + seeded(i, 41) * 1.8;
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.13)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(8,40,64,0.17)';
+    ctx.lineWidth = 1.6 + seeded(i, 41) * 2.6; // v30 chauda halka, patli line nahi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4); ctx.stroke();
   }
-}, [12, 52]); // v26 streak ghana front par
+}, [9, 38]); // v30 repeat kam: dash jaala toote
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -397,7 +422,7 @@ export const LIGHTING: Record<string, LightingConf> = {
     sun: [15, 3.0, 8], sunColor: '#ff9a5c', sunIntensity: 2.3,
     hemiSky: '#7d8cc4', hemiGround: '#c8ae92', hemi: 0.6,
     rim: [-10, 5, 16], rimColor: '#ffb088', rimIntensity: 0.95,
-    envIntensity: 0.32, fogNear: 21, fogFar: 86},
+    envIntensity: 0.32, fogNear: 26, fogFar: 106}, // v30 door skyline orange slab na bane: fog halka door
   night: {zenith: '#101c30', mid: '#24344e', horizon: '#3a4a63',
     sun: [-8, 14, -8], sunColor: '#a9c2e8', sunIntensity: 0.8,
     hemiSky: '#33415e', hemiGround: '#2a2e38', hemi: 0.22,
@@ -1241,7 +1266,7 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
 const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
   const stone = useMemo(stonePbr, []); // v28 asli block-course stone PBR
   const stoneWide = useMemo(() => cloneSet(stone, [4, 24]), [stone]);
-  const stepCols = ['#b39a78', '#bfa27e', '#a89070', '#c8ae86'];
+  const stepCols = ['#a58a68', '#ab9070', '#b19674', '#b79c7a', '#bda17e', '#c2a684', '#c6aa88']; // v30 monotonic halka gradient, banding kam (pehle alternate rang)
   return (
   <>
     {[-1, 1].map((side) => (
@@ -1250,9 +1275,9 @@ const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
           <RoundedBox key={step} receiveShadow castShadow
             args={[0.68, 0.20 + step * 0.24, 66]} radius={0.03} smoothness={2}
             position={[side * (5.32 + step * 0.63), 0.10 + step * 0.24, 14]}>
-            <meshStandardMaterial roughness={step === 0 ? 0.55 : 1}
-              envMapIntensity={0.35} map={stone.map} color={stepCols[step % 4]}
-              normalMap={stone.normalMap} normalScale={[0.45, 0.45]}
+            <meshStandardMaterial roughness={step < 2 ? 0.62 : 0.94}
+              envMapIntensity={0.42} map={stone.map} color={stepCols[step]}
+              normalMap={stone.normalMap} normalScale={[0.30, 0.30]}
               roughnessMap={stone.roughnessMap} />
           </RoundedBox>
         ))}
@@ -1998,9 +2023,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#356f8c" map={waterMap} roughness={0.46} metalness={0}
-        clearcoat={0.22} clearcoatRoughness={0.3} envMapIntensity={0.22}
-        emissive="#0d3247" emissiveIntensity={0.20} /> {/* v26 gehra + halki chamak, graphic kam */}
+      <meshPhysicalMaterial color="#275a7a" map={waterMap} roughness={0.58} metalness={0}
+        clearcoat={0.05} clearcoatRoughness={0.5} envMapIntensity={0.08}
+        emissive="#0d3247" emissiveIntensity={0.24} /> {/* v30 front pale slab kam: env halka, rang gehra */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -2092,7 +2117,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
           <planeGeometry args={[0.55 + seeded(seed, i + 740) * 0.6, len]} />
           <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#9fd0dc' : '#0e4258'}
-            opacity={i % 3 === 0 ? 0.11 : 0.20} />
+            opacity={i % 3 === 0 ? 0.08 : 0.13} /> {/* v30 overlay halka */}
         </mesh>
       );
     })}
@@ -2123,7 +2148,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
           <planeGeometry args={[0.30 + seeded(seed, i + 2830) * 0.4, 0.14]} />
           <meshBasicMaterial color="#eef6f4" transparent depthWrite={false}
             map={softDotTexture()}
-            opacity={0.12 + seeded(seed, i + 2840) * 0.14} />
+            opacity={0.07 + seeded(seed, i + 2840) * 0.09} /> {/* v30 foam fleck halka */}
         </mesh>
       );
     })}
@@ -2888,6 +2913,46 @@ const StreetDecals: React.FC<{seed: number}> = ({seed}) => {
   ))}</>;
 };
 
+const FarSkyline: React.FC<{seed: number}> = ({seed}) => {
+  const variants = useMemo(() => [1, 3, 5].map(facadeTextures), []);
+  const rows: {z: number; tint: string; n: number; hMin: number; hVar: number}[] = [
+    {z: 66, tint: '#7c82a0', n: 8, hMin: 15, hVar: 13},
+    {z: 54, tint: '#4c526e', n: 7, hMin: 10, hVar: 11},
+  ];
+  return (<>{rows.map((row, r) => {
+    let x = -36;
+    return Array.from({length: row.n}, (_, i) => {
+      const w = 4.6 + seeded(seed + r * 31, i + 500) * 3.8;
+      const hgt = row.hMin + seeded(seed + r * 31, i + 510) * row.hVar;
+      const dep = 5 + seeded(seed + r * 31, i + 520) * 3;
+      const cx = x + w / 2;
+      x += w + 0.8 + seeded(seed + r * 31, i + 530) * 2.6;
+      const tex = variants[(i + r) % 3];
+      const setback = seeded(seed + r * 31, i + 540) < 0.45;
+      return (
+        <group key={`${r}-${i}`} position={[cx, 0, row.z + seeded(seed + r * 31, i + 550) * 5]}>
+          <mesh position={[0, hgt / 2, 0]}>
+            <boxGeometry args={[w, hgt, dep]} />
+            <meshStandardMaterial color={row.tint} map={tex.map}
+              emissive="#ffb46b" emissiveMap={tex.emissiveMap}
+              emissiveIntensity={r === 0 ? 0.55 : 0.85}
+              roughness={0.95} envMapIntensity={0.18} />
+          </mesh>
+          {setback && (
+            <mesh position={[(seeded(seed, i + 560) - 0.5) * w * 0.3, hgt + 1.1, 0]}>
+              <boxGeometry args={[w * 0.55, 2.2, dep * 0.7]} />
+              <meshStandardMaterial color={row.tint} map={tex.map}
+                emissive="#ffb46b" emissiveMap={tex.emissiveMap}
+                emissiveIntensity={r === 0 ? 0.55 : 0.85}
+                roughness={0.95} envMapIntensity={0.18} />
+            </mesh>
+          )}
+        </group>
+      );
+    });
+  })}</>);
+};
+
 // v13 Delhi elevated metro crossing + far skyline: twist shot looks
 // along the road, which was empty sky/road in still review.
 const MetroLine: React.FC<{seed: number}> = ({seed}) => (
@@ -2957,16 +3022,10 @@ const MetroLine: React.FC<{seed: number}> = ({seed}) => (
         </mesh>
       ))}
     </group>
-    {Array.from({length: 9}, (_, i) => {
-      const x = -34 + i * 8.5 + seeded(seed, i + 500) * 3;
-      const hgt = 13 + seeded(seed, i + 510) * 12;
-      return (
-        <mesh key={i} position={[x, hgt / 2, 62 + seeded(seed, i + 520) * 10]}>
-          <boxGeometry args={[7, hgt, 7]} />
-          <meshStandardMaterial color="#6d7086" roughness={1} envMapIntensity={0.2} />
-        </mesh>
-      );
-    })}
+    {/* v30 door skyline: pehle 9 ek-jaisi pale box, fog me flat orange
+        slab. Ab do depth row, alag chaudaai/unchai, lit-window facade,
+        kuch par setback top; peeche wali row halki (haze depth). */}
+    <FarSkyline seed={seed} />
   </>
 );
 
