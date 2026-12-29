@@ -809,17 +809,17 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     const t = i / (tierCount - 1);
     // v25 radius non-monotonic: kuch tier padosi se chauda, seedha
     // cone outline toote.
-    const r = 0.345 * (1 - t * 0.72) * (0.84 + seeded(variant * 31 + i, 5) * 0.36); // v26 disc variance kam
-    const h = 0.21 - t * 0.06; // flat skirt, cone nahi
+    const r = 0.345 * (1 - t * 0.62) // v34 upar bhi bhara, nok kam * (0.84 + seeded(variant * 31 + i, 5) * 0.36); // v26 disc variance kam
+    const h = 0.25 - t * 0.07; // v34 tier bhara, disc-spike kam
     const g = new THREE.ConeGeometry(r, h, 14, 1, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
-      const j = 0.44 + seeded(variant * 101 + i * 17, v * 3 + 1) * 1.02; // v24 rim jitter aur
+      const j = 0.58 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.80; // v34 rim nok kam
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.07);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.07);
-      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.16); // v26 droop sambhala
+      if (rim) pos.setY(v, y - 0.01 - seeded(variant + i, v + 120) * 0.09); // v34 droop spike kam
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -837,8 +837,8 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       for (let b = 0; b < 6; b++) {
         const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
         const br = r * (0.66 + seeded(variant + i, b + 910) * 0.34);
-        const branch = new THREE.ConeGeometry(0.052 * (1 - t * 0.35), 0.30, 7, 1, true);
-        branch.rotateZ(-2.0); // nok +X aur halka neeche
+        const branch = new THREE.ConeGeometry(0.062 * (1 - t * 0.30), 0.23, 7, 1, true); // v34 tehni chhoti-moti
+        branch.rotateZ(-1.78); // v34 nok kam jhuki
         branch.rotateY(-a);
         paintPine(branch, variant, snow, i + b);
         branch.translate(ox + Math.cos(a) * br,
@@ -848,13 +848,13 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       }
     }
   }
-  const core = new THREE.ConeGeometry(0.065, 1.70, 8, 1, true); // v23 core aur patla
+  const core = new THREE.ConeGeometry(0.088, 1.66, 8, 1, true); // v34 core bhara
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
-  const tip = new THREE.ConeGeometry(0.05, 0.27, 7, 1, true);
+  const tip = new THREE.ConeGeometry(0.068, 0.17, 7, 1, true); // v34 tip chhoti, spike gaya
   paintPine(tip, variant, snow, 6);
-  tip.translate((seeded(variant, 700) - 0.5) * 0.05, 2.02,
+  tip.translate((seeded(variant, 700) - 0.5) * 0.05, 1.99,
     (seeded(variant, 800) - 0.5) * 0.05);
   tiers.push(tip);
   return mergeGeometries(tiers)!;
