@@ -173,10 +173,10 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
           Grade is halka — ffmpeg finishing grade still runs in CI. */}
       <EffectComposer multisampling={0}>
         <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.15}
-          intensity={scene.effects.bloom} radius={0.75} />
-        <HueSaturation saturation={0.05} />
-        <BrightnessContrast contrast={0.04} />
-        <Vignette offset={0.30} darkness={0.35} />
+          intensity={scene.effects.bloom} radius={0.55} />{/* v27 bloom radius kam: kinare soft nahi */}
+        <HueSaturation saturation={0.09} />
+        <BrightnessContrast contrast={0.075} />
+        <Vignette offset={0.32} darkness={0.26} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         <SMAA />
       </EffectComposer>

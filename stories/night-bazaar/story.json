@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "id": "night-bazaar",
+    "title": "Night bazaar petrol khatam",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 41
+  },
+  "voice": {
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.6,
+    "licence": "MIT, PerTh watermark"
+  },
+  "audio": {
+    "narration": "audio/night-bazaar/narration.wav",
+    "sfx": "audio/night-bazaar/sfx.wav",
+    "music": "audio/night-bazaar/music.wav",
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
+  },
+  "scenes": [
+    {
+      "id": "night-bazaar-main",
+      "durationSec": 10,
+      "narration": "Raat 11 baje, bazaar band ho gaya! Ravi ki gaadi achanak ruki, petrol bilkul khatam. Meena boli, dhakka lagao! Gaadi chali... petrol pump aa gaya!",
+      "narrationTts": "रात ग्यारह बजे, बाज़ार बंद हो गया! रवि की गाड़ी अचानक रुकी — पेट्रोल बिल्कुल ख़त्म। मीना बोली, धक्का लगाओ! गाड़ी चली... पेट्रोल पंप आ गया!",
+      "renderer": "3d",
+      "environment": "city",
+      "lighting": "night",
+      "camera": {
+        "preset": "city-tracking",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "car-proc",
+          "path": [
+            [
+              0,
+              0,
+              -4
+            ],
+            [
+              0.2,
+              0,
+              26
+            ]
+          ],
+          "animation": "drive",
+          "scale": 1.0,
+          "paint": "#d97c16",
+          "rotationY": 0
+        }
+      ],
+      "effects": {
+        "particles": "dust",
+        "fog": 0.014,
+        "bloom": 0.45
+      },
+      "captionKeywords": [
+        "band",
+        "khatam",
+        "dhakka",
+        "pump"
+      ],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 7.09,
+      "hookText": "RAAT 11: PETROL KHATAM!",
+      "characters": [
+        {
+          "config": {
+            "skin": "#a06a42",
+            "hairStyle": "short",
+            "hairColor": "#14100c",
+            "outfit": "shirt",
+            "outfitColor": "#14665e",
+            "outfitAccent": "#f0e2c8",
+            "bottom": "pant",
+            "bottomColor": "#2e3440",
+            "headwear": "cap",
+            "headwearColor": "#8a2a1e",
+            "shoeColor": "#26221f",
+            "height": 1.08,
+            "build": 1.16
+          },
+          "animation": "steer",
+          "followLead": [
+            -0.42,
+            0.05,
+            -0.08
+          ],
+          "scale": 1.0
+        },
+        {
+          "config": {
+            "skin": "#c08a5e",
+            "hairStyle": "bun",
+            "hairColor": "#1c1512",
+            "outfit": "kurta",
+            "outfitColor": "#c22a6b",
+            "outfitAccent": "#ffd84d",
+            "bottom": "pant",
+            "bottomColor": "#3a2a4a",
+            "headwear": "none",
+            "shoeColor": "#4a3423",
+            "height": 1.02,
+            "build": 1.05
+          },
+          "animation": "point",
+          "followLead": [
+            0.42,
+            0.05,
+            -0.08
+          ],
+          "scale": 0.9
+        }
+      ],
+      "captionChunkStarts": [
+        0.14,
+        0.89,
+        1.39,
+        2.15,
+        2.65,
+        3.4,
+        4.16,
+        5.07,
+        5.32,
+        6.04,
+        6.54
+      ]
+    }
+  ],
+  "facts": []
+}
