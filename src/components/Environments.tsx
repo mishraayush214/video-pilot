@@ -665,7 +665,7 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
     <mesh receiveShadow geometry={geo}>
       {snowPbr && snow ? (
         <meshStandardMaterial vertexColors map={map}
-          normalMap={snow.nor} normalScale={[0.45, 0.45]} // v27 detail padhe
+          normalMap={snow.nor} normalScale={[0.72, 0.72]} // v51 snow slab tode: normal tez
           roughnessMap={snow.rough} roughness={1} metalness={0}
           envMapIntensity={0.5} />
       ) : (
@@ -718,7 +718,7 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
       <planeGeometry args={[width, 64]} />
       {snowPbr && snow ? (
         <meshStandardMaterial color={color} map={map}
-          normalMap={snow.nor} normalScale={[0.55, 0.55]} // v27
+          normalMap={snow.nor} normalScale={[0.88, 0.88]} // v51
           roughnessMap={snow.rough} roughness={0.85} envMapIntensity={0.65} />
       ) : (
         // v28 wet city road: asphalt PBR set (aggregate/patch/crack,
@@ -746,9 +746,12 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
     )) : null}
     {[-0.87, 0.87].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.035, 14]}>
-        <planeGeometry args={[0.62, 64]} />
-        <meshStandardMaterial color={track} roughness={wet ? 0.32 : 0.45}
-          envMapIntensity={0.7} />
+        <planeGeometry args={[0.54, 64]} />
+        {/* v51 track solid ribbon tha (snow par neeli patti slab):
+            noise map + halki transparency se kinari ghule. */}
+        <meshStandardMaterial color={track} map={map}
+          transparent opacity={0.88}
+          roughness={wet ? 0.32 : 0.55} envMapIntensity={0.7} />
       </mesh>
     ))}
     {dashes ? Array.from({length: 34}, (_, i) => (
@@ -1371,7 +1374,7 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
 const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
   const stone = useMemo(stonePbr, []); // v28 asli block-course stone PBR
   const stoneWide = useMemo(() => cloneSet(stone, [1, 18]), [stone]); // v35 promenade top par square tile
-  const stepCols = ['#9c8668', '#a38c6e', '#aa9376', '#b19a7e', '#b8a186', '#bfa98e', '#c6b096']; // v35 kam saturated, narangi band kam // v30 monotonic halka gradient, banding kam (pehle alternate rang)
+  const stepCols = ['#8d7f6d', '#968872', '#9d9180', '#a4998a', '#aba193', '#b3aa9c', '#bcb3a4']; // v51 thanda grey-bhoora: garam tan x stone map x sunrise = narangi slab tha
   return (
   <>
     {[-1, 1].map((side) => (
@@ -1382,20 +1385,32 @@ const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
             position={[side * (5.32 + step * 0.63), 0.10 + step * 0.24, 14]}>
             <meshStandardMaterial roughness={step < 2 ? 0.62 : 0.94}
               envMapIntensity={0.30} map={stone.map} color={stepCols[step]}
-              normalMap={stone.normalMap} normalScale={[0.30, 0.30]}
+              normalMap={stone.normalMap} normalScale={[0.62, 0.62]}
               roughnessMap={stone.roughnessMap} />
           </RoundedBox>
+        ))}
+        {/* v51 nosing: har step ke kinare par gehri patti, taaki band
+            ek-rang slab na lage, seedhi ki kinari padhe. */}
+        {[0, 1, 2, 3, 4, 5, 6].map((step) => (
+          <mesh key={`n${step}`} receiveShadow
+            position={[side * (5.02 + step * 0.63),
+              0.185 + step * 0.36, 14]}>
+            <boxGeometry args={[0.08, 0.055, 66]} />
+            <meshStandardMaterial roughness={0.9} envMapIntensity={0.25}
+              map={stone.map} color="#6e6050"
+              normalMap={stone.normalMap} normalScale={[0.5, 0.5]} />
+          </mesh>
         ))}
         {/* Promenade slab + parapet edge */}
         <RoundedBox receiveShadow args={[3.1, 0.20, 66]} radius={0.04}
           smoothness={2} position={[side * 10.9, 1.66, 14]}>
           <meshStandardMaterial roughness={1} envMapIntensity={0.35}
-            map={stoneWide.map} color="#b39a78" normalMap={stoneWide.normalMap}
+            map={stoneWide.map} color="#a99a84" normalMap={stoneWide.normalMap}
             normalScale={[0.55, 0.55]} roughnessMap={stoneWide.roughnessMap} />
         </RoundedBox>
         <RoundedBox receiveShadow args={[0.22, 0.34, 66]} radius={0.04}
           smoothness={2} position={[side * 9.48, 1.92, 14]}>
-          <meshStandardMaterial roughness={1} map={stone.map} color="#8f7a5e"
+          <meshStandardMaterial roughness={1} map={stone.map} color="#85765f"
             normalMap={stone.normalMap} normalScale={[0.5, 0.5]}
             roughnessMap={stone.roughnessMap} />
         </RoundedBox>

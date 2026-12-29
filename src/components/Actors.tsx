@@ -105,10 +105,17 @@ const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
       // v42 slab side toote: beltline par naram highlight band,
       // neeche rocker gehra, aur lambai par halka panel-tone farak —
       // ek-rang bada dabba side na lage (jeep + gaadi dono).
-      float belt = exp(-pow((vDustPos.y - 1.0) * 4.2, 2.0)) * 0.11;
+      float belt = exp(-pow((vDustPos.y - 1.0) * 4.2, 2.0)) * 0.16;
+      // v51 boxy side sculpt: belt ke neeche crease shadow + uske
+      // upar highlight, neeche ki taraf gradient — chapta dabba
+      // side ki jagah muda hua panel padhe (jeep + gaadi dono).
+      float crease = exp(-pow((vDustPos.y - 0.78) * 7.0, 2.0)) * 0.13;
+      float shoulder = exp(-pow((vDustPos.y - 0.90) * 6.0, 2.0)) * 0.10;
+      float lowerGrad = smoothstep(0.95, 0.35, vDustPos.y) * 0.10;
       float rocker = smoothstep(0.62, 0.30, vDustPos.y) * 0.15;
       float panelTone = sin(vDustPos.z * 1.7 + sin(vDustPos.x * 3.1) * 1.3) * 0.022;
-      diffuseColor.rgb *= 1.0 + belt - rocker + panelTone;`)
+      diffuseColor.rgb *= 1.0 + belt + shoulder - crease - lowerGrad
+        - rocker + panelTone;`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor
         + smoothstep(0.85, 0.18, vDustPos.y) * 0.28, 0.0, 1.0);`);
@@ -116,7 +123,7 @@ const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
 const paintMat = (paint: string, rough = 0.36) => ( // v22 paint reflection saaf
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
     clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05}
-    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v42-dust'} />
+    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v51-dust'} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
