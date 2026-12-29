@@ -410,6 +410,22 @@ const shutterPbr = () => pbrFromHeight((ctx, size) => {
     ctx.fillStyle = g; ctx.fillRect(0, y, size, 32);
   }
 }, [2, 6], {strength: 2.4, roughLo: 0.42, roughHi: 0.72});
+// v48 paani flat graphic tha: sirf diffuse map, koi normal nahi —
+// leher height se normal+rough, suraj ki chamak tooti hui padhe.
+const waterPbr = () => pbrFromHeight((ctx, size) => {
+  ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 900; i++) {
+    const y = seeded(i, 501) * size, x = seeded(i, 503) * size;
+    const len = 26 + seeded(i, 507) * 90, bend = (seeded(i, 509) - 0.5) * 10;
+    const v = 92 + Math.floor(seeded(i, 511) * 84);
+    ctx.strokeStyle = `rgba(${v},${v},${v},0.55)`;
+    ctx.lineWidth = 3 + seeded(i, 513) * 7;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4);
+    ctx.stroke();
+  }
+  blotches(ctx, size, 521, ['rgba(96,96,96,0.35)', 'rgba(168,168,168,0.35)'], 160);
+}, [7, 26], {strength: 1.6, roughLo: 0.20, roughHi: 0.58});
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
@@ -840,13 +856,13 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
     // patch ki jagah tehni-hisse jaisa naram farak.
     const sector = Math.floor(((Math.atan2(pos.getZ(v), pos.getX(v)) + Math.PI) /
       (Math.PI * 2)) * 7);
-    const jitter = 0.80 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.40;
+    const jitter = 0.62 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.62; // v48 sector contrast zyada: solid mass toote
     c.copy(base).multiplyScalar(jitter * (0.72 + yK * 0.38));
     if (snow) {
       // Snow settles on upper tier surfaces, patchy per vertex.
       const patch = seeded(variant * 91 + tierT * 17, v * 11 + 5);
       const snowK = Math.min(1, Math.max(0, (yK - 0.74) * 3.2)) *
-        (patch > 0.68 ? 0.30 : 0.04); // v26 snow patch kam
+        (patch > 0.62 ? 0.44 : 0.05); // v48 barf rim zyada: tehni kinare padhein
       c.lerp(snowC, snowK);
     }
     colors.set([c.r, c.g, c.b], v * 3);
@@ -868,8 +884,9 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
     const r = 0.40 * Math.pow(1 - t * 0.68, 1.05) * // v46 upar sankra, neeche skirt chauda: seedha triangle kam
-      (0.70 + seeded(variant * 31 + i, 5) * 0.58); // v44 tier chaudi variance zyada, stacked-cone toote
-    const h = 0.38 - t * 0.10; // v37 overlap: tier disc kam
+      (0.66 + seeded(variant * 31 + i, 5) * 0.66) * // v48 variance aur
+      (i % 2 === 0 ? 1.07 : 0.86); // v48 stepped silhouette: seedhi triangle kinari toote
+    const h = 0.32 - t * 0.08; // v48 tier patla: beech gap, solid cone kam
     // v42 curved tier profile: 2 height segment, beech ring bahar
     // phoola — seedhi cone diwaar (nokila triangle) ki jagah gol
     // tehni-mass padhe. Radial 13->11, tri lagbhag wahi.
@@ -885,7 +902,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const sj = seeded(variant * 101 + i * 17, sector * 3 + 1);
       // v46 kuch sector andar kheenche (gap/notch): cone diwaar
       // ki jagah tehniyon ke beech khaali jagah padhe.
-      const j = (sj < 0.22 ? 0.72 + sj * 0.5 : 0.90 + (sj - 0.22) * 0.28) * bulge;
+      const j = (sj < 0.34 ? 0.60 + sj * 0.55 : 0.88 + (sj - 0.34) * 0.30) * bulge; // v48 notch gehre/zyada
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
@@ -902,11 +919,11 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     g.translate(ox, ty, oz);
     tiers.push(g);
     // Branch cluster har tier par: lambai/droop alag-alag tehniyaan.
-    const branches = 4; // v37 halka
+    const branches = 6; // v48 tehni zyada (halki geometry)
     for (let b = 0; b < branches; b++) {
       const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
-      const br = r * (0.58 + seeded(variant + i, b + 910) * 0.44); // v46 tehni bahar tak
-      const bl = 0.14 + seeded(variant + i, b + 930) * 0.08; // v46 tehni lambi, cone kinara toote (star-spike nahi)
+      const br = r * (0.72 + seeded(variant + i, b + 910) * 0.48); // v48 tehni rim se bahar
+      const bl = 0.17 + seeded(variant + i, b + 930) * 0.10; // v48 tehni lambi, cone kinara toote
       const branch = new THREE.ConeGeometry(
         0.072 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v39 branch mota
         bl, 6, 1, true); // v40 branch gol
@@ -919,7 +936,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       tiers.push(branch);
     }
   }
-  const core = new THREE.ConeGeometry(0.14, 1.66, 6, 1, true); // v37 trunk cover
+  const core = new THREE.ConeGeometry(0.10, 1.66, 6, 1, true); // v48 core sankra: beech solid triangle kam
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
@@ -2140,9 +2157,13 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 const River: React.FC<{seed: number; t: number; lead: [number, number, number]}> =
 ({seed, t, lead}) => {
   const waterMap = useMemo(() => waterTexture(), []);
+  const waterSurf = useMemo(() => waterPbr(), []); // v48
   const bankMap = useMemo(() => noiseTexture([3, 40]), []);
   waterMap.offset.y = -((t * 0.035) % 1); // v37 movement halki tez
   waterMap.offset.x = Math.sin(t * 0.22) * 0.012; // v37 side drift
+  // v48 normal/rough bhi map ke saath behein, warna leher sthir lagegi.
+  waterSurf.normalMap.offset.copy(waterMap.offset);
+  waterSurf.roughnessMap.offset.copy(waterMap.offset);
   return (
   <>
     <HdriGate intensity={LIGHTING.dawn.envIntensity} />
@@ -2157,8 +2178,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#86aebc" map={waterMap} roughness={0.48} metalness={0}
-        clearcoat={0} clearcoatRoughness={0.6} envMapIntensity={0.18}
+      <meshPhysicalMaterial color="#86aebc" map={waterMap} roughness={1} metalness={0}
+        normalMap={waterSurf.normalMap} normalScale={[0.55, 0.55]}
+        roughnessMap={waterSurf.roughnessMap}
+        clearcoat={0.25} clearcoatRoughness={0.5} envMapIntensity={0.34}
         emissive="#0a2c40" emissiveIntensity={0.08} /> {/* v37 map x color double-dark tha, tint halka */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
@@ -2468,6 +2491,27 @@ const facadeTextures = (variant: number) => {
           const pw = iw * (0.35 + jr * 0.3);
           e.fillRect(seeded(cx * 3, ry + 17) < 0.5 ? x + inset : x + inset + iw - pw,
             y + 5, pw, ih);
+        }
+        // v48 badi lit khidki ek cream dabba padhti thi (centre shot):
+        // chaudi khidki 2-3 sub-pane me kaato, ek hissa mand karo,
+        // unchi khidki par transom — roshni ka aakar toote.
+        if (iw > 30) {
+          const panes = iw > 52 ? 3 : 2;
+          const dimPane = Math.floor(seeded(cx * 11 + variant, ry * 5 + 97) * panes);
+          for (let pn = 0; pn < panes; pn++) {
+            if (pn === dimPane) {
+              e.fillStyle = 'rgba(0,0,0,0.58)';
+              e.fillRect(x + inset + (iw * pn) / panes, y + 5, iw / panes, ih);
+            }
+            if (pn > 0) {
+              e.fillStyle = 'rgba(16,11,5,0.92)';
+              e.fillRect(x + inset + (iw * pn) / panes - 2.5, y + 5, 5, ih);
+            }
+          }
+        }
+        if (ih > 30) {
+          e.fillStyle = 'rgba(16,11,5,0.88)';
+          e.fillRect(x + inset, y + 5 + ih * (0.42 + jr * 0.2), iw, 4.5);
         }
       }
       // Balcony slab + AC box under some windows.
