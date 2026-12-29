@@ -1438,8 +1438,49 @@ const Diyas: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   })}</>
 );
 
-const CityForeground: React.FC<{seed: number}> = ({seed}) => (
-  <>
+// v31 ghisi hui road paint: safed patti par alpha erosion + asphalt
+// speckle + kinara ragged — pale rectangle graphic look toote.
+const wornPaintTexture = (variant: number) => canvasTexture((ctx, size) => {
+  ctx.fillStyle = '#e8e2d2'; ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 260; i++) { // mail/dhool ke dhabbe
+    const x = seeded(variant * 91 + i, 11) * size;
+    const y = seeded(variant * 91 + i, 13) * size;
+    const r = 6 + seeded(variant * 91 + i, 17) * 34;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, i % 3 ? 'rgba(88,86,78,0.20)' : 'rgba(60,62,64,0.26)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 2400; i++) { // paint ukhda hua: chhote chhed
+    const x = seeded(variant * 57 + i, 21) * size;
+    const y = seeded(variant * 57 + i, 23) * size;
+    ctx.globalAlpha = 0.25 + seeded(variant * 57 + i, 29) * 0.65;
+    ctx.beginPath();
+    ctx.arc(x, y, 1 + seeded(variant * 57 + i, 31) * 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 90; i++) { // tyre ghisav ki lambe streak
+    const x = seeded(variant * 71 + i, 37) * size;
+    ctx.globalAlpha = 0.10 + seeded(variant * 71 + i, 41) * 0.22;
+    ctx.fillRect(x, seeded(variant * 71 + i, 43) * size * 0.6,
+      2 + seeded(variant * 71 + i, 47) * 7, size * (0.25 + seeded(variant * 71 + i, 53) * 0.5));
+  }
+  for (let i = 0; i < 260; i++) { // kinare ragged
+    const edge = i % 4;
+    const t = seeded(variant * 83 + i, 59) * size;
+    const d = seeded(variant * 83 + i, 61) * 16;
+    const x = edge === 0 ? d : edge === 1 ? size - d : t;
+    const y = edge === 2 ? d : edge === 3 ? size - d : t;
+    ctx.globalAlpha = 0.5 + seeded(variant * 83 + i, 67) * 0.5;
+    ctx.beginPath(); ctx.arc(x, y, 2 + seeded(variant * 83 + i, 71) * 8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}, [1, 1]);
+
+const CityForeground: React.FC<{seed: number}> = ({seed}) => {
+  const worn = useMemo(() => [0, 1, 2].map(wornPaintTexture), []);
+  return (<>
     {/* Traffic cones on the curb line: story-true foreground pops. */}
     {/* v14: cones x 3.55 h 0.52 loomed giant between low camera and
         car; smaller, curb-side, sparser. */}
@@ -1467,10 +1508,11 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         that fills the bottom foreground in tracking shots. */}
     {[-2, 5, 12, 19, 26, 33, 40].map((z) => (
       <group key={`x${z}`}>
-        {[-2.4, -1.2, 0, 1.2, 2.4].map((x) => (
+        {[-2.4, -1.2, 0, 1.2, 2.4].map((x, xi) => (
           <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.05, z]}>
             <planeGeometry args={[0.50, 1.65]} />
-            <meshStandardMaterial color="#b3ac9c" roughness={0.95} transparent opacity={0.86} />
+            <meshStandardMaterial color="#a89f8a" map={worn[(xi + Math.abs(z)) % 3]}
+              roughness={0.95} transparent opacity={0.94} depthWrite={false} />
           </mesh>
         ))}
       </group>
@@ -1480,7 +1522,7 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         {[-3.28, 3.28].map((x) => (
           <mesh key={x} position={[x, 0.09, -7 + i * 2.1]}>
             <boxGeometry args={[0.16, 0.18, 1.05]} />
-            <meshStandardMaterial color={i % 2 === 0 ? '#c9a227' : '#2e3236'} roughness={0.85} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#a8892f' : '#2e3236'} roughness={0.9} />
           </mesh>
         ))}
       </group>
@@ -1525,21 +1567,24 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
       </group>
     ))}
     {/* Stop lines crosswalk se pehle + lane arrows (+Z direction). */}
-    {[-5.6, 1.4, 8.4, 15.4, 22.4, 29.4, 36.4].map((z) => (
+    {[-5.6, 1.4, 8.4, 15.4, 22.4, 29.4, 36.4].map((z, zi) => (
       <mesh key={`st${z}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.052, z]}>
         <planeGeometry args={[5.2, 0.26]} />
-        <meshStandardMaterial color="#bab29e" roughness={0.95} transparent opacity={0.88} />
+        <meshStandardMaterial color="#a89f8a" map={worn[zi % 3]}
+          roughness={0.95} transparent opacity={0.92} depthWrite={false} />
       </mesh>
     ))}
     {[-1.6, 1.6].map((x) => [2.2, 16.2, 30.2, 44.2].map((z) => (
       <group key={`ar${x}${z}`} position={[x, 0.052, z]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.55]}>
           <planeGeometry args={[0.30, 1.5]} />
-          <meshStandardMaterial color="#d8d2c0" roughness={0.85} />
+          <meshStandardMaterial color="#b3ab96" map={worn[1]} roughness={0.9}
+            transparent opacity={0.92} depthWrite={false} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[0, 0, 0.55]}>
           <circleGeometry args={[0.52, 3]} />
-          <meshStandardMaterial color="#d8d2c0" roughness={0.85} />
+          <meshStandardMaterial color="#b3ab96" map={worn[2]} roughness={0.9}
+            transparent opacity={0.92} depthWrite={false} />
         </mesh>
       </group>
     )))}
@@ -1577,8 +1622,8 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         {[-2.4, -1.2, 0, 1.2, 2.4].map((x, i) => (
           <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.054, z]}>
             <planeGeometry args={[1.05, 0.38]} />
-            <meshStandardMaterial color={i % 2 === 0 ? '#c9a227' : '#2e3236'}
-              roughness={0.85} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#a8892f' : '#2e3236'}
+              roughness={0.9} />
           </mesh>
         ))}
       </group>
@@ -1784,8 +1829,8 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         ))}
       </group>
     ))}
-  </>
-);
+  </>);
+};
 
 // v13 foreground interest in the bottom snow band: small snow-dusted
 // pine saplings near the road (below camera height, no corridor wipe).
@@ -2791,15 +2836,75 @@ const StreetLight: React.FC<{position: [number, number, number]; leadZ: number}>
 // v13 Delhi shopfront strip at |x| 11.5 (behind camera corridor):
 // coloured sign boards + awnings + shutters fill the midground between
 // road and towers; planters dress the sidewalk foreground.
+// v31 sign board: flat rang-band ki jagah naam wala board — muted base,
+// cream border, bold naam, mail streak. Canvas 1024x96 (board aspect).
+const SIGN_NAMES = ['SHARMA KIRANA', 'CHAI ADDA', 'MOBILE POINT',
+  'PUNJABI DHABA', 'MEDICAL STORE', 'SAREE BAZAR', 'AUTO PARTS'];
+const SIGN_BASES = ['#9c4438', '#3d6b7d', '#b5763a', '#43755a',
+  '#6d4d7d', '#a8893a', '#46648c'];
+const signBoardTexture = (variant: number) => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 96;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = SIGN_BASES[variant % 7]; ctx.fillRect(0, 0, 1024, 96);
+  const g = ctx.createLinearGradient(0, 0, 0, 96);
+  g.addColorStop(0, 'rgba(255,244,220,0.14)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(20,16,12,0.30)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 96);
+  ctx.strokeStyle = 'rgba(246,238,218,0.85)'; ctx.lineWidth = 4;
+  ctx.strokeRect(9, 9, 1006, 78);
+  ctx.fillStyle = '#f6eeda';
+  ctx.font = 'bold 54px Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(SIGN_NAMES[variant % 7], 512, 50);
+  for (const dx of [52, 972]) {
+    ctx.save(); ctx.translate(dx, 48); ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-8, -8, 16, 16); ctx.restore();
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = seeded(variant * 37 + i, 73) * 1024;
+    const lg = ctx.createLinearGradient(0, 0, 0, 96);
+    lg.addColorStop(0, 'rgba(40,34,28,0.20)'); lg.addColorStop(1, 'rgba(40,34,28,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(x, 0, 3 + seeded(variant * 37 + i, 79) * 9, 96);
+  }
+  for (let i = 0; i < 700; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(0,0,0,0.10)' : 'rgba(255,250,235,0.08)';
+    ctx.fillRect(seeded(variant * 41 + i, 83) * 1024,
+      seeded(variant * 41 + i, 89) * 96, 2, 2);
+  }
+  ctx.fillStyle = 'rgba(30,26,22,0.8)';
+  for (const [sx, sy] of [[20, 20], [1004, 20], [20, 76], [1004, 76]]) {
+    ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  return texFromCanvas(c, [1, 1], true);
+};
+// v31 awning: flat rang ki jagah dhari-daar kapda, kinara maila.
+const awningTexture = (variant: number) => canvasTexture((ctx, size) => {
+  const base = SIGN_BASES[variant % 7];
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 ? '#ddd3bc' : base;
+    ctx.fillRect(0, i * size / 8, size, size / 8);
+  }
+  const g = ctx.createLinearGradient(0, 0, size, 0);
+  g.addColorStop(0, 'rgba(30,26,20,0.34)'); g.addColorStop(0.4, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(255,244,220,0.10)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+  blotches(ctx, size, variant * 19 + 97, ['rgba(70,60,48,0.16)'], 36);
+}, [1, 7]);
+
 const Shopfronts: React.FC<{seed: number}> = ({seed}) => {
   const plaster = useMemo(plasterPbr, []); // v28 wall plain color nahi
   const shutter = useMemo(shutterPbr, []); // v28 slat normal
+  const signs = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map(signBoardTexture), []);
+  const awnings = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map(awningTexture), []);
   return (
   <>{[-1, 1].map((side) => (
     <group key={side}>
       {Array.from({length: 7}, (_, i) => {
         const z = -8 + i * 9.5;
-        const board = ['#c23b2e', '#1f6b8a', '#e8862a', '#2e7a4a', '#7a3b8a', '#c9a227', '#2e5fa8'][(i + (side > 0 ? 3 : 0)) % 7];
+        const vi = (i + (side > 0 ? 3 : 0)) % 7;
+        const board = SIGN_BASES[vi];
         return (
           <group key={i} position={[side * 11.6, 0, z]}>
             <mesh receiveShadow position={[0, 1.7, 0]}>
@@ -2811,12 +2916,20 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => {
             </mesh>
             <RoundedBox args={[0.14, 0.85, 8.6]} radius={0.05} smoothness={2}
               position={[-side * 0.85, 3.05, 0]}>
-              <meshStandardMaterial color={board} roughness={0.7}
-                emissive={board} emissiveIntensity={0.9} />
+              <meshStandardMaterial color={board} roughness={0.75}
+                emissive={board} emissiveIntensity={0.18} />
             </RoundedBox>
+            {/* v31 naam wala sign face: backing se 0.01 aage plane */}
+            <mesh position={[-side * 0.93, 3.05, 0]}
+              rotation={[0, -side * Math.PI / 2, 0]}>
+              <planeGeometry args={[8.4, 0.78]} />
+              <meshStandardMaterial map={signs[vi]} roughness={0.6}
+                emissive="#ffffff" emissiveMap={signs[vi]}
+                emissiveIntensity={0.34} envMapIntensity={0.4} />
+            </mesh>
             <mesh position={[-side * 1.15, 2.42, 0]} rotation={[0, 0, side * 0.42]}>
               <boxGeometry args={[1.15, 0.06, 8.6]} />
-              <meshStandardMaterial color={board} roughness={0.9} />
+              <meshStandardMaterial map={awnings[vi]} roughness={0.92} />
             </mesh>
             {[-2.8, 0, 2.8].map((dz) => (
               <mesh key={dz} position={[-side * 0.83, 1.05, dz]}>
@@ -2915,9 +3028,11 @@ const StreetDecals: React.FC<{seed: number}> = ({seed}) => {
 
 const FarSkyline: React.FC<{seed: number}> = ({seed}) => {
   const variants = useMemo(() => [1, 3, 5].map(facadeTextures), []);
+  // v31 tint pehle se thanda/geheraa neela: dusk ki garam roshni+fog ke
+  // baad bhi skyline orange-brown na bane, blue-grey depth rahe.
   const rows: {z: number; tint: string; n: number; hMin: number; hVar: number}[] = [
-    {z: 66, tint: '#7c82a0', n: 8, hMin: 15, hVar: 13},
-    {z: 54, tint: '#4c526e', n: 7, hMin: 10, hVar: 11},
+    {z: 66, tint: '#9aa8c6', n: 8, hMin: 15, hVar: 13},
+    {z: 54, tint: '#6d7fa8', n: 7, hMin: 10, hVar: 11},
   ];
   return (<>{rows.map((row, r) => {
     let x = -36;
@@ -2933,18 +3048,37 @@ const FarSkyline: React.FC<{seed: number}> = ({seed}) => {
         <group key={`${r}-${i}`} position={[cx, 0, row.z + seeded(seed + r * 31, i + 550) * 5]}>
           <mesh position={[0, hgt / 2, 0]}>
             <boxGeometry args={[w, hgt, dep]} />
-            <meshStandardMaterial color={row.tint} map={tex.map}
+            <meshStandardMaterial color={row.tint} map={tex.map} fog={false}
               emissive="#ffb46b" emissiveMap={tex.emissiveMap}
-              emissiveIntensity={r === 0 ? 0.55 : 0.85}
+              emissiveIntensity={r === 0 ? 0.5 : 0.8}
               roughness={0.95} envMapIntensity={0.18} />
           </mesh>
           {setback && (
             <mesh position={[(seeded(seed, i + 560) - 0.5) * w * 0.3, hgt + 1.1, 0]}>
               <boxGeometry args={[w * 0.55, 2.2, dep * 0.7]} />
-              <meshStandardMaterial color={row.tint} map={tex.map}
+              <meshStandardMaterial color={row.tint} map={tex.map} fog={false}
                 emissive="#ffb46b" emissiveMap={tex.emissiveMap}
-                emissiveIntensity={r === 0 ? 0.55 : 0.85}
+                emissiveIntensity={r === 0 ? 0.5 : 0.8}
                 roughness={0.95} envMapIntensity={0.18} />
+            </mesh>
+          )}
+          {/* v31 parapet rim + paani tank/antenna: flat slab silhouette toote */}
+          <mesh position={[0, hgt + 0.14, 0]}>
+            <boxGeometry args={[w + 0.24, 0.28, dep + 0.24]} />
+            <meshStandardMaterial color={r === 0 ? '#55678f' : '#37466a'} fog={false}
+              roughness={0.95} envMapIntensity={0.15} />
+          </mesh>
+          {seeded(seed + r * 31, i + 570) < 0.55 && (
+            <mesh position={[(seeded(seed, i + 580) - 0.5) * w * 0.45,
+              hgt + 0.95, (seeded(seed, i + 590) - 0.5) * dep * 0.4]}>
+              <cylinderGeometry args={[0.55, 0.55, 1.1, 10]} />
+              <meshStandardMaterial color="#232c44" roughness={0.9} />
+            </mesh>
+          )}
+          {seeded(seed + r * 31, i + 600) < 0.4 && (
+            <mesh position={[(seeded(seed, i + 610) - 0.5) * w * 0.6, hgt + 1.6, 0]}>
+              <cylinderGeometry args={[0.035, 0.05, 3.0, 6]} />
+              <meshStandardMaterial color="#1c2438" roughness={0.8} />
             </mesh>
           )}
         </group>
@@ -3032,6 +3166,9 @@ const MetroLine: React.FC<{seed: number}> = ({seed}) => (
 const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> = ({seed, t, lead}) => {
   const ground = useMemo(pavementPbr, []); // v28 pavement PBR
   const concrete = useMemo(() => concretePbr([1, 32]), []);
+  const edgePaint = useMemo(() => { // v31 kinara line bhi ghisi hui
+    const t = wornPaintTexture(7); t.repeat.set(1, 26); return t;
+  }, []);
   return (
   <>
     <HdriGate intensity={LIGHTING.dusk.envIntensity} />
@@ -3046,7 +3183,8 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     {[-3.02, 3.02].map((x) => (
       <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.05, 14]}>
         <planeGeometry args={[0.13, 64]} />
-        <meshStandardMaterial color="#d8d2c0" roughness={0.85} />
+        <meshStandardMaterial color="#b3ab96" map={edgePaint} roughness={0.9}
+          transparent opacity={0.92} depthWrite={false} />
       </mesh>
     ))}
     {[-3.75, 3.75].map((x) => (
