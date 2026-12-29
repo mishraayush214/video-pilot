@@ -396,9 +396,7 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     {/* Door panels + handles + side steps. */}
     {[-1, 1].map((s) => (
       <group key={s}>
-        <RBox pos={[s * 0.918, 0.82, -0.12]} size={[0.02, 0.52, 1.05]}>
-          {paintMat(new THREE.Color(paint).multiplyScalar(0.88).getStyle())}
-        </RBox>
+        {/* v46 jeep door slab panel hata (gola sculpt oval padha): tub loft curve + shut-line hi door padhe. */}
         <mesh position={[s * 0.95, 0.98, -0.48]}>
           <boxGeometry args={[0.03, 0.045, 0.20]} />
           {darkMat('#2c3036', 0.5)}
@@ -454,14 +452,21 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         {/* v39 tub sculpt: beltline shoulder crease (halki paint) +
             neeche inset shadow panel + rear quarter bulge — ek
             flat slab side ki jagah teen surface padhen. */}
-        <RBox pos={[s * 0.935, 1.005, -0.55]} size={[0.025, 0.055, 2.55]}
-          rot={[0.012, 0, s * 0.10]}>
-          {paintMat(new THREE.Color(paint).multiplyScalar(1.18).getStyle())}
-        </RBox>
-        <RBox pos={[s * 0.928, 0.575, -0.55]} size={[0.02, 0.20, 2.45]}
-          rot={[0, 0, -s * 0.06]}>
-          {paintMat(new THREE.Color(paint).multiplyScalar(0.72).getStyle())}
-        </RBox>
+        {/* v46 lambi seedhi crease/inset patti tooti: 3 tukde,
+            beech door par dip, aage/peeche unche — ek seedhi
+            slab line nahi, beltline profile padhe. */}
+        {[[0.62, 1.03, 0.05], [-0.18, 0.985, -0.02], [-1.05, 1.04, -0.06]].map(([zc, yc, tilt]) => (
+          <RBox key={`cr${zc}`} pos={[s * 0.935, yc, zc]} size={[0.025, 0.05, 0.82]}
+            rot={[tilt, 0, s * 0.10]}>
+            {paintMat(new THREE.Color(paint).multiplyScalar(1.18).getStyle())}
+          </RBox>
+        ))}
+        {[[0.60, 0.60], [-0.20, 0.555], [-1.02, 0.60]].map(([zc, yc]) => (
+          <RBox key={`in${zc}`} pos={[s * 0.928, yc, zc]} size={[0.02, 0.18, 0.80]}
+            rot={[0, 0, -s * 0.06]}>
+            {paintMat(new THREE.Color(paint).multiplyScalar(0.72).getStyle())}
+          </RBox>
+        ))}
         <RBox pos={[s * 0.93, 0.86, -1.48]} size={[0.035, 0.34, 0.72]}
           rot={[0, 0, s * 0.05]}>
           {paintMat(new THREE.Color(paint).multiplyScalar(1.06).getStyle())}
@@ -775,9 +780,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         </mesh>
         {[0.38, -0.78].map((z) => (
           <group key={z}>
-            <RBox pos={[s * 0.918, 0.66, z]} size={[0.018, 0.54, 1.02]}>
-              {paintMat(new THREE.Color(paint).multiplyScalar(0.90).getStyle())}
-            </RBox>
+            {/* v46 door slab panel hata (still-judge me gola sculpt bhi oval padha): loft body ki apni curve + shut-line/crease hi door padhe. */}
             <mesh position={[s * 0.95, 0.86, z - 0.36]}>
               <boxGeometry args={[0.03, 0.04, 0.18]} />
               {darkMat('#2c3036', 0.5)}
@@ -835,10 +838,19 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
             emissiveIntensity={2.2} toneMapped={false} roughness={0.3} />
         </mesh>
         {[1.48, -1.48].map((z) => (
-          <mesh key={z} position={[s * 0.93, 0.40, z]} rotation={[0, Math.PI / 2, 0]}>
-            <torusGeometry args={[0.445, 0.055, 8, 22, Math.PI]} />{/* v36 painted arch lip, body se juda */}
-            {paintMat(paint)}
-          </mesh>
+          <group key={z}>
+            {/* v46 arch andhera inset: pahiya slab side par chipka
+                toy nahi, arch ke andar baithe. */}
+            <mesh position={[s * (z > 0 ? 0.928 : 0.955), 0.42, z]}
+              rotation={[0, s * Math.PI / 2, 0]}>
+              <circleGeometry args={[0.455, 24, 0, Math.PI]} />
+              {darkMat('#101314', 0.95)}
+            </mesh>
+            <mesh position={[s * 0.93, 0.40, z]} rotation={[0, Math.PI / 2, 0]}>
+              <torusGeometry args={[0.445, 0.055, 8, 22, Math.PI]} />{/* v36 painted arch lip, body se juda */}
+              {paintMat(paint)}
+            </mesh>
+          </group>
         ))}
       </group>
     ))}

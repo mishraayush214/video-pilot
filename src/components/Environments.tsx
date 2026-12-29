@@ -847,7 +847,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   const tierCount = 7;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.39 * Math.pow(1 - t * 0.60, 0.92) * // v37 chauda: gap/trunk kam
+    const r = 0.40 * Math.pow(1 - t * 0.68, 1.05) * // v46 upar sankra, neeche skirt chauda: seedha triangle kam
       (0.70 + seeded(variant * 31 + i, 5) * 0.58); // v44 tier chaudi variance zyada, stacked-cone toote
     const h = 0.38 - t * 0.10; // v37 overlap: tier disc kam
     // v42 curved tier profile: 2 height segment, beech ring bahar
@@ -859,14 +859,17 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
       const tY = (y + h / 2) / h; // 0 rim, 1 nok
-      const bulge = 1 + Math.sin(tY * Math.PI) * 0.17;
+      const bulge = 1 + Math.sin(tY * Math.PI) * 0.21; // v46 gol tehni-mass zyada
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = (0.86 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.24) * bulge; // v44
+      const sj = seeded(variant * 101 + i * 17, sector * 3 + 1);
+      // v46 kuch sector andar kheenche (gap/notch): cone diwaar
+      // ki jagah tehniyon ke beech khaali jagah padhe.
+      const j = (sj < 0.22 ? 0.72 + sj * 0.5 : 0.90 + (sj - 0.22) * 0.28) * bulge;
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.055); // v44 rim droop sector-wise alag
+        seeded(variant + i, sector + 120) * 0.085); // v46 rim droop zyada/alag
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -882,8 +885,8 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     const branches = 4; // v37 halka
     for (let b = 0; b < branches; b++) {
       const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
-      const br = r * (0.55 + seeded(variant + i, b + 910) * 0.45);
-      const bl = 0.13 + seeded(variant + i, b + 930) * 0.09; // v39 branch aur chhota/mota, shard nahi
+      const br = r * (0.58 + seeded(variant + i, b + 910) * 0.44); // v46 tehni bahar tak
+      const bl = 0.14 + seeded(variant + i, b + 930) * 0.08; // v46 tehni lambi, cone kinara toote (star-spike nahi)
       const branch = new THREE.ConeGeometry(
         0.072 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v39 branch mota
         bl, 6, 1, true); // v40 branch gol
