@@ -212,30 +212,37 @@ const asphaltPbr = (): PbrSet => pbrSet([2, 20], 2.2, (d, hgt, rgh, size) => {
     const x = seeded(i, 81) * size * 0.8, y = seeded(i, 83) * size * 0.85;
     const w = 60 + seeded(i, 87) * 150, hh = 40 + seeded(i, 89) * 110;
     d.fillStyle = 'rgba(44,48,54,0.55)'; d.fillRect(x, y, w, hh);
-    d.strokeStyle = 'rgba(24,26,30,0.7)'; d.lineWidth = 3; d.strokeRect(x, y, w, hh);
+    d.strokeStyle = 'rgba(24,26,30,0.38)'; d.lineWidth = 3; d.strokeRect(x, y, w, hh); // v29 kinara naram
     hgt.fillStyle = 'rgba(104,104,104,0.8)'; hgt.fillRect(x, y, w, hh);
     rgh.fillStyle = 'rgba(64,64,64,0.85)'; rgh.fillRect(x, y, w, hh);
   }
   // Oil stains: bahut smooth gehre blotch.
   blotches(d, size, 91, ['rgba(30,32,36,0.42)'], 26);
   blotches(rgh, size, 91, ['rgba(48,48,48,0.8)'], 26);
-  // Crack lines: diffuse dark, height me gehri, rough zyada.
-  for (let i = 0; i < 16; i++) {
+  // Crack lines v29: v28 rear shot me 16 crack/tile repeat [2,20] par
+  // spidery/graphic padhte the. Ab 7 crack, chhote segment, halki
+  // alpha, pehle chaudi naram tar-bhari under-stroke phir patli core
+  // — asli bhari hui darar jaisi, jaala nahi.
+  for (let i = 0; i < 7; i++) {
     let x = seeded(i, 97) * size, y = seeded(i, 101) * size;
-    const segs = 4 + Math.floor(seeded(i, 103) * 5);
-    [d, hgt, rgh].forEach((c, ci) => {
-      c.strokeStyle = ci === 0 ? 'rgba(28,30,34,0.75)'
-        : ci === 1 ? 'rgba(20,20,20,0.9)' : 'rgba(230,230,230,0.8)';
-      c.lineWidth = ci === 1 ? 3 : 2;
-      c.beginPath(); c.moveTo(x, y);
-      let cx = x, cy = y;
-      for (let k = 0; k < segs; k++) {
-        cx += (seeded(i * 9 + k, 107) - 0.5) * 90;
-        cy += 26 + seeded(i * 9 + k, 109) * 50;
-        c.lineTo(cx, cy);
-      }
+    const segs = 3 + Math.floor(seeded(i, 103) * 4);
+    const pts: [number, number][] = [[x, y]];
+    let cx = x, cy = y;
+    for (let k = 0; k < segs; k++) {
+      cx += (seeded(i * 9 + k, 107) - 0.5) * 52;
+      cy += 16 + seeded(i * 9 + k, 109) * 32;
+      pts.push([cx, cy]);
+    }
+    const trace = (c: CanvasRenderingContext2D) => {
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      pts.slice(1).forEach(([px, py]) => c.lineTo(px, py));
       c.stroke();
-    });
+    };
+    d.lineCap = 'round'; hgt.lineCap = 'round'; rgh.lineCap = 'round';
+    d.strokeStyle = 'rgba(34,36,40,0.16)'; d.lineWidth = 6; trace(d);
+    d.strokeStyle = 'rgba(28,30,34,0.40)'; d.lineWidth = 1.6; trace(d);
+    hgt.strokeStyle = 'rgba(46,46,46,0.45)'; hgt.lineWidth = 2; trace(hgt);
+    rgh.strokeStyle = 'rgba(215,215,215,0.45)'; rgh.lineWidth = 2; trace(rgh);
   }
   // Fine aggregate: teeno map me ek hi jagah (alignment).
   for (let i = 0; i < 15000; i++) {
@@ -1876,9 +1883,10 @@ const SnowBanks: React.FC<{seed: number}> = ({seed}) => (
 
 // v15 ground fog banks: soft low sprites (river dhundh / mountain
 // dawn mist), kept off the subject centre, slow drift.
-const FogBanks: React.FC<{seed: number; t: number; tint: string; y?: number}> =
-({seed, t, tint, y = 0.55}) => (
-  <>{Array.from({length: 14}, (_, i) => {
+const FogBanks: React.FC<{seed: number; t: number; tint: string; y?: number;
+  opacityScale?: number; count?: number}> =
+({seed, t, tint, y = 0.55, opacityScale = 1, count = 14}) => (
+  <>{Array.from({length: count}, (_, i) => {
     const sign = i % 2 === 0 ? -1 : 1;
     const x = sign * (4.5 + seeded(seed, i + 2400) * 7);
     const z = -10 + ((seeded(seed, i + 2410) * 56 + t * 0.45) % 56);
@@ -1887,7 +1895,8 @@ const FogBanks: React.FC<{seed: number; t: number; tint: string; y?: number}> =
       <sprite key={i} position={[x, y + seeded(seed, i + 2430) * 0.5, z]}
         scale={[w, w * 0.16, 1]}>
         <spriteMaterial map={softDotTexture()} color={tint} transparent
-          opacity={0.07 + seeded(seed, i + 2440) * 0.06} depthWrite={false} />
+          opacity={(0.07 + seeded(seed, i + 2440) * 0.06) * opacityScale}
+          depthWrite={false} />
       </sprite>
     );
   })}</>
@@ -2581,16 +2590,19 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
   // geometry, per-side ek merged mesh (draw call budget: +1/side).
   // Parts facade line par hi (camera corridor |x|<=10.5 saaf rahe).
   const sides = useMemo(() => [-1, 1].map((side) => {
-    const buildings = Array.from({length: 6}, (_, i) => ({
-      i,
-      hgt: 13 + seeded(seed + side, i + 40) * 8,
-      dep: 9 + seeded(seed + side, i + 50) * 2.5,
-      x: side * (15 + seeded(seed + side, i + 60) * 2.5),
-      z: -10 + i * 11.5 + seeded(seed + side, i + 70) * 2,
-      wid: 6.7 + seeded(seed + side, i + 55) * 1.7, // v26 chaudaai alag
-      tex: variants[(i * 3 + (side > 0 ? 2 : 0)
-        + Math.floor(seeded(seed, i + 99) * 3)) % 7],
-    }));
+    const buildings = Array.from({length: 6}, (_, i) => {
+      const variant = (i * 3 + (side > 0 ? 2 : 0)
+        + Math.floor(seeded(seed, i + 99) * 3)) % 7;
+      return {
+        i, variant,
+        hgt: 13 + seeded(seed + side, i + 40) * 8,
+        dep: 9 + seeded(seed + side, i + 50) * 2.5,
+        x: side * (15 + seeded(seed + side, i + 60) * 2.5),
+        z: -10 + i * 11.5 + seeded(seed + side, i + 70) * 2,
+        wid: 6.7 + seeded(seed + side, i + 55) * 1.7, // v26 chaudaai alag
+        tex: variants[variant],
+      };
+    });
     const parts: THREE.BufferGeometry[] = [];
     const addBox = (sx: number, sy: number, sz: number,
       px: number, py: number, pz: number) => {
@@ -2601,18 +2613,35 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
       const front = b.x - side * (b.wid / 2); // road-facing face
       addBox(0.34, 0.30, b.dep + 0.2, front - side * 0.14, b.hgt - 0.55, b.z); // cornice
       addBox(0.30, 0.95, b.dep + 0.1, front - side * 0.12, 0.48, b.z); // plinth
-      for (let y = 3.1; y < b.hgt - 1.6; y += 2.9) {
-        for (let dz = -b.dep / 2 + 1.7; dz < b.dep / 2 - 1.2; dz += 2.7) {
-          const r = seeded(seed + b.i * 31, Math.round(y * 10) + Math.round(dz * 10) + 400);
-          if (r < 0.42) continue;
-          if (r < 0.78) { // balcony slab + patli rail bars (solid band kala block tha)
-            addBox(0.62, 0.13, 1.7, front - side * 0.30, y, b.z + dz);
-            [0.18, 0.38, 0.56].forEach((ry) =>
-              addBox(0.05, 0.055, 1.7, front - side * 0.58, y + ry, b.z + dz));
-            [-0.8, 0, 0.8].forEach((rz) =>
-              addBox(0.05, 0.56, 0.05, front - side * 0.58, y + 0.34, b.z + dz + rz));
-          } else { // AC unit
-            addBox(0.44, 0.58, 0.85, front - side * 0.24, y + 0.3, b.z + dz);
+      // v29 parts facade texture ke asal window grid par: v28 me
+      // fixed 2.9/2.7 grid texture ke cols/rows se match nahi karta
+      // tha, parts khidkiyon ke upar random padte the. Ab variant ke
+      // cols/rows se cell centre + sill height nikala, aur texture
+      // wale skip (band floor / band khidki) bhi replicate kiye.
+      const cols = [6, 5, 7, 6, 5, 8, 4][b.variant % 7];
+      const rows = [14, 11, 16, 12, 10, 15, 9][b.variant % 7];
+      const cellW = b.dep / cols;
+      for (let ry = 0; ry < rows; ry++) {
+        if (seeded(b.variant * 17 + 3, ry * 7 + 77) < 0.13) continue;
+        // Sill world-Y: canvas row upar se, flipY ke baad neeche.
+        const sillY = b.hgt * (1 - (ry + 0.86) / rows);
+        if (sillY < 2.9 || sillY > b.hgt - 1.4) continue;
+        for (let cx = 0; cx < cols; cx++) {
+          const jr = seeded(b.variant * 131 + cx * 17, ry * 11 + 31);
+          if (jr < 0.07) continue; // texture me khidki hi nahi hai
+          const r = seeded(seed + b.i * 31, ry * 37 + cx * 13 + 400);
+          if (r < 0.55) continue;
+          const dz = -b.dep / 2 + (cx + 0.5) * cellW;
+          if (r < 0.84) { // balcony: slab sill ke theek neeche, cell chaudaai me
+            const bw = Math.min(1.55, cellW * 0.92);
+            addBox(0.62, 0.13, bw, front - side * 0.30, sillY - 0.04, b.z + dz);
+            [0.18, 0.38, 0.56].forEach((off) =>
+              addBox(0.05, 0.055, bw, front - side * 0.58, sillY + off, b.z + dz));
+            [-bw / 2 + 0.04, 0, bw / 2 - 0.04].forEach((rz) =>
+              addBox(0.05, 0.56, 0.05, front - side * 0.58, sillY + 0.30, b.z + dz + rz));
+          } else { // AC unit khidki ke bagal-neeche, cell ke andar
+            addBox(0.44, 0.58, Math.min(0.85, cellW * 0.55),
+              front - side * 0.24, sillY + 0.18, b.z + dz + cellW * 0.16);
           }
         }
       }
@@ -2998,8 +3027,11 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     {/* v17: dusra signal left side — v16 end shot me right foreground
         me kala block ban raha tha (camera x+5.8 ke saamne) */}
     <TrafficSignal position={[-4.2, 0, 27]} t={t} />
-    {/* v28 city dust-haze depth layer (FogBanks reuse, halki opacity). */}
-    <FogBanks seed={seed + 53} t={t} tint="#e8c9a8" y={1.2} />
+    {/* v29 city haze halki: v28 me orange wash zyada thi. Tint kam
+        saturated, opacity aadhi se kam, bank upar (y 1.8) taaki depth
+        layer bane, foreground road par wash na pade. */}
+    <FogBanks seed={seed + 53} t={t} tint="#d8c2ae" y={1.8}
+      opacityScale={0.45} count={9} />
     <Clouds seed={seed + 11} t={t} tint="#c9a58e" />
   </>
   );

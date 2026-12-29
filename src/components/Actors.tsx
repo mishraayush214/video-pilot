@@ -356,18 +356,23 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     <Seat pos={[0, 0.85, -1.42]} color="#6e4230" bench />
     <RBox pos={[0, 1.16, 0.48]} size={[1.66, 0.24, 0.34]}>{darkMat('#2a2d31', 0.8)}</RBox>
     <SteeringWheel pos={[-0.45, 1.34, 0.26]} />
-    {/* Windshield frame + glass (open top: driver fully readable). */}
+    {/* Windshield frame + glass (open top: driver fully readable).
+        v29: frame painted + mota — kala stick-frame cage lagta tha,
+        ab body se juda hua windshield frame padhe. */}
     <group position={[0, 1.52, 0.66]} rotation={[-0.16, 0, 0]}>
       <mesh>
-        <planeGeometry args={[1.62, 0.74]} />
+        <planeGeometry args={[1.58, 0.72]} />
         <meshPhysicalMaterial color="#bfe0ea" roughness={0.06} metalness={0}
           transparent opacity={0.16} envMapIntensity={1.0} side={THREE.DoubleSide} />
       </mesh>
-      <RBox pos={[0, 0.39, 0]} size={[1.72, 0.05, 0.05]}>{darkMat('#22262b', 0.6)}</RBox>
-      <RBox pos={[0, -0.39, 0]} size={[1.72, 0.05, 0.05]}>{darkMat('#22262b', 0.6)}</RBox>
+      <RBox pos={[0, 0.40, 0]} size={[1.74, 0.09, 0.08]}>{paintMat(paint)}</RBox>
+      <RBox pos={[0, -0.40, 0]} size={[1.74, 0.10, 0.09]}>{paintMat(paint)}</RBox>
       {[-0.845, 0.845].map((x) => (
-        <RBox key={x} pos={[x, 0, 0]} size={[0.05, 0.82, 0.05]}>{darkMat('#22262b', 0.6)}</RBox>
+        <RBox key={x} pos={[x, 0, 0]} size={[0.09, 0.86, 0.08]}>{paintMat(paint)}</RBox>
       ))}
+      {/* Glass kinare par patli rubber seal: frame/glass alag padhe. */}
+      <RBox pos={[0, 0.345, 0.01]} size={[1.60, 0.03, 0.03]}>{darkMat('#1d2024', 0.7)}</RBox>
+      <RBox pos={[0, -0.345, 0.01]} size={[1.60, 0.03, 0.03]}>{darkMat('#1d2024', 0.7)}</RBox>
     </group>
     {/* Mirrors. */}
     {[-1, 1].map((s) => (
@@ -390,15 +395,35 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         ))}
       </group>
     ))}
-    {/* Roll bar + folded soft-top bundle. */}
+    {/* Roll bar + folded soft-top bundle. v29: bar mota (r .055) +
+        windshield-top se longitudinal side bar + peeche diagonal brace
+        — akeli patli stickon ka cage nahi, asli roll-cage structure. */}
     {[-0.8, 0.8].map((x) => (
-      <mesh key={x} castShadow position={[x, 1.55, -1.02]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.95, 10]} />
-        {darkMat('#22262b', 0.55)}
-      </mesh>
+      <group key={x}>
+        <mesh castShadow position={[x, 1.55, -1.02]}>
+          <cylinderGeometry args={[0.055, 0.055, 0.95, 12]} />
+          {darkMat('#22262b', 0.55)}
+        </mesh>
+        {/* Longitudinal bar: windshield header (y~1.93, z~0.60) se
+            roll bar top (2.02, -1.02) tak halki dhalaan. */}
+        <mesh castShadow position={[x, 1.975, -0.21]} rotation={[Math.PI / 2 - 0.055, 0, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 1.68, 12]} />
+          {darkMat('#22262b', 0.55)}
+        </mesh>
+        {/* Diagonal brace: roll top se tub rear corner tak. */}
+        <mesh castShadow position={[x, 1.565, -1.435]} rotation={[0.76, 0, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 1.22, 12]} />
+          {darkMat('#22262b', 0.55)}
+        </mesh>
+        {/* Corner joint gola: baron ke jod par gap/kink na dikhe. */}
+        <mesh castShadow position={[x, 2.02, -1.02]}>
+          <sphereGeometry args={[0.062, 12, 10]} />
+          {darkMat('#22262b', 0.55)}
+        </mesh>
+      </group>
     ))}
     <mesh castShadow position={[0, 2.02, -1.02]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.04, 0.04, 1.64, 10]} />
+      <cylinderGeometry args={[0.055, 0.055, 1.64, 12]} />
       {darkMat('#22262b', 0.55)}
     </mesh>
     <RBox pos={[0, 1.16, -1.86]} size={[1.55, 0.22, 0.42]}>{darkMat('#3a3f36', 0.95)}</RBox>
@@ -513,10 +538,10 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
   // v18 painted roof body se connected: glass top edge (x 0.665) se
   // chauda, A/C pillars tak slope; neeche dark headliner.
   const roof = useMemo(() => loftGeometry([
-    {z: 0.50, w: 0.69, y0: 1.50, y1: 1.72, topW: 0.52}, // v26 roof gehra, slab-line nahi
-    {z: 0.12, w: 0.68, y0: 1.54, y1: 1.76, topW: 0.50},
-    {z: -0.62, w: 0.67, y0: 1.54, y1: 1.76, topW: 0.49},
-    {z: -1.08, w: 0.61, y0: 1.46, y1: 1.66, topW: 0.45},
+    {z: 0.52, w: 0.72, y0: 1.47, y1: 1.72, topW: 0.55}, // v29 chauda roof, glass top (x .66) se bahar nikle
+    {z: 0.12, w: 0.71, y0: 1.51, y1: 1.76, topW: 0.53},
+    {z: -0.62, w: 0.70, y0: 1.51, y1: 1.76, topW: 0.52},
+    {z: -1.10, w: 0.64, y0: 1.43, y1: 1.66, topW: 0.47},
   ]), []); // v21 roof neeche/rear taper, toy-hatch kam
   return (
   <group>
@@ -542,22 +567,28 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       <boxGeometry args={[1.42, 0.025, 0.03]} />
       {chromeMat}
     </mesh>
-    {/* Roof rails + shark-fin antenna. */}
+    {/* Roof rails + shark-fin antenna. v29: rails roof par baithe
+        (pehle y 1.875 par hawa me latke the, roof top 1.76 hai),
+        fin bhi roof surface par utara. */}
     {[-1, 1].map((s) => (
       <group key={`rail${s}`}>
-        <mesh position={[s * 0.56, 1.875, -0.28]}>
-          <boxGeometry args={[0.035, 0.025, 1.18]} />
+        <mesh position={[s * 0.54, 1.80, -0.28]}>
+          <boxGeometry args={[0.035, 0.025, 1.10]} />
           {chromeMat}
         </mesh>
-        {[0.24, -0.80].map((z) => (
-          <mesh key={z} position={[s * 0.56, 1.85, z]}>
-            <boxGeometry args={[0.04, 0.04, 0.08]} />
+        {[0.20, -0.76].map((z) => (
+          <mesh key={z} position={[s * 0.54, 1.772, z]}>
+            <boxGeometry args={[0.04, 0.045, 0.08]} />
             {darkMat('#3a4046', 0.5)}
           </mesh>
         ))}
       </group>
     ))}
-    <RBox pos={[0, 1.83, -0.94]} size={[0.035, 0.10, 0.17]} rot={[-0.25, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
+    <RBox pos={[0, 1.725, -0.94]} size={[0.035, 0.10, 0.17]} rot={[-0.25, 0, 0]}>{darkMat('#22262b', 0.55)}</RBox>
+    {/* v29 painted header bars: windshield + hatch glass ke upar
+        body-rang ki patti, roof se glass juda padhe, slab alag nahi. */}
+    <RBox pos={[0, 1.695, 0.40]} size={[1.32, 0.10, 0.12]} rot={[-0.52, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
+    <RBox pos={[0, 1.655, -1.08]} size={[1.20, 0.09, 0.14]} rot={[0.58, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
     {[-1, 1].map((s) => (
       <group key={s}>
         {/* Side glass: front + rear pane, upar taper (tumblehome). */}
@@ -566,13 +597,16 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         <GlassPane pts={[[s * 0.78, 1.05, -0.28], [s * 0.78, 1.05, -1.30],
           [s * 0.70, 1.44, -1.30], [s * 0.66, 1.66, -0.92],
           [s * 0.66, 1.66, -0.28]]} />
-        {/* v19 pillar patle (v18 mote the): A 0.105->0.072,
-            C 0.135->0.092, B 0.04->0.03; glass zyada khula. */}
-        <RBox pos={[s * 0.69, 1.34, 0.58]} size={[0.055, 0.86, 0.06]} rot={[-0.62, 0, s * 0.10]}>{paintMat(paint, 0.5)}</RBox>
-        <RBox pos={[s * 0.67, 1.30, -1.30]} size={[0.07, 0.86, 0.07]} rot={[0.78, 0, -s * 0.08]}>{paintMat(paint, 0.5)}</RBox>
+        {/* v29 pillar shape: v28 sheet me A/C stick jaise the aur roof
+            alag slab lagta tha. A chauda (z .13), C hatch-pillar aur
+            chauda (z .24, asli hatchback jaisa), upar painted cant
+            rail A se C tak glass top edge ko bandhe. */}
+        <RBox pos={[s * 0.70, 1.34, 0.56]} size={[0.075, 0.92, 0.13]} rot={[-0.62, 0, s * 0.10]}>{paintMat(paint, 0.5)}</RBox>
+        <RBox pos={[s * 0.68, 1.29, -1.27]} size={[0.09, 0.92, 0.24]} rot={[0.78, 0, -s * 0.08]}>{paintMat(paint, 0.5)}</RBox>
+        <RBox pos={[s * 0.685, 1.685, -0.30]} size={[0.10, 0.10, 1.42]}>{paintMat(paint, 0.5)}</RBox>
         {/* Patla black B-pillar, taper ke saath jhuka. */}
         <mesh position={[s * 0.725, 1.37, -0.22]} rotation={[0, 0, -s * 0.17]}>
-          <boxGeometry args={[0.024, 0.70, 0.048]} />
+          <boxGeometry args={[0.028, 0.70, 0.062]} />
           {darkMat('#1d2024', 0.6)}
         </mesh>
         {/* Chrome window frame: beltline + top rail + rear slope. */}
@@ -617,6 +651,11 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
           {paintMat(new THREE.Color(paint).multiplyScalar(1.25).getStyle())}
         </mesh>
         <group position={[s * 0.97, 1.26, 0.80]}>
+          {/* v29 mirror stalk: pehle mirror hawa me latka tha. */}
+          <mesh position={[-s * 0.10, -0.07, 0]} rotation={[0, 0, s * 0.85]}>
+            <cylinderGeometry args={[0.02, 0.026, 0.24, 8]} />
+            {darkMat('#22262b', 0.6)}
+          </mesh>
           <RBox pos={[0, 0, 0]} size={[0.16, 0.11, 0.07]}>{paintMat(paint)}</RBox>
         </group>
         {/* v26 fender haunch: wheel ke upar painted bulge, slab side toote. */}
