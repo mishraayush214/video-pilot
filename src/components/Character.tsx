@@ -346,7 +346,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <Ball pos={[s * 0.054, smile ? -0.020 : scared ? -0.042 : -0.036, 0.056]}
             radii={smile ? [0.036, 0.032, 0.032] : [0.03, 0.026, 0.028]}
             color={cfg.skin} roughness={0.52} />
-          <Ball pos={[s * 0.102, -0.012, 0]} radii={[0.018, 0.033, 0.027]} color={cfg.skin} roughness={0.52} />
+          <Ball pos={[s * 0.104, -0.012, -0.004]} radii={[0.020, 0.036, 0.029]} color={cfg.skin} roughness={0.52} /> {/* v26 kaan profile me saaf */}
           <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.026, 0.016, 0.010]}>
             <sphereGeometry args={[1, 14, 10]} />
             <meshStandardMaterial color="#c96a4a" roughness={0.7} transparent
@@ -356,7 +356,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       ))}
       {/* Eyes with iris/pupil/highlight; blink scales the eye group. */}
       {[-1, 1].map((s) => (
-        <group key={s} position={[s * 0.040, 0.014, 0.094]} scale={[1, eyeScaleY, 1]}>
+        <group key={s} position={[s * 0.044, 0.014, 0.096]} scale={[1, eyeScaleY, 1]}>
           <Ball pos={[0, 0, 0]} radii={[0.030, 0.035, 0.011]} color="#f6f1e8" roughness={0.25} />
           <Ball pos={[0, 0.001, 0.006]} radii={[0.018, 0.021, 0.007]} color="#3a2417" roughness={0.2} />
           <Ball pos={[0, 0.001, 0.01]} radii={[0.008, 0.0095, 0.003]} color="#120c09" roughness={0.15} />
@@ -404,7 +404,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           roughness={0.7} />
       ))}
       <Ball pos={[0, -0.016, 0.102]} radii={[0.013, 0.036, 0.022]} color={cfg.skin} roughness={0.52} />
-      <Ball pos={[0, -0.048, 0.11]} radii={[0.015, 0.014, 0.014]} color={cfg.skin} roughness={0.52} />
+      <Ball pos={[0, -0.048, 0.122]} radii={[0.015, 0.015, 0.016]} color={cfg.skin} roughness={0.52} /> {/* v26 naak nok aage: side profile padhe */}
       <Ball pos={[0, -0.06, 0.102]} radii={[0.027, 0.011, 0.015]} color={cfg.skin} roughness={0.52} />
       {scared || mouthOpen > 0.55 ? (
         <group position={[0, -0.088, 0.094]}>
@@ -471,7 +471,8 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
         <group>
           <Ball pos={[0, 0.068, -0.03]} radii={[0.11, 0.096, 0.114]} color={hair} roughness={0.68} />
           {[-1, 1].map((s) => (
-            <Ball key={s} pos={[s * 0.094, 0.028, -0.014]} radii={[0.032, 0.062, 0.082]}
+            // v26 side hair peeche/chhota: profile me gaal/kaan dhake nahi.
+            <Ball key={s} pos={[s * 0.094, 0.040, -0.048]} radii={[0.030, 0.050, 0.058]}
               color={hair} roughness={0.68} />
           ))}
           <Ball pos={[0, 0.045, -0.082]} radii={[0.1, 0.085, 0.045]} color={hair} roughness={0.68} />

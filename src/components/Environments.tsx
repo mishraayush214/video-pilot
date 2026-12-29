@@ -89,17 +89,20 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#2f6f8c'; // v25 aur gehra base ctx.fillRect(0, 0, size, size); // v24 gehra base: front pale wash kam
-  blotches(ctx, size, 29, ['rgba(6,36,58,0.42)', 'rgba(150,205,222,0.22)', 'rgba(255,206,140,0.16)'], 170);
+  blotches(ctx, size, 29, ['rgba(6,36,58,0.40)', 'rgba(150,205,222,0.13)', 'rgba(255,206,140,0.10)'], 170);
   blotches(ctx, size, 53, ['rgba(8,52,78,0.32)', 'rgba(195,230,240,0.20)'], 240); // v24 contrast aur
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 5600; i++) {
+    // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
-    const len = 1.5 + seeded(i, 37) * 4; // v23 aur chhote toote dash
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,226,176,0.24)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.18)' : 'rgba(10,44,68,0.30)';
-    ctx.lineWidth = 1 + seeded(i, 41) * 1.4;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    const len = 4 + seeded(i, 37) * 13;
+    const bend = (seeded(i, 43) - 0.5) * 3;
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.20)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.13)' : 'rgba(8,40,64,0.28)';
+    ctx.lineWidth = 0.7 + seeded(i, 41) * 1.1;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4); ctx.stroke();
   }
-}, [14, 58]); // v25 finer repeat: front paani texture ghana
+}, [12, 52]); // v26 streak ghana front par
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -446,7 +449,7 @@ const GlbScatter: React.FC<ScatterSpec> = (spec) => {
 // olive/khaki under the warm sun), darker undersides, and snow dusting on
 // tier tops for the mountain variant (dry pines in a snow scene was a
 // top fault). Instance colour is now only a brightness/distance multiplier.
-const PINE_GREENS = ['#1e5c40', '#256848', '#1a5138', '#2a704c'];
+const PINE_GREENS = ['#173f2c', '#1d4d34', '#143826', '#21573a']; // v26 gehre: pale cone kam
 const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   tierT: number) => {
   const pos = g.attributes.position;
@@ -466,7 +469,7 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
       // Snow settles on upper tier surfaces, patchy per vertex.
       const patch = seeded(variant * 91 + tierT * 17, v * 11 + 5);
       const snowK = Math.min(1, Math.max(0, (yK - 0.74) * 3.2)) *
-        (patch > 0.58 ? 0.42 : 0.06);
+        (patch > 0.68 ? 0.30 : 0.04); // v26 snow patch kam
       c.lerp(snowC, snowK);
     }
     colors.set([c.r, c.g, c.b], v * 3);
@@ -484,7 +487,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     const t = i / (tierCount - 1);
     // v25 radius non-monotonic: kuch tier padosi se chauda, seedha
     // cone outline toote.
-    const r = 0.345 * (1 - t * 0.72) * (0.76 + seeded(variant * 31 + i, 5) * 0.52);
+    const r = 0.345 * (1 - t * 0.72) * (0.84 + seeded(variant * 31 + i, 5) * 0.36); // v26 disc variance kam
     const h = 0.21 - t * 0.06; // flat skirt, cone nahi
     const g = new THREE.ConeGeometry(r, h, 14, 1, true);
     const pos = g.attributes.position;
@@ -494,7 +497,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const j = 0.44 + seeded(variant * 101 + i * 17, v * 3 + 1) * 1.02; // v24 rim jitter aur
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.07);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.07);
-      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.22); // v24 droop aur
+      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.16); // v26 droop sambhala
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -506,18 +509,20 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     tiers.push(g);
     // v25 branch cluster blobs: har dusre tier ke rim par chapte
     // icosahedron guchhe — silhouette cone ki jagah tehni-daar lage.
+    // v26 branch cones: chapte sphere blob disc/lollipop lagte the;
+    // ab bahar-neeche jhuki tehni-cone, nok bahar ki taraf.
     if (i % 2 === 0) {
-      for (let b = 0; b < 5; b++) {
+      for (let b = 0; b < 6; b++) {
         const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
-        const br = r * (0.72 + seeded(variant + i, b + 910) * 0.45);
-        const blob = new THREE.SphereGeometry(0.085 * (1 - t * 0.4), 7, 5); // indexed: cone tiers se merge ho
-        blob.scale(1.5, 0.55, 1.1);
-        blob.rotateY(a);
-        paintPine(blob, variant, snow, i + b);
-        blob.translate(ox + Math.cos(a) * br,
-          0.42 + t * 1.44 - seeded(variant + i, b + 920) * 0.07,
+        const br = r * (0.66 + seeded(variant + i, b + 910) * 0.34);
+        const branch = new THREE.ConeGeometry(0.052 * (1 - t * 0.35), 0.30, 7, 1, true);
+        branch.rotateZ(-2.0); // nok +X aur halka neeche
+        branch.rotateY(-a);
+        paintPine(branch, variant, snow, i + b);
+        branch.translate(ox + Math.cos(a) * br,
+          0.44 + t * 1.44 - seeded(variant + i, b + 920) * 0.05,
           oz + Math.sin(a) * br);
-        tiers.push(blob);
+        tiers.push(branch);
       }
     }
   }
@@ -1697,9 +1702,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#4d8aa3" map={waterMap} roughness={0.58} metalness={0}
-        clearcoat={0.12} clearcoatRoughness={0.35} envMapIntensity={0.16}
-        emissive="#0d3247" emissiveIntensity={0.34} /> {/* v25 sky-wash aur kam: front pale band sikude */}
+      <meshPhysicalMaterial color="#356f8c" map={waterMap} roughness={0.46} metalness={0}
+        clearcoat={0.22} clearcoatRoughness={0.3} envMapIntensity={0.22}
+        emissive="#0d3247" emissiveIntensity={0.20} /> {/* v26 gehra + halki chamak, graphic kam */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -1715,16 +1720,16 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       </mesh>
     ))}
     {/* Sun glitter streaks drifting downstream. */}
-    {Array.from({length: 230}, (_, i) => {
+    {Array.from({length: 300}, (_, i) => {
       const z = -10 + ((i * 0.37 + t * 1.1) % 54);
       // v15 sun-glitter path: biased to centre band, dawn reflection.
       const x = (seeded(seed, i + 400) - 0.5) * (i % 3 === 0 ? 8.6 : 3.6);
       return (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
-          <planeGeometry args={[0.07 + seeded(seed, i) * 0.15, 0.022]} />
+          <planeGeometry args={[0.05 + seeded(seed, i) * 0.11, 0.018]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
             map={softDotTexture()}
-            opacity={0.16 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.10 + 0.13 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
@@ -1861,15 +1866,23 @@ const facadeTextures = (variant: number) => {
   const rows = [14, 11, 16, 12, 10, 15, 9][variant % 7];
   const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18, 0.38, 0.25][variant % 7];
   const cw = w / cols, ch = h / rows;
+  // v26 vertical piers: khidkiyon ke beech gehri patti, grid toote.
+  for (let cx = 0; cx <= cols; cx++) {
+    d.fillStyle = 'rgba(34,38,46,0.35)';
+    d.fillRect(cx * cw - 3 - seeded(variant, cx + 61) * 4, 0,
+      6 + seeded(variant, cx + 62) * 8, h);
+  }
   for (let cx = 0; cx < cols; cx++) {
     for (let ry = 0; ry < rows; ry++) {
+      // v26 kuch floor band khaali (deewar band): ek-jaisi grid toote.
+      if (seeded(variant * 17 + 3, ry * 7 + 77) < 0.13) continue;
       // v25 har khidki alag: size/offset jitter, kuch band (deewar),
       // kuch aadha parda, lit rang 3 tone — repetition kam.
       const jr = seeded(variant * 131 + cx * 17, ry * 11 + 31);
       if (jr < 0.07) continue; // band khidki: deewar hi dikhe
-      const ww = (cw - 24) * (0.72 + jr * 0.38);
-      const hh = (ch - 16) * (0.78 + seeded(cx + variant, ry * 3 + 41) * 0.34);
-      const x = 14 + cx * cw + (cw - 24 - ww) / 2 + (jr - 0.5) * 5;
+      const ww = (cw - 24) * (0.60 + jr * 0.56); // v26 size farak aur
+      const hh = (ch - 16) * (0.68 + seeded(cx + variant, ry * 3 + 41) * 0.48);
+      const x = 14 + cx * cw + (cw - 24 - ww) / 2 + (jr - 0.5) * 11;
       const y = 14 + ry * ch + (ch - 16 - hh) / 2;
       const lit = seeded(variant * 101 + cx * 13, ry * 7 + 3) < litRatio;
       d.fillStyle = lit ? '#c8a06a' : (jr < 0.4 ? '#333e4c' : '#465262');
@@ -1891,7 +1904,7 @@ const facadeTextures = (variant: number) => {
         e.fillRect(x + inset, y + 3, Math.max(4, ww - inset * 2), Math.max(4, hh - 8));
       }
       // Balcony slab + AC box under some windows.
-      if (seeded(variant + cx, ry * 3 + 9) < 0.55) {
+      if (seeded(variant + cx, ry * 3 + 9) < 0.36) {
         d.fillStyle = 'rgba(60,56,52,0.55)';
         d.fillRect(x - 4, y + ch - 14, cw - 16, 6);
       }
@@ -2209,13 +2222,19 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
         const x = side * (15 + seeded(seed + side, i + 60) * 2.5);
         const z = -10 + i * 11.5 + seeded(seed + side, i + 70) * 2;
         const tex = variants[(i * 3 + (side > 0 ? 2 : 0) + Math.floor(seeded(seed, i + 99) * 3)) % 7]; // v25
+        const wid = 6.7 + seeded(seed + side, i + 55) * 1.7; // v26 chaudaai alag
         return (
           <group key={i} position={[x, 0, z]}>
             <mesh receiveShadow position={[0, hgt / 2, 0]}>
-              <boxGeometry args={[7.5, hgt, dep]} />
+              <boxGeometry args={[wid, hgt, dep]} />
               <meshStandardMaterial map={tex.map} emissive="#ffffff"
                 emissiveMap={tex.emissiveMap} emissiveIntensity={1.2}
                 roughness={0.92} envMapIntensity={0.45} />
+            </mesh>
+            {/* v26 parapet slab: chhat ki rekha saaf, dabba kam. */}
+            <mesh position={[0, hgt + 0.14, 0]}>
+              <boxGeometry args={[wid + 0.45, 0.30, dep + 0.45]} />
+              <meshStandardMaterial color="#3a3f47" roughness={0.9} envMapIntensity={0.35} />
             </mesh>
             {/* Rooftop water tank silhouette. */}
             <mesh position={[(seeded(seed, i + 80) - 0.5) * 3, hgt + 0.55,
