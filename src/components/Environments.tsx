@@ -330,7 +330,7 @@ const plasterPbr = (): PbrSet => pbrSet([4, 2], 1.2, (d, hgt, rgh, size) => {
 });
 // Ghat stone: asli block courses (horizontal band + offset vertical
 // joint), pehle noise reuse tha. Neeche wet/algae tint rough kam.
-const stonePbr = (): PbrSet => pbrSet([1, 24], 2.6, (d, hgt, rgh, size) => {
+const stonePbr = (): PbrSet => pbrSet([12, 0.5], 2.2, (d, hgt, rgh, size) => {
   d.fillStyle = '#d8c4a4'; d.fillRect(0, 0, size, size);
   hgt.fillStyle = '#c2c2c2'; hgt.fillRect(0, 0, size, size);
   rgh.fillStyle = '#dcdcdc'; rgh.fillRect(0, 0, size, size);
@@ -342,11 +342,11 @@ const stonePbr = (): PbrSet => pbrSet([1, 24], 2.6, (d, hgt, rgh, size) => {
     const off = (r % 2) * size / 4;
     for (let cx = -1; cx < 3; cx++) {
       const x = off + cx * size / 2;
-      d.fillStyle = 'rgba(84,64,42,0.36)'; d.fillRect(x, r * rh, 5, rh);
+      d.fillStyle = 'rgba(84,64,42,0.30)'; d.fillRect(x, r * rh, 5, rh);
       hgt.fillStyle = 'rgba(36,36,36,0.92)'; hgt.fillRect(x, r * rh, 6, rh);
       rgh.fillStyle = 'rgba(244,244,244,0.9)'; rgh.fillRect(x, r * rh, 6, rh);
     }
-    d.fillStyle = 'rgba(84,64,42,0.40)'; d.fillRect(0, r * rh, size, 5);
+    d.fillStyle = 'rgba(84,64,42,0.30)'; d.fillRect(0, r * rh, size, 5);
     d.fillStyle = 'rgba(255,244,220,0.28)'; d.fillRect(0, r * rh + 5, size, 3);
     hgt.fillStyle = 'rgba(30,30,30,0.95)'; hgt.fillRect(0, r * rh, size, 6);
     rgh.fillStyle = 'rgba(246,246,246,0.9)'; rgh.fillRect(0, r * rh, size, 6);
@@ -395,9 +395,9 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
     const len = 46 + seeded(i, 407) * 120;
     const sway = (seeded(i, 409) - 0.5) * 7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.26)' // v33 streak saaf
-      : i % 4 === 1 ? 'rgba(190,228,240,0.22)' : 'rgba(6,34,54,0.26)';
-    ctx.lineWidth = 7 + seeded(i, 411) * 10; // tile chhota: patli line ghul jaati thi
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.16)' // v35 smear halka
+      : i % 4 === 1 ? 'rgba(190,228,240,0.14)' : 'rgba(6,34,54,0.18)';
+    ctx.lineWidth = 4 + seeded(i, 411) * 7; // tile chhota: patli line ghul jaati thi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
@@ -1277,8 +1277,8 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
 // the steps. Replaces the low invisible step boxes + dark bank void.
 const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
   const stone = useMemo(stonePbr, []); // v28 asli block-course stone PBR
-  const stoneWide = useMemo(() => cloneSet(stone, [4, 24]), [stone]);
-  const stepCols = ['#a58a68', '#ab9070', '#b19674', '#b79c7a', '#bda17e', '#c2a684', '#c6aa88']; // v30 monotonic halka gradient, banding kam (pehle alternate rang)
+  const stoneWide = useMemo(() => cloneSet(stone, [1, 18]), [stone]); // v35 promenade top par square tile
+  const stepCols = ['#9c8668', '#a38c6e', '#aa9376', '#b19a7e', '#b8a186', '#bfa98e', '#c6b096']; // v35 kam saturated, narangi band kam // v30 monotonic halka gradient, banding kam (pehle alternate rang)
   return (
   <>
     {[-1, 1].map((side) => (
@@ -1288,7 +1288,7 @@ const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
             args={[0.68, 0.20 + step * 0.24, 66]} radius={0.03} smoothness={2}
             position={[side * (5.32 + step * 0.63), 0.10 + step * 0.24, 14]}>
             <meshStandardMaterial roughness={step < 2 ? 0.62 : 0.94}
-              envMapIntensity={0.42} map={stone.map} color={stepCols[step]}
+              envMapIntensity={0.30} map={stone.map} color={stepCols[step]}
               normalMap={stone.normalMap} normalScale={[0.30, 0.30]}
               roughnessMap={stone.roughnessMap} />
           </RoundedBox>
@@ -2080,8 +2080,8 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#17425e" map={waterMap} roughness={0.68} metalness={0}
-        clearcoat={0} clearcoatRoughness={0.6} envMapIntensity={0.05}
+      <meshPhysicalMaterial color="#1a4a66" map={waterMap} roughness={0.55} metalness={0}
+        clearcoat={0} clearcoatRoughness={0.6} envMapIntensity={0.12}
         emissive="#0a2c40" emissiveIntensity={0.18} /> {/* v32 front grey slab kam: specular wash band, gehra rang */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
@@ -2104,10 +2104,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       const x = (seeded(seed, i + 400) - 0.5) * (i % 3 === 0 ? 8.6 : 3.6);
       return (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
-          <planeGeometry args={[0.05 + seeded(seed, i) * 0.11, 0.018]} />
+          <planeGeometry args={[0.07 + seeded(seed, i) * 0.13, 0.026]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
             map={softDotTexture()}
-            opacity={0.10 + 0.13 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            opacity={0.13 + 0.15 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
@@ -2123,8 +2123,8 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     <group position={[lead[0], 0.205, lead[2] - 1.9]}>
       {[-1, 1].map((s) => (
         <mesh key={s} rotation={[-Math.PI / 2, 0, s * 0.21]} position={[s * 0.8, 0, -1.9]}>
-          <planeGeometry args={[0.55, 4.2]} />
-          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.16}
+          <planeGeometry args={[0.35, 4.2]} />
+          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.11}
             map={softDotTexture()} depthWrite={false} />
         </mesh>
       ))}
@@ -2133,10 +2133,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     <group position={[lead[0], 0.21, lead[2] + 0.4]}>
       {[-1, 1].map((sd) => (
         <mesh key={sd} rotation={[-Math.PI / 2, 0, sd * 0.06]} position={[sd * 0.95, 0, 0]}>
-          <planeGeometry args={[0.65, 4.0]} />
+          <planeGeometry args={[0.42, 4.0]} />
           <meshBasicMaterial color="#eef6f4" transparent depthWrite={false}
             map={softDotTexture()}
-            opacity={0.15 + 0.05 * Math.sin(t * 3.2 + sd)} />
+            opacity={0.10 + 0.04 * Math.sin(t * 3.2 + sd)} />
         </mesh>
       ))}
     </group>
@@ -2166,15 +2166,15 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     {Array.from({length: 135}, (_, i) => { // v25 current streak ghane
       const x = (seeded(seed, i + 700) - 0.5) * 8.6;
       const z = -8 + ((seeded(seed, i + 710) * 54 + t * 0.35) % 54);
-      const len = 0.7 + seeded(seed, i + 720) * 1.3; // v22 chhota
+      const len = 0.5 + seeded(seed, i + 720) * 0.9; // v35 chhota, smear nahi
       return (
         <mesh key={`cs${i}`} rotation={[-Math.PI / 2, 0,
           (seeded(seed, i + 730) - 0.5) * 0.16]}
           position={[x, 0.202, z]}>
-          <planeGeometry args={[0.55 + seeded(seed, i + 740) * 0.6, len]} />
+          <planeGeometry args={[0.22 + seeded(seed, i + 740) * 0.30, len]} />
           <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#9fd0dc' : '#0e4258'}
-            opacity={i % 3 === 0 ? 0.08 : 0.13} /> {/* v30 overlay halka */}
+            opacity={i % 3 === 0 ? 0.07 : 0.10} /> {/* v35 overlay aur halka */}
         </mesh>
       );
     })}
@@ -2187,11 +2187,11 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={`lr${i}`} rotation={[-Math.PI / 2, 0,
             (seeded(seed, i + 2720) - 0.5) * 0.1]}
           position={[x, 0.204, z]}>
-          <planeGeometry args={[0.26 + seeded(seed, i + 2730) * 0.20,
-            1.1 + seeded(seed, i + 2740) * 1.7]} />
+          <planeGeometry args={[0.15 + seeded(seed, i + 2730) * 0.14,
+            0.8 + seeded(seed, i + 2740) * 1.2]} />
           <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#ffd9a0' : '#ffb46b'}
-            opacity={0.14 + seeded(seed, i + 2750) * 0.08} /> {/* v33 column aur saaf */}
+            opacity={0.10 + seeded(seed, i + 2750) * 0.06} /> {/* v35 column patla/halka */}
         </mesh>
       );
     })}
@@ -2215,10 +2215,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <mesh key={`eg${x}-${i}`} rotation={[-Math.PI / 2, 0, 0]}
         position={[x + (seeded(seed, i + 2900) - 0.5) * 0.22, 0.207,
           -9 + i * 2.1 + seeded(seed, i + 2910) * 0.9]}>
-        <planeGeometry args={[0.38, 1.7 + seeded(seed, i + 2920) * 1.3]} />
+        <planeGeometry args={[0.24, 1.2 + seeded(seed, i + 2920) * 0.9]} />
         <meshBasicMaterial color="#ffd9a0" transparent depthWrite={false}
           map={softDotTexture()}
-          opacity={0.14 + 0.09 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))} />
+          opacity={0.10 + 0.07 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))} />
       </mesh>
     )))}
     <BroadleafTrees seed={seed + 9} />

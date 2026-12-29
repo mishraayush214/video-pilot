@@ -330,7 +330,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const eyeScaleY = (scared ? 1.42 : smile ? 0.72 : 1) * (1 - 0.92 * blink); // v22 farak aur bada
   // v18 eyelid height: smile me lid thoda band (cheek raise ke saath),
   // scared me lid upar (aankh khuli), neutral beech me.
-  const lidY = scared ? 0.050 : smile ? 0.020 : 0.035; // v20 smile lid aur band // v18 tune: heavy-lidded kam
+  const lidY = scared ? 0.052 : smile ? 0.030 : 0.042; // v35 lid upar: aadhi-band droopy aankh kam // v20 smile lid aur band // v18 tune: heavy-lidded kam
   const skinShade = new THREE.Color(cfg.skin).multiplyScalar(0.80).getStyle();
   const skinDeep = new THREE.Color(cfg.skin).multiplyScalar(0.66).getStyle();
   const hair = cfg.hairColor;
@@ -359,18 +359,18 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
                 color={hairSoft} roughness={0.68} rotation={[0.10, 0, s * 0.04]} />
             </group>
           ) : null}
-          <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.026, 0.016, 0.010]}>
+          <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.022, 0.013, 0.010]}>
             <sphereGeometry args={[1, 14, 10]} />
             <meshStandardMaterial color="#c96a4a" roughness={0.7} transparent
-              opacity={smile ? 0.52 : 0.32} />
+              opacity={smile ? 0.34 : 0.20} />
           </mesh>
         </group>
       ))}
       {/* Eyes with iris/pupil/highlight; blink scales the eye group. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.044, 0.014, 0.096]} scale={[1, eyeScaleY, 1]}>
-          <Ball pos={[0, 0, 0]} radii={[0.030, 0.035, 0.011]} color="#f6f1e8" roughness={0.25} />
-          <Ball pos={[0, 0.001, 0.006]} radii={[0.018, 0.021, 0.007]} color="#3a2417" roughness={0.2} />
+          <Ball pos={[0, 0, 0]} radii={[0.027, 0.030, 0.011]} color="#f6f1e8" roughness={0.25} />
+          <Ball pos={[0, 0.001, 0.006]} radii={[0.017, 0.020, 0.007]} color="#3a2417" roughness={0.2} />
           <Ball pos={[0, 0.001, 0.01]} radii={[0.008, 0.0095, 0.003]} color="#120c09" roughness={0.15} />
           <Ball pos={[0.005, 0.008, 0.012]} radii={[0.004, 0.004, 0.002]} color="#ffffff" roughness={0.1} />
         </group>
@@ -383,8 +383,8 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             color={skinShade} roughness={0.55} />
           <mesh position={[s * 0.040, 0.014 + lidY - 0.013, 0.107]}
             rotation={[0, 0, Math.PI / 2 - 1.0]} scale={[1, 1.12, 1]}>
-            <torusGeometry args={[0.031, 0.0038, 8, 20, 2.0]} />
-            <Mat color={skinDeep} roughness={0.6} />
+            <torusGeometry args={[0.029, 0.005, 8, 20, 2.0]} />
+            <Mat color={hair} roughness={0.6} />
           </mesh>
           {/* v19 eyelid crease (lid ke upar patli line) + lower-lid
               line: aankh cartoon dot se aage badhe. */}
@@ -409,11 +409,17 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       {/* Brows expression shape: scared inner-up saaf, smile relaxed
           halka upar, neutral seedha. */}
       {[-1, 1].map((s) => (
-        <Box key={s} pos={[s * 0.042, scared ? 0.086 : smile ? 0.070 : 0.058, 0.1]}
-          size={[scared ? 0.060 : 0.068, 0.025, 0.018]} // v22 brow mota: sheet scale par padhe
-          color={hair} radius={0.006}
-          rotation={[0, -s * 0.18, s * (scared ? -0.78 : smile ? -0.26 : -0.02)]}
-          roughness={0.7} />
+        // v35 brow tapered: andar mota, bahar patla nok — slab nahi.
+        <group key={s}>
+          <Box pos={[s * 0.028, scared ? 0.084 : smile ? 0.068 : 0.058, 0.102]}
+            size={[0.038, 0.017, 0.016]} color={hair} radius={0.006}
+            rotation={[0, -s * 0.14, s * (scared ? -0.62 : smile ? -0.16 : -0.04)]}
+            roughness={0.7} />
+          <Box pos={[s * 0.058, scared ? 0.072 : smile ? 0.066 : 0.060, 0.098]}
+            size={[0.034, 0.011, 0.013]} color={hair} radius={0.004}
+            rotation={[0, -s * 0.30, s * (scared ? -0.30 : smile ? -0.34 : -0.18)]}
+            roughness={0.7} />
+        </group>
       ))}
       {/* v32 profile naak: tirchhi bridge haddi + aage nok + neeche
           nostril shadow — side-shot me silhouette seedha ball nahi. */}
@@ -435,16 +441,16 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       ))}
       {scared || mouthOpen > 0.55 ? (
         <group position={[0, -0.088, 0.094]}>
-          <Ball pos={[0, 0, -0.004]} radii={[0.023, 0.030, 0.009]} color="#4a1f18" roughness={0.6} />
+          <Ball pos={[0, 0, -0.004]} radii={[0.019, 0.025, 0.009]} color="#4a1f18" roughness={0.6} />
           <mesh castShadow>
-            <torusGeometry args={[0.024, 0.0075, 10, 24]} />
+            <torusGeometry args={[0.020, 0.006, 10, 24]} />
             <Mat color="#7a3b2e" roughness={0.55} />
           </mesh>
         </group>
       ) : (
         <mesh castShadow position={[0, -0.078, 0.096]} rotation={[0.12, 0, Math.PI]}
           scale={[1.12, expression === 'smile' ? 1.7 : 0.85, 1]}> // v22 smile chauda/gehra
-          <torusGeometry args={[expression === 'smile' ? 0.045 : 0.037, 0.0085, 10, 24, Math.PI]} />
+          <torusGeometry args={[expression === 'smile' ? 0.042 : 0.035, 0.0062, 10, 24, Math.PI]} />
           <Mat color="#7a3b2e" roughness={0.55} />
         </mesh>
       )}
@@ -464,6 +470,11 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             color={skinDeep} roughness={0.6} />
         </group>
       )) : null}
+      {/* v35 neeche honth ki halki chamak: munh sirf torus line nahi. */}
+      {!scared && mouthOpen <= 0.55 ? (
+        <Ball pos={[0, -0.096, 0.090]} radii={[0.020, 0.007, 0.008]}
+          color="#9a5540" roughness={0.5} />
+      ) : null}
       {mouthOpen > 0.05 && mouthOpen <= 0.55 ? (
         <Ball pos={[0, -0.09, 0.092]} radii={[0.02, 0.006 + mouthOpen * 0.02, 0.008]}
           color="#4a1f18" roughness={0.6} />
