@@ -339,15 +339,15 @@ const stonePbr = (): PbrSet => pbrSet([12, 0.5], 2.2, (d, hgt, rgh, size) => {
     const tint = ['rgba(150,120,84,0.11)', 'rgba(255,240,214,0.09)',
       'rgba(132,104,72,0.10)', 'rgba(190,158,116,0.10)'][r % 4]; // v32 banding naram
     d.fillStyle = tint; d.fillRect(0, r * rh, size, rh);
-    const off = (r % 2) * size / 4;
+    const off = (r % 2) * size / 4 + (seeded(r, 231) - 0.5) * size * 0.10; // v41 joint jitter, grid regular nahi
     for (let cx = -1; cx < 3; cx++) {
-      const x = off + cx * size / 2;
-      d.fillStyle = 'rgba(84,64,42,0.30)'; d.fillRect(x, r * rh, 5, rh);
+      const x = off + cx * size / 2 + (seeded(r * 7 + cx, 233) - 0.5) * 26;
+      d.fillStyle = 'rgba(84,64,42,0.17)'; d.fillRect(x, r * rh, 4, rh); // v41 joint halka
       hgt.fillStyle = 'rgba(36,36,36,0.92)'; hgt.fillRect(x, r * rh, 6, rh);
       rgh.fillStyle = 'rgba(244,244,244,0.9)'; rgh.fillRect(x, r * rh, 6, rh);
     }
-    d.fillStyle = 'rgba(84,64,42,0.30)'; d.fillRect(0, r * rh, size, 5);
-    d.fillStyle = 'rgba(255,244,220,0.28)'; d.fillRect(0, r * rh + 5, size, 3);
+    d.fillStyle = 'rgba(84,64,42,0.17)'; d.fillRect(0, r * rh, size, 4); // v41
+    d.fillStyle = 'rgba(255,244,220,0.15)'; d.fillRect(0, r * rh + 4, size, 3);
     hgt.fillStyle = 'rgba(30,30,30,0.95)'; hgt.fillRect(0, r * rh, size, 6);
     rgh.fillStyle = 'rgba(246,246,246,0.9)'; rgh.fillRect(0, r * rh, size, 6);
   }
@@ -378,25 +378,25 @@ const waterTexture = () => canvasTexture((ctx, size) => {
   ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
   blotches(ctx, size, 29, ['rgba(6,36,58,0.28)', 'rgba(150,205,222,0.10)', 'rgba(255,206,140,0.08)'], 170); // v30 contrast halka
   blotches(ctx, size, 53, ['rgba(8,52,78,0.22)', 'rgba(195,230,240,0.13)'], 240); // v30 graphic blotch kam
-  for (let i = 0; i < 6000; i++) { // v30 dash ghana graphic tha, kam
+  for (let i = 0; i < 3600; i++) { // v41 streak aur kam/halke, graphic dash nahi
     // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 14 + seeded(i, 37) * 38; // v30 lambe naram streak
     const bend = (seeded(i, 43) - 0.5) * 3;
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.13)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(8,40,64,0.17)';
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.08)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(8,40,64,0.11)'; // v41
     ctx.lineWidth = 1.6 + seeded(i, 41) * 2.6; // v30 chauda halka, patli line nahi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4); ctx.stroke();
   }
   // v32 reflection column: canvas-y disha me lambe tehre streak —
   // kinare ki roshni paani par khinchi hui padhe, graphic dash nahi.
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 210; i++) { // v41 reflection column halka
     const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
     const len = 46 + seeded(i, 407) * 120;
     const sway = (seeded(i, 409) - 0.5) * 7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.16)' // v35 smear halka
-      : i % 4 === 1 ? 'rgba(190,228,240,0.14)' : 'rgba(6,34,54,0.18)';
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.10)' // v41 smear aur halka
+      : i % 4 === 1 ? 'rgba(190,228,240,0.09)' : 'rgba(6,34,54,0.12)';
     ctx.lineWidth = 4 + seeded(i, 411) * 7; // tile chhota: patli line ghul jaati thi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
@@ -2338,13 +2338,32 @@ const facadeTextures = (variant: number) => {
         d.fillRect(x + ww / 2 - 1.5, y, 3, hh);
       }
       if (lit) {
+        // v41 lit khidki flat cream dabba nahi: tone me dim bhi, upar-
+        // neeche gradient, blind slat, mullion andhera, parda kabhi
+        // daayein bhi — har khidki alag padhe.
         const tone = seeded(cx, ry + variant);
-        e.fillStyle = tone < 0.36 ? '#ffb46b' : tone < 0.72 ? '#ffd9a0' : '#fff0c8';
-        const inset = 3 + jr * 5;
-        e.fillRect(x + inset, y + 3, Math.max(4, ww - inset * 2), Math.max(4, hh - 8));
-        if (jr > 0.62) { // v32 parda wala hissa roshni me bhi band
+        const inset = 5 + jr * 5;
+        const iw = Math.max(4, ww - inset * 2), ih = Math.max(4, hh - 10);
+        const lg = e.createLinearGradient(0, y + 5, 0, y + 5 + ih);
+        if (tone < 0.30) { lg.addColorStop(0, '#8a5a30'); lg.addColorStop(1, '#c98a4e'); }
+        else if (tone < 0.62) { lg.addColorStop(0, '#d99a58'); lg.addColorStop(1, '#ffb46b'); }
+        else if (tone < 0.86) { lg.addColorStop(0, '#e8b878'); lg.addColorStop(1, '#ffd9a0'); }
+        else { lg.addColorStop(0, '#f2d8a8'); lg.addColorStop(1, '#fff0c8'); }
+        e.fillStyle = lg;
+        e.fillRect(x + inset, y + 5, iw, ih);
+        if (jr > 0.35 && jr <= 0.62) { // blind slats
+          e.fillStyle = 'rgba(26,18,8,0.42)';
+          for (let by = y + 9; by < y + 5 + ih - 3; by += 8) e.fillRect(x + inset, by, iw, 2.5);
+        }
+        if (jr > 0.45) { // mullion roshni me bhi kaate
+          e.fillStyle = 'rgba(20,14,6,0.85)';
+          e.fillRect(x + ww / 2 - 2, y + 5, 4, ih);
+        }
+        if (jr > 0.62) { // parda: aadhe case me daayein taraf
           e.fillStyle = '#1a1208';
-          e.fillRect(x + inset, y + 3, (ww - inset * 2) * (0.35 + jr * 0.3), hh - 8);
+          const pw = iw * (0.35 + jr * 0.3);
+          e.fillRect(seeded(cx * 3, ry + 17) < 0.5 ? x + inset : x + inset + iw - pw,
+            y + 5, pw, ih);
         }
       }
       // Balcony slab + AC box under some windows.

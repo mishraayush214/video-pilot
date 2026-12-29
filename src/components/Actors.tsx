@@ -396,14 +396,20 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
           {darkMat('#2c3036', 0.5)}
         </mesh>
         <RBox pos={[s * 0.98, 0.38, -0.12]} size={[0.22, 0.07, 1.15]}>{darkMat('#2c3036', 0.6)}</RBox>
-        <mesh position={[s * 0.945, 0.62, -0.15]}>
-          <boxGeometry args={[0.025, 0.09, 1.95]} />
-          <meshStandardMaterial color="#e8ddc8" roughness={0.6} />
-        </mesh>
-        <mesh position={[s * 0.945, 0.50, -0.15]}>
-          <boxGeometry args={[0.025, 0.16, 1.95]} />
-          {darkMat('#22262b', 0.75)}
-        </mesh>
+        {/* v41 safed patti gayi: door shut-line par tooti hui paint-tone
+            rub strip + neeche paint-shadow panel — toy decal nahi. */}
+        {[[-1.30, 1.14], [-0.12, 1.00], [0.76, 0.56]].map(([zc, len]) => (
+          <group key={`rub${zc}`}>
+            <mesh position={[s * 0.945, 0.62, zc]}>
+              <boxGeometry args={[0.025, 0.045, len]} />
+              {paintMat(new THREE.Color(paint).multiplyScalar(1.30).getStyle())}
+            </mesh>
+            <mesh position={[s * 0.94, 0.50, zc]}>
+              <boxGeometry args={[0.02, 0.15, len]} />
+              {paintMat(new THREE.Color(paint).multiplyScalar(0.58).getStyle())}
+            </mesh>
+          </group>
+        ))}
         {/* Fender flares over wheels. */}
         {[1.42, -1.42].map((z) => (
           <mesh key={z} position={[s * 0.94, 0.46, z]} rotation={[0, Math.PI / 2, 0]}>
@@ -759,14 +765,18 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
             </mesh>
           </group>
         ))}
-        <mesh position={[s * 0.935, 0.52, 0]}>
-          <boxGeometry args={[0.025, 0.07, 2.05]} />
-          <meshStandardMaterial color="#dfe8f2" roughness={0.35} metalness={0.6}
-            emissive="#8a97a8" emissiveIntensity={0.18} />
-        </mesh>
+        {/* v41 chaandi patti gayi: door par tooti patli dark-chrome
+            strip, skirt paint-tone — safed toy band nahi. */}
+        {[[0.38, 0.94], [-0.73, 1.04], [-1.52, 0.36]].map(([zc, len]) => (
+          <mesh key={`strip${zc}`} position={[s * 0.935, 0.52, zc]}>
+            <boxGeometry args={[0.025, 0.035, len]} />
+            <meshStandardMaterial color="#9fb0c0" roughness={0.35} metalness={0.65}
+              emissive="#5a6878" emissiveIntensity={0.10} />
+          </mesh>
+        ))}
         <mesh position={[s * 0.925, 0.36, 0]}>
-          <boxGeometry args={[0.03, 0.16, 2.05]} />
-          {darkMat('#22262b', 0.75)}
+          <boxGeometry args={[0.03, 0.14, 2.05]} />
+          {paintMat(new THREE.Color(paint).multiplyScalar(0.50).getStyle())}
         </mesh>
         {/* v34 seedhi crease ki jagah rising swoop (aage neeche, peeche
             unchi) + neeche door sculpt shading: slab side toote. */}
