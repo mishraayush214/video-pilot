@@ -48,7 +48,7 @@ interface CamShot {
 const VEHICLE_10S: CamShot[] = [
   {until: 0.14, az: [145, 136], r: [9.1, 8.4], h: [0.82, 0.88], look: [-0.15, 1.24, 0.4], fov: 50, ease: 'out'},
   {until: 0.34, az: [-38, -30], r: [12.2, 10.4], h: [1.7, 1.4], look: [0, 1.27, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [78, 98], r: [10.3, 9.7], h: [1.08, 1.02], look: [0, 1.40, 0.4], fov: 50, ease: 'track'}, // v20 side bottom plain band sikuda
+  {until: 0.52, az: [78, 98], r: [10.3, 9.7], h: [1.08, 1.02], look: [0, 1.46, 0.4], fov: 50, ease: 'track'}, // v21 side bottom pavement band aur sikuda
   {until: 0.66, az: [0, 0], r: [0, 0], h: [0.95, 0.88], look: [0.15, 0.92, 0.95], fov: 46, ease: 'out',
     off: [[4.75, 1.00, 5.85], [4.45, 0.92, 5.45]]},
   {until: 0.84, az: [162, 152], r: [8.6, 8.0], h: [0.72, 0.78], look: [-0.15, 1.26, 0.3], fov: 50, ease: 'out'},
@@ -62,7 +62,7 @@ const VEHICLE_10S: CamShot[] = [
 const RIVER_10S: CamShot[] = [
   {until: 0.14, az: [145, 136], r: [8.8, 7.9], h: [1.00, 1.05], look: [0, 0.98, 0.4], fov: 50, ease: 'out'},
   {until: 0.34, az: [-38, -30], r: [11.8, 10.4], h: [2.70, 2.40], look: [0, 0.98, 1.0], fov: 48, ease: 'inOut'},
-  {until: 0.52, az: [75, 94], r: [8.2, 7.8], h: [2.80, 2.60], look: [0, 1.06, 0.3], fov: 46, ease: 'track'}, // v20 bottom paani band sikuda
+  {until: 0.52, az: [75, 94], r: [8.2, 7.8], h: [2.80, 2.60], look: [0, 1.11, 0.3], fov: 46, ease: 'track'}, // v21 front bottom paani band aur sikuda
   {until: 0.66, az: [0, 0], r: [0, 0], h: [1.30, 1.20], look: [0, 0.82, 0.6], fov: 46, ease: 'out',
     off: [[4.85, 1.30, 5.8], [4.6, 1.20, 5.45]]},
   {until: 0.84, az: [162, 152], r: [8.7, 8.0], h: [0.62, 0.66], look: [0, 0.98, 0.3], fov: 50, ease: 'out'},

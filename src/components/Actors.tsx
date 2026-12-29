@@ -461,11 +461,11 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
   // v18 painted roof body se connected: glass top edge (x 0.665) se
   // chauda, A/C pillars tak slope; neeche dark headliner.
   const roof = useMemo(() => loftGeometry([
-    {z: 0.50, w: 0.71, y0: 1.60, y1: 1.78, topW: 0.54},
-    {z: 0.12, w: 0.73, y0: 1.68, y1: 1.86, topW: 0.57},
-    {z: -0.62, w: 0.73, y0: 1.68, y1: 1.86, topW: 0.57},
-    {z: -1.08, w: 0.66, y0: 1.58, y1: 1.74, topW: 0.50},
-  ]), []);
+    {z: 0.50, w: 0.71, y0: 1.58, y1: 1.74, topW: 0.54},
+    {z: 0.12, w: 0.73, y0: 1.64, y1: 1.81, topW: 0.57},
+    {z: -0.62, w: 0.72, y0: 1.64, y1: 1.81, topW: 0.56},
+    {z: -1.08, w: 0.63, y0: 1.54, y1: 1.69, topW: 0.47},
+  ]), []); // v21 roof neeche/rear taper, toy-hatch kam
   return (
   <group>
     <mesh castShadow receiveShadow geometry={body}>{paintMat(paint)}</mesh>
@@ -480,8 +480,8 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       [0.68, 1.39, 0.61], [-0.68, 1.39, 0.61]]} />
     <GlassPane pts={[[-0.68, 1.39, 0.61], [0.68, 1.39, 0.61],
       [0.62, 1.72, 0.36], [-0.62, 1.72, 0.36]]} />
-    <GlassPane pts={[[-0.60, 1.70, -1.04], [0.60, 1.70, -1.04],
-      [0.66, 1.40, -1.43], [-0.66, 1.40, -1.43]]} />
+    <GlassPane pts={[[-0.55, 1.66, -1.04], [0.55, 1.66, -1.04],
+      [0.62, 1.40, -1.43], [-0.62, 1.40, -1.43]]} />
     <GlassPane pts={[[-0.63, 1.40, -1.43], [0.63, 1.40, -1.43],
       [0.62, 1.10, -1.82], [-0.62, 1.10, -1.82]]} />
     {/* Cowl panel windshield base + hatch bottom chrome strip. */}
@@ -610,7 +610,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     {/* v19 rear shape (boxy hatch fix): roof spoiler lip, rear wiper,
         plate recess + plate, dark lower valance + exhaust, taillight
         side wrap — peeche se shape padhe, slab nahi. */}
-    <RBox pos={[0, 1.74, -1.14]} size={[1.16, 0.032, 0.26]} rot={[0.28, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
+    <RBox pos={[0, 1.70, -1.14]} size={[1.24, 0.026, 0.30]} rot={[0.30, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
     <mesh position={[0.16, 1.30, -1.60]} rotation={[0.86, 0, 0.5]}>
       <boxGeometry args={[0.025, 0.42, 0.02]} />
       {darkMat('#1d2024', 0.6)}
@@ -625,6 +625,29 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       <cylinderGeometry args={[0.045, 0.045, 0.10, 12]} />
       {chromeMat}
     </mesh>
+    {/* v21 full-width light bar + diffuser fins + do exhaust:
+        rear modern car padhe, toy hatch kam. */}
+    <mesh position={[0, 0.88, -2.145]}>
+      <boxGeometry args={[1.24, 0.045, 0.03]} />
+      <meshStandardMaterial color="#c22e2e" emissive="#c01818"
+        emissiveIntensity={1.9} toneMapped={false} roughness={0.35} />
+    </mesh>
+    {[-0.45, -0.22, 0, 0.22, 0.45].map((x) => (
+      <mesh key={`df${x}`} position={[x, 0.24, -2.18]} rotation={[0.18, 0, 0]}>
+        <boxGeometry args={[0.03, 0.15, 0.14]} />
+        {darkMat('#191d21', 0.8)}
+      </mesh>
+    ))}
+    <mesh position={[-0.58, 0.24, -2.22]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[0.045, 0.045, 0.10, 12]} />
+      {chromeMat}
+    </mesh>
+    {[-1, 1].map((s) => (
+      <mesh key={`hc${s}`} position={[s * 0.905, 0.88, -1.55]} rotation={[0.1, 0, 0]}>
+        <boxGeometry args={[0.02, 0.03, 0.95]} />
+        {paintMat(new THREE.Color(paint).multiplyScalar(1.3).getStyle())}
+      </mesh>
+    ))}
     {[-1, 1].map((s) => (
       <mesh key={`tw${s}`} position={[s * 0.845, 0.86, -1.94]}>
         <boxGeometry args={[0.03, 0.12, 0.42]} />
