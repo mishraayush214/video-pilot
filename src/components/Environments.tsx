@@ -401,7 +401,7 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
-}, [9, 38]); // v30 repeat kam: dash jaala toote
+}, [7, 26]); // v37 repeat aur kam: foreground feature bade, plain kam
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -803,50 +803,50 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
 // jitter zyada, tier tilt, rim droop varied, gaps me trunk dikhe —
 // silhouette stacked-cone na lage. Shared 3 variants, instanced hi.
 const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry => {
-  // v36: v34 me radius variance comment me band ho gaya tha, isliye
-  // perfect cone taper ban raha tha. Ab: kam tier (9), irregular
-  // spacing, sector-clump rim (nok nahi, guchhe), har tier par
-  // branch cluster, centre offset zyada, halka lean — cone-tier
-  // silhouette toote. Shared 3 variants, instanced hi.
+  // v37: geometry halki (mountain ~35min slow tha): tier 9->7,
+  // radial 16->11, branch 7-8->4 (radial 7->5) — per-pine tri
+  // ~1228->~456. Look saath: sector kheench sankra (spiky shard
+  // kam), tier unche/overlap (disc kam), centre offset kam +
+  // core chauda (trunk khula kam). Shared 3 variants, instanced.
   const tiers: THREE.BufferGeometry[] = [];
-  const tierCount = 9;
+  const tierCount = 7;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.365 * Math.pow(1 - t * 0.60, 0.92) *
+    const r = 0.39 * Math.pow(1 - t * 0.60, 0.92) * // v37 chauda: gap/trunk kam
       (0.80 + seeded(variant * 31 + i, 5) * 0.44);
-    const h = 0.30 - t * 0.09;
-    const g = new THREE.ConeGeometry(r, h, 16, 1, true);
+    const h = 0.38 - t * 0.10; // v37 overlap: tier disc kam
+    const g = new THREE.ConeGeometry(r, h, 11, 1, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = 0.62 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.62;
-      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.05);
-      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.05);
+      const j = 0.80 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.34; // v37 shard kam
+      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
+      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.10);
+        seeded(variant + i, sector + 120) * 0.055); // v37 nok-droop kam
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
-    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.20);
-    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.20);
-    const ox = (seeded(variant, i + 200) - 0.5) * 0.30;
-    const oz = (seeded(variant, i + 300) - 0.5) * 0.30;
-    const ty = 0.42 + Math.pow(t, 0.94) * 1.50 +
+    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.14);
+    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.14);
+    const ox = (seeded(variant, i + 200) - 0.5) * 0.16; // v37 trunk dhaka
+    const oz = (seeded(variant, i + 300) - 0.5) * 0.16;
+    const ty = 0.34 + Math.pow(t, 0.94) * 1.58 +
       (seeded(variant, i + 600) - 0.5) * 0.07;
     g.translate(ox, ty, oz);
     tiers.push(g);
     // Branch cluster har tier par: lambai/droop alag-alag tehniyaan.
-    const branches = i < 2 ? 8 : 7;
+    const branches = 4; // v37 halka
     for (let b = 0; b < branches; b++) {
       const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
       const br = r * (0.55 + seeded(variant + i, b + 910) * 0.45);
       const bl = 0.20 + seeded(variant + i, b + 930) * 0.16;
       const branch = new THREE.ConeGeometry(
         0.058 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5),
-        bl, 7, 1, true);
+        bl, 5, 1, true);
       branch.rotateZ(-1.55 - seeded(variant + i, b + 950) * 0.45);
       branch.rotateY(-a);
       paintPine(branch, variant, snow, i + b);
@@ -856,11 +856,11 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       tiers.push(branch);
     }
   }
-  const core = new THREE.ConeGeometry(0.085, 1.66, 8, 1, true);
+  const core = new THREE.ConeGeometry(0.14, 1.66, 6, 1, true); // v37 trunk cover
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
-  const tip = new THREE.ConeGeometry(0.062, 0.16, 7, 1, true);
+  const tip = new THREE.ConeGeometry(0.062, 0.16, 5, 1, true);
   paintPine(tip, variant, snow, 6);
   tip.translate((seeded(variant, 700) - 0.5) * 0.10, 1.98,
     (seeded(variant, 800) - 0.5) * 0.10);
@@ -872,9 +872,10 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   return merged;
 };
 const pineBarkGeometry = (): THREE.BufferGeometry => {
-  // v18 trunk tier gaps tak uncha: gaps me trunk dikhe.
-  const g = new THREE.CylinderGeometry(0.024, 0.07, 1.95, 7);
-  g.translate(0, 0.97, 0);
+  // v37 trunk chhota: upar ke tier gaps me laal-bhoora trunk
+  // patch na dikhe, core centre dhakta hai. Neeche asli trunk.
+  const g = new THREE.CylinderGeometry(0.03, 0.07, 1.05, 6);
+  g.translate(0, 0.52, 0);
   return g;
 };
 
@@ -2077,7 +2078,8 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
 ({seed, t, lead}) => {
   const waterMap = useMemo(() => waterTexture(), []);
   const bankMap = useMemo(() => noiseTexture([3, 40]), []);
-  waterMap.offset.y = -((t * 0.02) % 1);
+  waterMap.offset.y = -((t * 0.035) % 1); // v37 movement halki tez
+  waterMap.offset.x = Math.sin(t * 0.22) * 0.012; // v37 side drift
   return (
   <>
     <HdriGate intensity={LIGHTING.dawn.envIntensity} />
@@ -2092,9 +2094,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#1a4a66" map={waterMap} roughness={0.55} metalness={0}
-        clearcoat={0} clearcoatRoughness={0.6} envMapIntensity={0.12}
-        emissive="#0a2c40" emissiveIntensity={0.18} /> {/* v32 front grey slab kam: specular wash band, gehra rang */}
+      <meshPhysicalMaterial color="#86aebc" map={waterMap} roughness={0.48} metalness={0}
+        clearcoat={0} clearcoatRoughness={0.6} envMapIntensity={0.18}
+        emissive="#0a2c40" emissiveIntensity={0.08} /> {/* v37 map x color double-dark tha, tint halka */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -2186,7 +2188,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
           <planeGeometry args={[0.22 + seeded(seed, i + 740) * 0.30, len]} />
           <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#9fd0dc' : '#0e4258'}
-            opacity={i % 3 === 0 ? 0.07 : 0.10} /> {/* v35 overlay aur halka */}
+            opacity={i % 3 === 0 ? 0.09 : 0.12} /> {/* v37 variation halka upar, graphic nahi */}
         </mesh>
       );
     })}
