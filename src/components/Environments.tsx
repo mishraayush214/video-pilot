@@ -88,7 +88,7 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
 }, [64, 64]);
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
-  ctx.fillStyle = '#3d84a0'; ctx.fillRect(0, 0, size, size); // v24 gehra base: front pale wash kam
+  ctx.fillStyle = '#2f6f8c'; // v25 aur gehra base ctx.fillRect(0, 0, size, size); // v24 gehra base: front pale wash kam
   blotches(ctx, size, 29, ['rgba(6,36,58,0.42)', 'rgba(150,205,222,0.22)', 'rgba(255,206,140,0.16)'], 170);
   blotches(ctx, size, 53, ['rgba(8,52,78,0.32)', 'rgba(195,230,240,0.20)'], 240); // v24 contrast aur
   for (let i = 0; i < 2600; i++) {
@@ -99,7 +99,7 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.lineWidth = 1 + seeded(i, 41) * 1.4;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
-}, [10, 44]); // v24 finer repeat: bottom paani plain kam
+}, [14, 58]); // v25 finer repeat: front paani texture ghana
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -482,7 +482,9 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   const tierCount = 11; // v24 tier zyada: cone silhouette aur toote
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.345 * (1 - t * 0.72) * (0.84 + seeded(variant * 31 + i, 5) * 0.34);
+    // v25 radius non-monotonic: kuch tier padosi se chauda, seedha
+    // cone outline toote.
+    const r = 0.345 * (1 - t * 0.72) * (0.76 + seeded(variant * 31 + i, 5) * 0.52);
     const h = 0.21 - t * 0.06; // flat skirt, cone nahi
     const g = new THREE.ConeGeometry(r, h, 14, 1, true);
     const pos = g.attributes.position;
@@ -498,9 +500,26 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     paintPine(g, variant, snow, i);
     g.rotateX((seeded(variant, i + 400) - 0.5) * 0.16);
     g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.16);
-    g.translate((seeded(variant, i + 200) - 0.5) * 0.17,
-      0.46 + t * 1.44, (seeded(variant, i + 300) - 0.5) * 0.17);
+    const ox = (seeded(variant, i + 200) - 0.5) * 0.22;
+    const oz = (seeded(variant, i + 300) - 0.5) * 0.22;
+    g.translate(ox, 0.46 + t * 1.44, oz);
     tiers.push(g);
+    // v25 branch cluster blobs: har dusre tier ke rim par chapte
+    // icosahedron guchhe — silhouette cone ki jagah tehni-daar lage.
+    if (i % 2 === 0) {
+      for (let b = 0; b < 5; b++) {
+        const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
+        const br = r * (0.72 + seeded(variant + i, b + 910) * 0.45);
+        const blob = new THREE.SphereGeometry(0.085 * (1 - t * 0.4), 7, 5); // indexed: cone tiers se merge ho
+        blob.scale(1.5, 0.55, 1.1);
+        blob.rotateY(a);
+        paintPine(blob, variant, snow, i + b);
+        blob.translate(ox + Math.cos(a) * br,
+          0.42 + t * 1.44 - seeded(variant + i, b + 920) * 0.07,
+          oz + Math.sin(a) * br);
+        tiers.push(blob);
+      }
+    }
   }
   const core = new THREE.ConeGeometry(0.065, 1.70, 8, 1, true); // v23 core aur patla
   paintPine(core, variant, snow, 3);
@@ -811,17 +830,17 @@ const Birds: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 // white pancake ellipses floating on the foreground.
 const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
   const map = useMemo(() => noiseTexture([2, 2]), []);
-  return <>{Array.from({length: 100}, (_, i) => { // v22 count kam
+  return <>{Array.from({length: 52}, (_, i) => { // v25 count aur kam: oval patch kam dikhen
     const sign = seeded(seed, i + 900) < 0.5 ? -1 : 1;
     const x = sign * (2.75 + seeded(seed, i + 910) * 3.6);
     const z = -8 + seeded(seed, i + 920) * 54;
-    const sc = 0.14 + seeded(seed, i + 930) * 0.20;
+    const sc = 0.10 + seeded(seed, i + 930) * 0.14; // v25 chhote
     return (
-      <mesh key={i} receiveShadow position={[x, -sc * 0.94, z]}
-        scale={[sc, sc * 0.30, sc * (1.8 + seeded(seed, i + 940) * 1.6)]} // v22 gehra dhansa+chapta: oval disc na padhe
+      <mesh key={i} receiveShadow position={[x, -sc * 1.02, z]} // v25 aur dhanse, kinara soft
+        scale={[sc, sc * 0.20, sc * (2.2 + seeded(seed, i + 940) * 1.8)]} // v25 aur chapta/lamba: oval na padhe
         rotation={[0, (seeded(seed, i + 950) - 0.5) * 0.7, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
-        <meshStandardMaterial color={i % 3 === 0 ? '#a9c0d8' : i % 3 === 1 ? '#b8cbdf' : '#c7d7e8'} // v24 gehra: safed oval disc na padhe map={map} // v22 snow ke paas rang
+        <meshStandardMaterial color={i % 3 === 0 ? '#8aa6c2' : i % 3 === 1 ? '#96b0c9' : '#a2b9d0'} // v25 aur gehra, oval soft map={map} // v22 snow ke paas rang
           roughness={0.95} envMapIntensity={0.35} />
       </mesh>
     );
@@ -1259,7 +1278,7 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         </mesh>
       );
     })}
-    {Array.from({length: 46}, (_, i) => {
+    {Array.from({length: 72}, (_, i) => { // v25 lamp reflection ghane
       const onRoad = i % 3 !== 0;
       const x = onRoad ? (seeded(seed, i + 1500) - 0.5) * 5.6
         : (seeded(seed, i + 1500) < 0.5 ? -1 : 1) * (4.6 + seeded(seed, i + 1510) * 3.4);
@@ -1489,7 +1508,7 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
 // so no camera wipe is possible however close the lens passes.
 const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
   // v18 blue shadow drifts gehre + bade: foreground snow pale plain kam.
-  <>{Array.from({length: 120}, (_, i) => { // v22 count kam, soft kinara
+  <>{Array.from({length: 80}, (_, i) => { // v25 drift patch kam
     const sign = seeded(seed, i + 2000) < 0.5 ? -1 : 1;
     const x = sign * (2.6 + seeded(seed, i + 2010) * 5.8);
     const z = -8 + seeded(seed, i + 2020) * 54;
@@ -1500,7 +1519,7 @@ const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
         <planeGeometry args={[2, 2]} />
         <meshBasicMaterial color="#4f739e" transparent depthWrite={false}
           map={softDotTexture()}
-          opacity={0.035 + seeded(seed, i + 2050) * 0.04} />
+          opacity={0.022 + seeded(seed, i + 2050) * 0.028} /> // v25 halka
       </mesh>
     );
   })}</>
@@ -1510,7 +1529,7 @@ const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
 // v15 ice patches: flat glossy reflection ellipses on the snow
 // foreground (zero height, corridor wipe impossible).
 const IcePatches: React.FC<{seed: number}> = ({seed}) => (
-  <>{Array.from({length: 32}, (_, i) => { // v22 count kam, soft kinara
+  <>{Array.from({length: 9}, (_, i) => { // v25 ice patch aur kam
     const sign = seeded(seed, i + 2100) < 0.5 ? -1 : 1;
     const x = sign * (2.6 + seeded(seed, i + 2110) * 6.0);
     const z = -8 + seeded(seed, i + 2120) * 54;
@@ -1519,8 +1538,8 @@ const IcePatches: React.FC<{seed: number}> = ({seed}) => (
       <mesh key={i} receiveShadow rotation={[-Math.PI / 2, 0, seeded(seed, i + 2140) * 3]}
         position={[x, 0.015, z]} scale={[w * 0.8, w * 0.19, 1]}>
         <planeGeometry args={[2, 2]} />
-        <meshBasicMaterial color="#8fc0e4" transparent depthWrite={false}
-          map={softDotTexture()} opacity={0.045} />
+        <meshBasicMaterial color="#6f96bd" transparent depthWrite={false} // v25 gehra
+          map={softDotTexture()} opacity={0.018} /> // v25
       </mesh>
     );
   })}</>
@@ -1552,10 +1571,10 @@ const SnowBanks: React.FC<{seed: number}> = ({seed}) => (
         const sc = 0.30 + seeded(seed + side, i + 2310) * 0.16;
         return (
           <mesh key={i} receiveShadow
-            position={[side * (3.45 + seeded(seed + side, i + 2320) * 0.25), -sc * 0.62, z]}
-            scale={[sc, sc * 0.55, sc * 2.6]}>
+            position={[side * (3.45 + seeded(seed + side, i + 2320) * 0.25), -sc * 0.80, z]} // v25 dhansa
+            scale={[sc, sc * 0.36, sc * 2.6]}> // v25 chapta
             <sphereGeometry args={[1, 12, 9]} />
-            <meshStandardMaterial color={i % 2 ? '#c4d8ea' : '#b4cbe2'}
+            <meshStandardMaterial color={i % 2 ? '#9ab3cc' : '#8da9c4'} // v25 snow bank aur gehra
               roughness={0.92} envMapIntensity={0.4} />
           </mesh>
         );
@@ -1678,9 +1697,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#639db4" map={waterMap} roughness={0.48} metalness={0}
-        clearcoat={0.22} clearcoatRoughness={0.3} envMapIntensity={0.24}
-        emissive="#123e52" emissiveIntensity={0.30} /> {/* v24 sky-wash kam, gehra paani */}
+      <meshPhysicalMaterial color="#4d8aa3" map={waterMap} roughness={0.58} metalness={0}
+        clearcoat={0.12} clearcoatRoughness={0.35} envMapIntensity={0.16}
+        emissive="#0d3247" emissiveIntensity={0.34} /> {/* v25 sky-wash aur kam: front pale band sikude */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -1761,7 +1780,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     })}
     {/* v19 paani bottom texture: lambe gehre/halke current streak
         band taaki neeche ka paani ek-rang dark plain na rahe. */}
-    {Array.from({length: 90}, (_, i) => {
+    {Array.from({length: 135}, (_, i) => { // v25 current streak ghane
       const x = (seeded(seed, i + 700) - 0.5) * 8.6;
       const z = -8 + ((seeded(seed, i + 710) * 54 + t * 0.35) % 54);
       const len = 0.7 + seeded(seed, i + 720) * 1.3; // v22 chhota
@@ -1793,7 +1812,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         </mesh>
       );
     })}
-    {Array.from({length: 80}, (_, i) => {
+    {Array.from({length: 115}, (_, i) => { // v25 foam fleck ghane
       const x = (seeded(seed, i + 2800) - 0.5) * 8.8;
       const z = -8 + ((seeded(seed, i + 2810) * 54 + t * 0.55) % 54);
       return (
@@ -1833,24 +1852,43 @@ const facadeTextures = (variant: number) => {
   const emissive = document.createElement('canvas'); emissive.width = w; emissive.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
   const bases = ['#6d7a90', '#5f7086', '#7d6a5e', '#66788c', '#77685c']; // v14 cooler mix
-  d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h); // v14: was %3, 2 bases never used
+  d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h);
+  // v25 floor band lines: ek-jaisi khidki grid toote.
+  for (let ry = 0; ry < 18; ry++) { d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, ry * (h / 18), w, 3); }
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
   blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.12)', 'rgba(255,255,255,0.07)'], 40);
-  const cols = [6, 5, 7, 6, 5][variant % 5];
-  const rows = [14, 11, 16, 12, 10][variant % 5];
-  const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18][variant % 5];
+  const cols = [6, 5, 7, 6, 5, 8, 4][variant % 7]; // v25 variant zyada
+  const rows = [14, 11, 16, 12, 10, 15, 9][variant % 7];
+  const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18, 0.38, 0.25][variant % 7];
   const cw = w / cols, ch = h / rows;
   for (let cx = 0; cx < cols; cx++) {
     for (let ry = 0; ry < rows; ry++) {
-      const x = 14 + cx * cw, y = 14 + ry * ch;
+      // v25 har khidki alag: size/offset jitter, kuch band (deewar),
+      // kuch aadha parda, lit rang 3 tone — repetition kam.
+      const jr = seeded(variant * 131 + cx * 17, ry * 11 + 31);
+      if (jr < 0.07) continue; // band khidki: deewar hi dikhe
+      const ww = (cw - 24) * (0.72 + jr * 0.38);
+      const hh = (ch - 16) * (0.78 + seeded(cx + variant, ry * 3 + 41) * 0.34);
+      const x = 14 + cx * cw + (cw - 24 - ww) / 2 + (jr - 0.5) * 5;
+      const y = 14 + ry * ch + (ch - 16 - hh) / 2;
       const lit = seeded(variant * 101 + cx * 13, ry * 7 + 3) < litRatio;
-      d.fillStyle = lit ? '#c8a06a' : '#3c4654';
-      d.fillRect(x, y, cw - 24, ch - 16);
+      d.fillStyle = lit ? '#c8a06a' : (jr < 0.4 ? '#333e4c' : '#465262');
+      d.fillRect(x, y, ww, hh);
+      if (jr > 0.62) { // aadha parda
+        d.fillStyle = 'rgba(210,200,180,0.5)';
+        d.fillRect(x, y, ww * (0.35 + jr * 0.3), hh);
+      }
       d.fillStyle = 'rgba(255,255,255,0.20)';
-      d.fillRect(x, y, cw - 24, 5);
+      d.fillRect(x, y, ww, 5);
+      if (jr > 0.45) { // beech ki mullion line
+        d.fillStyle = 'rgba(30,34,40,0.55)';
+        d.fillRect(x + ww / 2 - 1.5, y, 3, hh);
+      }
       if (lit) {
-        e.fillStyle = seeded(cx, ry + variant) < 0.5 ? '#ffb46b' : '#ffd9a0';
-        e.fillRect(x + 3, y + 3, cw - 30, ch - 22);
+        const tone = seeded(cx, ry + variant);
+        e.fillStyle = tone < 0.36 ? '#ffb46b' : tone < 0.72 ? '#ffd9a0' : '#fff0c8';
+        const inset = 3 + jr * 5;
+        e.fillRect(x + inset, y + 3, Math.max(4, ww - inset * 2), Math.max(4, hh - 8));
       }
       // Balcony slab + AC box under some windows.
       if (seeded(variant + cx, ry * 3 + 9) < 0.55) {
@@ -2162,7 +2200,7 @@ const TrafficSignal: React.FC<{position: [number, number, number]; t: number;
 };
 
 const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
-  const variants = useMemo(() => [0, 1, 2, 3, 4].map(facadeTextures), []);
+  const variants = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map(facadeTextures), []); // v25
   return <>{[-1, 1].map((side) => (
     <group key={side}>
       {Array.from({length: 6}, (_, i) => {
@@ -2170,7 +2208,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
         const dep = 9 + seeded(seed + side, i + 50) * 2.5;
         const x = side * (15 + seeded(seed + side, i + 60) * 2.5);
         const z = -10 + i * 11.5 + seeded(seed + side, i + 70) * 2;
-        const tex = variants[(i * 2 + (side > 0 ? 1 : 0)) % 5];
+        const tex = variants[(i * 3 + (side > 0 ? 2 : 0) + Math.floor(seeded(seed, i + 99) * 3)) % 7]; // v25
         return (
           <group key={i} position={[x, 0, z]}>
             <mesh receiveShadow position={[0, hgt / 2, 0]}>

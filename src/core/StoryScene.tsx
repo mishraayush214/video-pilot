@@ -46,13 +46,13 @@ interface CamShot {
 // v18 look height wide/side shots me halka aur upar (1.20->1.27):
 // bottom plain band sikude, subject top cut nahi (still verify).
 const VEHICLE_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [7.9, 7.3], h: [0.66, 0.72], look: [-0.15, 1.66, 0.4], fov: 47, ease: 'out'}, // v24 bada step: paas+look upar+fov kam, bottom band aur sikuda
+  {until: 0.14, az: [145, 136], r: [8.3, 7.7], h: [0.66, 0.72], look: [-0.15, 1.66, 0.55], fov: 47, ease: 'out'}, // v25 nose kinaare se andar
   {until: 0.34, az: [-38, -30], r: [9.9, 8.7], h: [1.32, 1.14], look: [0, 1.72, 1.0], fov: 45, ease: 'inOut'},
-  {until: 0.52, az: [78, 98], r: [8.3, 7.9], h: [0.86, 0.82], look: [0, 1.84, 0.4], fov: 47, ease: 'track'}, // v24 side: subject/chehra bada, bottom plain kam
+  {until: 0.52, az: [78, 98], r: [9.7, 9.3], h: [0.86, 0.82], look: [0, 1.84, 0.1], fov: 47, ease: 'track'}, // v25 side poori jeep frame me, chehra head-scale se bada
   {until: 0.66, az: [0, 0], r: [0, 0], h: [0.95, 0.88], look: [0.15, 0.92, 0.95], fov: 46, ease: 'out',
     off: [[4.75, 1.00, 5.85], [4.45, 0.92, 5.45]]},
-  {until: 0.84, az: [162, 152], r: [7.5, 7.1], h: [0.60, 0.66], look: [-0.15, 1.68, 0.3], fov: 47, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [7.8, 7.5], h: [0.72, 0.72], look: [-0.1, 1.66, 0.4], fov: 47, ease: 'inOut'},
+  {until: 0.84, az: [162, 152], r: [7.9, 7.5], h: [0.60, 0.66], look: [-0.15, 1.68, 0.45], fov: 47, ease: 'out'}, // v25
+  {until: 1.01, az: [140, 136], r: [8.2, 7.9], h: [0.72, 0.72], look: [-0.1, 1.66, 0.55], fov: 47, ease: 'inOut'}, // v25
 ];
 
 // v13 river table: ghat steps rise to a 1.75 m promenade at |x| 9.4, so
@@ -60,13 +60,13 @@ const VEHICLE_10S: CamShot[] = [
 // (steps + diyas fill the bottom foreground instead of the dark bank
 // void); hook/detail/twist stay low over the water.
 const RIVER_10S: CamShot[] = [
-  {until: 0.14, az: [145, 136], r: [7.3, 6.6], h: [0.80, 0.86], look: [0, 1.40, 0.4], fov: 47, ease: 'out'}, // v24 front paani band sikuda
+  {until: 0.14, az: [145, 136], r: [7.3, 6.6], h: [0.80, 0.86], look: [0, 1.52, 0.4], fov: 46, ease: 'out'}, // v25 look aur upar: front pale paani band aur sikuda
   {until: 0.34, az: [-38, -30], r: [9.6, 8.7], h: [2.05, 1.88], look: [0, 1.44, 1.0], fov: 45, ease: 'inOut'},
   {until: 0.52, az: [75, 94], r: [6.8, 6.5], h: [1.95, 1.84], look: [0, 1.52, 0.3], fov: 44, ease: 'track'}, // v24 side paani band aur sikuda
   {until: 0.66, az: [0, 0], r: [0, 0], h: [1.30, 1.20], look: [0, 0.82, 0.6], fov: 46, ease: 'out',
     off: [[4.85, 1.30, 5.8], [4.6, 1.20, 5.45]]},
-  {until: 0.84, az: [162, 152], r: [7.1, 6.6], h: [0.52, 0.56], look: [0, 1.42, 0.3], fov: 47, ease: 'out'},
-  {until: 1.01, az: [140, 136], r: [7.1, 6.8], h: [0.88, 0.88], look: [0, 1.42, 0.4], fov: 47, ease: 'inOut'},
+  {until: 0.84, az: [162, 152], r: [7.1, 6.6], h: [0.52, 0.56], look: [0, 1.54, 0.3], fov: 46, ease: 'out'}, // v25
+  {until: 1.01, az: [140, 136], r: [7.1, 6.8], h: [0.88, 0.88], look: [0, 1.52, 0.4], fov: 46, ease: 'inOut'}, // v25
 ];
 
 // v13 city table: twist shot (0.66-0.84) is a rear-three-quarter looking
@@ -79,10 +79,22 @@ const RIVER_10S: CamShot[] = [
 // shot under the next caption — sync aadha. Now 5.2-6.6 is the rear
 // signal shot (green lands 5.85 s inside the caption window) and
 // 6.6-8.4 is low front power for "gaadi bhaag nikli!".
-const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => i === 3
-  ? {until: 0.66, az: [18, 12], r: [8.9, 8.5], h: [1.66, 1.56],
-     look: [0.2, 1.58, 2.2] as [number, number, number], fov: 45, ease: 'out' as const}
-  : {...s, fov: s.fov - 2});
+// v25 city nose-crop fix: portrait horiz FOV tang hai, gaadi lambi —
+// front/side shots peeche (r +0.6-0.8), look nose (+z) ki taraf taaki
+// poori gaadi frame kinaare ke andar rahe, fov -2 wala katauti hata.
+const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => {
+  if (i === 3) return {until: 0.66, az: [18, 12], r: [8.9, 8.5], h: [1.66, 1.56],
+     look: [0.2, 1.58, 2.2] as [number, number, number], fov: 45, ease: 'out' as const};
+  if (i === 0) return {...s, r: [8.6, 8.0] as [number, number],
+     look: [-0.1, 1.62, 0.50] as [number, number, number]};
+  if (i === 2) return {...s, r: [9.7, 9.3] as [number, number],
+     look: [0, 1.78, 0.15] as [number, number, number]};
+  if (i === 4) return {...s, r: [8.2, 7.8] as [number, number],
+     look: [-0.1, 1.64, 0.45] as [number, number, number]};
+  if (i === 5) return {...s, r: [8.5, 8.2] as [number, number],
+     look: [-0.05, 1.62, 0.50] as [number, number, number]};
+  return {...s, fov: s.fov - 2};
+});
 
 const PRESETS: Record<string, CamShot[]> = {
   'hero-arc': VEHICLE_10S,

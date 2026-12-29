@@ -336,7 +336,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const hair = cfg.hairColor;
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
-    <group position={[0, 0.12, 0]} scale={1.88}>{/* v24: chehra halka aur bada, side/wide expression padhe */}
+    <group position={[0, 0.13, 0]} scale={2.04}>{/* v25: chehra aur bada, side/wide me saaf padhe */}
       {/* Skull + jaw + cheeks + ears: a head, not a ball on a stick. */}
       <Ball pos={[0, 0.01, 0]} radii={[0.104, 0.128, 0.108]} color={cfg.skin} roughness={0.52} />
       <Ball pos={[0, -0.058, 0.014]} radii={[0.08, 0.082, 0.086]} color={cfg.skin} roughness={0.52} />

@@ -264,13 +264,19 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
   <group>
     {/* Body tub + bonnet (short, upright: jeep, not van). */}
     <RBox pos={[0, 0.80, -0.15]} size={[1.84, 0.64, 3.9]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 1.08, 1.42]} size={[1.64, 0.14, 1.30]} rot={[0.09, 0, 0]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 1.06, 1.42]} size={[1.52, 0.13, 1.34]} rot={[0.13, 0, 0]}>{paintMat(paint)}</RBox> // v25 bonnet patla, dhalaan zyada
     {/* Snow dusting on bonnet + tub top edges. */}
     <RBox pos={[0.18, 1.185, 1.35]} size={[1.15, 0.035, 0.95]} rot={[0.045, 0, 0]}>
       <meshStandardMaterial color="#eef4fb" roughness={0.95} envMapIntensity={0.35} />
     </RBox>
+    {/* v25 sloped front fenders: bonnet se wheel tak dhalaan, boxy
+        tub silhouette toote. */}
+    {[-1, 1].map((s) => (
+      <RBox key={`ff${s}`} pos={[s * 0.80, 1.00, 1.52]} size={[0.30, 0.10, 1.25]}
+        rot={[0.16, 0, -s * 0.05]}>{paintMat(paint)}</RBox>
+    ))}
     {/* Front face: grille slats, round headlights, indicators, bumper. */}
-    <RBox pos={[0, 0.82, 1.96]} size={[1.58, 0.54, 0.14]} rot={[0.06, 0, 0]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.82, 1.96]} size={[1.46, 0.54, 0.14]} rot={[0.10, 0, 0]}>{paintMat(paint)}</RBox>
     {[-0.3, -0.15, 0, 0.15, 0.3].map((x) => (
       <mesh key={x} position={[x, 0.84, 2.04]}>
         <boxGeometry args={[0.07, 0.42, 0.03]} />
@@ -397,15 +403,22 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
 // lower body and windshield -> roof -> hatch glass cabin, no flap.
 interface CarSection {z: number; w: number; y0: number; y1: number; topW: number}
 const loftGeometry = (secs: CarSection[]): THREE.BufferGeometry => {
+  // v25 rounded shoulder ring (12 pt): 8-pt ring ke tez kone boxy
+  // silhouette dete the; ab side->shoulder->top curve me ghulta hai.
   const ring = (sc: CarSection): [number, number][] => {
-    const ym = sc.y0 + (sc.y1 - sc.y0) * 0.38;
-    return [[-sc.w * 0.80, sc.y0], [-sc.w, ym], [-sc.w * 0.99, sc.y1 - 0.10],
-      [-sc.topW, sc.y1], [sc.topW, sc.y1], [sc.w * 0.99, sc.y1 - 0.10],
-      [sc.w, ym], [sc.w * 0.80, sc.y0]];
+    const hgt = sc.y1 - sc.y0;
+    const ym = sc.y0 + hgt * 0.38;
+    const sh = sc.topW + (sc.w - sc.topW) * 0.55;
+    return [[-sc.w * 0.78, sc.y0], [-sc.w * 0.97, sc.y0 + hgt * 0.16],
+      [-sc.w, ym], [-sc.w * 0.995, sc.y1 - hgt * 0.30],
+      [-sh, sc.y1 - hgt * 0.10], [-sc.topW, sc.y1],
+      [sc.topW, sc.y1], [sh, sc.y1 - hgt * 0.10],
+      [sc.w * 0.995, sc.y1 - hgt * 0.30], [sc.w, ym],
+      [sc.w * 0.97, sc.y0 + hgt * 0.16], [sc.w * 0.78, sc.y0]];
   };
   const positions: number[] = [], indices: number[] = [];
   secs.forEach((sc) => ring(sc).forEach(([x, y]) => positions.push(x, y, sc.z)));
-  const n = 8;
+  const n = 12; // v25 ring points
   for (let i = 0; i < secs.length - 1; i++) {
     for (let j = 0; j < n; j++) {
       const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n;
@@ -460,8 +473,9 @@ const chromeMat = (
 
 const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
   const body = useMemo(() => loftGeometry([
-    {z: 2.18, w: 0.76, y0: 0.36, y1: 0.74, topW: 0.54},
-    {z: 1.95, w: 0.86, y0: 0.28, y1: 0.84, topW: 0.64},
+    {z: 2.16, w: 0.68, y0: 0.44, y1: 0.68, topW: 0.46}, // v25 nose patla/neeche taper
+    {z: 2.02, w: 0.80, y0: 0.32, y1: 0.78, topW: 0.58},
+    {z: 1.70, w: 0.88, y0: 0.27, y1: 0.88, topW: 0.67},
     {z: 1.45, w: 0.91, y0: 0.26, y1: 0.96, topW: 0.72},
     {z: 0.90, w: 0.92, y0: 0.26, y1: 1.00, topW: 0.74},
     {z: 0.00, w: 0.92, y0: 0.26, y1: 1.01, topW: 0.74},
@@ -595,11 +609,11 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     <SteeringWheel pos={[-0.42, 1.14, 0.40]} />
     {/* Front/rear faces. */}
     <RBox pos={[0, 0.66, 2.16]} size={[1.08, 0.16, 0.05]}>{darkMat('#2a3036', 0.55)}</RBox>
-    <Headlight pos={[-0.63, 0.74, 2.15]} r={0.115} />
-    <Headlight pos={[0.63, 0.74, 2.15]} r={0.115} />
+    <Headlight pos={[-0.58, 0.70, 2.12]} r={0.11} />
+    <Headlight pos={[0.58, 0.70, 2.12]} r={0.11} />
     <HeadlightBeam pos={[-0.63, 0.74, 2.22]} len={4.6} />
     <HeadlightBeam pos={[0.63, 0.74, 2.22]} len={4.6} />
-    <RBox pos={[0, 0.38, 2.18]} size={[1.78, 0.20, 0.14]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.38, 2.14]} size={[1.60, 0.20, 0.14]}>{paintMat(paint)}</RBox> // v25 bumper patla
     <RBox pos={[0, 0.38, -2.14]} size={[1.58, 0.20, 0.14]}>{paintMat(paint)}</RBox>
     {[-0.62, 0.62].map((x) => (
       <group key={x} position={[x, 0.86, -2.13]}>
