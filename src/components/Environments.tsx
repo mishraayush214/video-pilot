@@ -785,7 +785,7 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   }
   for (let v = 0; v < pos.count; v++) {
     const yK = (pos.getY(v) - minY) / Math.max(0.001, maxY - minY);
-    const jitter = 0.82 + seeded(variant * 57 + tierT * 13, v * 7 + 3) * 0.36;
+    const jitter = 0.74 + seeded(variant * 57 + tierT * 13, v * 7 + 3) * 0.52; // v36 rang patchy
     c.copy(base).multiplyScalar(jitter * (0.72 + yK * 0.38));
     if (snow) {
       // Snow settles on upper tier surfaces, patchy per vertex.
@@ -803,61 +803,73 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
 // jitter zyada, tier tilt, rim droop varied, gaps me trunk dikhe —
 // silhouette stacked-cone na lage. Shared 3 variants, instanced hi.
 const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry => {
+  // v36: v34 me radius variance comment me band ho gaya tha, isliye
+  // perfect cone taper ban raha tha. Ab: kam tier (9), irregular
+  // spacing, sector-clump rim (nok nahi, guchhe), har tier par
+  // branch cluster, centre offset zyada, halka lean — cone-tier
+  // silhouette toote. Shared 3 variants, instanced hi.
   const tiers: THREE.BufferGeometry[] = [];
-  const tierCount = 11; // v24 tier zyada: cone silhouette aur toote
+  const tierCount = 9;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    // v25 radius non-monotonic: kuch tier padosi se chauda, seedha
-    // cone outline toote.
-    const r = 0.345 * (1 - t * 0.62) // v34 upar bhi bhara, nok kam * (0.84 + seeded(variant * 31 + i, 5) * 0.36); // v26 disc variance kam
-    const h = 0.25 - t * 0.07; // v34 tier bhara, disc-spike kam
-    const g = new THREE.ConeGeometry(r, h, 14, 1, true);
+    const r = 0.365 * Math.pow(1 - t * 0.60, 0.92) *
+      (0.80 + seeded(variant * 31 + i, 5) * 0.44);
+    const h = 0.30 - t * 0.09;
+    const g = new THREE.ConeGeometry(r, h, 16, 1, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
-      const j = 0.58 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.80; // v34 rim nok kam
-      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.07);
-      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.07);
-      if (rim) pos.setY(v, y - 0.01 - seeded(variant + i, v + 120) * 0.09); // v34 droop spike kam
+      // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
+      const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
+      const j = 0.62 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.62;
+      pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.05);
+      pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.05);
+      if (rim) pos.setY(v, y - 0.01 -
+        seeded(variant + i, sector + 120) * 0.10);
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
-    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.16);
-    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.16);
-    const ox = (seeded(variant, i + 200) - 0.5) * 0.22;
-    const oz = (seeded(variant, i + 300) - 0.5) * 0.22;
-    g.translate(ox, 0.46 + t * 1.44, oz);
+    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.20);
+    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.20);
+    const ox = (seeded(variant, i + 200) - 0.5) * 0.30;
+    const oz = (seeded(variant, i + 300) - 0.5) * 0.30;
+    const ty = 0.42 + Math.pow(t, 0.94) * 1.50 +
+      (seeded(variant, i + 600) - 0.5) * 0.07;
+    g.translate(ox, ty, oz);
     tiers.push(g);
-    // v25 branch cluster blobs: har dusre tier ke rim par chapte
-    // icosahedron guchhe — silhouette cone ki jagah tehni-daar lage.
-    // v26 branch cones: chapte sphere blob disc/lollipop lagte the;
-    // ab bahar-neeche jhuki tehni-cone, nok bahar ki taraf.
-    if (i % 2 === 0) {
-      for (let b = 0; b < 6; b++) {
-        const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
-        const br = r * (0.66 + seeded(variant + i, b + 910) * 0.34);
-        const branch = new THREE.ConeGeometry(0.062 * (1 - t * 0.30), 0.23, 7, 1, true); // v34 tehni chhoti-moti
-        branch.rotateZ(-1.78); // v34 nok kam jhuki
-        branch.rotateY(-a);
-        paintPine(branch, variant, snow, i + b);
-        branch.translate(ox + Math.cos(a) * br,
-          0.44 + t * 1.44 - seeded(variant + i, b + 920) * 0.05,
-          oz + Math.sin(a) * br);
-        tiers.push(branch);
-      }
+    // Branch cluster har tier par: lambai/droop alag-alag tehniyaan.
+    const branches = i < 2 ? 8 : 7;
+    for (let b = 0; b < branches; b++) {
+      const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
+      const br = r * (0.55 + seeded(variant + i, b + 910) * 0.45);
+      const bl = 0.20 + seeded(variant + i, b + 930) * 0.16;
+      const branch = new THREE.ConeGeometry(
+        0.058 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5),
+        bl, 7, 1, true);
+      branch.rotateZ(-1.55 - seeded(variant + i, b + 950) * 0.45);
+      branch.rotateY(-a);
+      paintPine(branch, variant, snow, i + b);
+      branch.translate(ox + Math.cos(a) * br,
+        ty - 0.03 - seeded(variant + i, b + 920) * 0.08,
+        oz + Math.sin(a) * br);
+      tiers.push(branch);
     }
   }
-  const core = new THREE.ConeGeometry(0.088, 1.66, 8, 1, true); // v34 core bhara
+  const core = new THREE.ConeGeometry(0.085, 1.66, 8, 1, true);
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
-  const tip = new THREE.ConeGeometry(0.068, 0.17, 7, 1, true); // v34 tip chhoti, spike gaya
+  const tip = new THREE.ConeGeometry(0.062, 0.16, 7, 1, true);
   paintPine(tip, variant, snow, 6);
-  tip.translate((seeded(variant, 700) - 0.5) * 0.05, 1.99,
-    (seeded(variant, 800) - 0.5) * 0.05);
+  tip.translate((seeded(variant, 700) - 0.5) * 0.10, 1.98,
+    (seeded(variant, 800) - 0.5) * 0.10);
   tiers.push(tip);
-  return mergeGeometries(tiers)!;
+  const merged = mergeGeometries(tiers)!;
+  // Halka lean: seedha khada cone na lage.
+  merged.rotateZ((seeded(variant, 1100) - 0.5) * 0.07);
+  merged.rotateX((seeded(variant, 1200) - 0.5) * 0.07);
+  return merged;
 };
 const pineBarkGeometry = (): THREE.BufferGeometry => {
   // v18 trunk tier gaps tak uncha: gaps me trunk dikhe.
