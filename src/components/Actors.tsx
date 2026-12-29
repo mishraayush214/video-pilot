@@ -455,8 +455,8 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     {z: 0.90, w: 0.92, y0: 0.26, y1: 1.00, topW: 0.74},
     {z: 0.00, w: 0.92, y0: 0.26, y1: 1.01, topW: 0.74},
     {z: -1.00, w: 0.92, y0: 0.26, y1: 1.02, topW: 0.74},
-    {z: -1.70, w: 0.90, y0: 0.28, y1: 1.04, topW: 0.72},
-    {z: -2.12, w: 0.84, y0: 0.34, y1: 1.00, topW: 0.64},
+    {z: -1.70, w: 0.88, y0: 0.28, y1: 1.03, topW: 0.66}, // v20 rear taper, boxy kam
+    {z: -2.12, w: 0.77, y0: 0.36, y1: 0.96, topW: 0.54},
   ]), []);
   // v18 painted roof body se connected: glass top edge (x 0.665) se
   // chauda, A/C pillars tak slope; neeche dark headliner.
@@ -464,7 +464,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     {z: 0.50, w: 0.71, y0: 1.60, y1: 1.78, topW: 0.54},
     {z: 0.12, w: 0.73, y0: 1.68, y1: 1.86, topW: 0.57},
     {z: -0.62, w: 0.73, y0: 1.68, y1: 1.86, topW: 0.57},
-    {z: -1.08, w: 0.70, y0: 1.58, y1: 1.76, topW: 0.54},
+    {z: -1.08, w: 0.66, y0: 1.58, y1: 1.74, topW: 0.50},
   ]), []);
   return (
   <group>
@@ -482,8 +482,8 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       [0.62, 1.72, 0.36], [-0.62, 1.72, 0.36]]} />
     <GlassPane pts={[[-0.60, 1.70, -1.04], [0.60, 1.70, -1.04],
       [0.66, 1.40, -1.43], [-0.66, 1.40, -1.43]]} />
-    <GlassPane pts={[[-0.66, 1.40, -1.43], [0.66, 1.40, -1.43],
-      [0.70, 1.11, -1.80], [-0.70, 1.11, -1.80]]} />
+    <GlassPane pts={[[-0.63, 1.40, -1.43], [0.63, 1.40, -1.43],
+      [0.62, 1.10, -1.82], [-0.62, 1.10, -1.82]]} />
     {/* Cowl panel windshield base + hatch bottom chrome strip. */}
     <RBox pos={[0, 1.02, 0.94]} size={[1.52, 0.07, 0.30]} rot={[0.18, 0, 0]}>{darkMat('#22262b', 0.7)}</RBox>
     <mesh position={[0, 1.09, -1.83]}>
@@ -516,11 +516,11 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
           [s * 0.665, 1.70, -0.28]]} />
         {/* v19 pillar patle (v18 mote the): A 0.105->0.072,
             C 0.135->0.092, B 0.04->0.03; glass zyada khula. */}
-        <RBox pos={[s * 0.695, 1.38, 0.60]} size={[0.072, 1.00, 0.075]} rot={[-0.66, 0, s * 0.10]}>{paintMat(paint, 0.5)}</RBox>
-        <RBox pos={[s * 0.685, 1.37, -1.42]} size={[0.092, 1.18, 0.085]} rot={[0.86, 0, -s * 0.08]}>{paintMat(paint, 0.5)}</RBox>
+        <RBox pos={[s * 0.695, 1.38, 0.60]} size={[0.050, 1.00, 0.055]} rot={[-0.66, 0, s * 0.10]}>{paintMat(paint, 0.5)}</RBox>
+        <RBox pos={[s * 0.675, 1.37, -1.42]} size={[0.066, 1.18, 0.065]} rot={[0.86, 0, -s * 0.08]}>{paintMat(paint, 0.5)}</RBox>
         {/* Patla black B-pillar, taper ke saath jhuka. */}
         <mesh position={[s * 0.725, 1.37, -0.22]} rotation={[0, 0, -s * 0.17]}>
-          <boxGeometry args={[0.03, 0.70, 0.06]} />
+          <boxGeometry args={[0.024, 0.70, 0.048]} />
           {darkMat('#1d2024', 0.6)}
         </mesh>
         {/* Chrome window frame: beltline + top rail + rear slope. */}
@@ -589,7 +589,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     <HeadlightBeam pos={[-0.63, 0.74, 2.22]} len={4.6} />
     <HeadlightBeam pos={[0.63, 0.74, 2.22]} len={4.6} />
     <RBox pos={[0, 0.38, 2.18]} size={[1.78, 0.20, 0.14]}>{paintMat(paint)}</RBox>
-    <RBox pos={[0, 0.38, -2.16]} size={[1.76, 0.20, 0.14]}>{paintMat(paint)}</RBox>
+    <RBox pos={[0, 0.38, -2.14]} size={[1.58, 0.20, 0.14]}>{paintMat(paint)}</RBox>
     {[-0.62, 0.62].map((x) => (
       <group key={x} position={[x, 0.86, -2.13]}>
         <mesh>
@@ -610,7 +610,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     {/* v19 rear shape (boxy hatch fix): roof spoiler lip, rear wiper,
         plate recess + plate, dark lower valance + exhaust, taillight
         side wrap — peeche se shape padhe, slab nahi. */}
-    <RBox pos={[0, 1.76, -1.12]} size={[1.08, 0.04, 0.20]} rot={[0.22, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
+    <RBox pos={[0, 1.74, -1.14]} size={[1.16, 0.032, 0.26]} rot={[0.28, 0, 0]}>{paintMat(paint, 0.5)}</RBox>
     <mesh position={[0.16, 1.30, -1.60]} rotation={[0.86, 0, 0.5]}>
       <boxGeometry args={[0.025, 0.42, 0.02]} />
       {darkMat('#1d2024', 0.6)}
@@ -626,8 +626,8 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       {chromeMat}
     </mesh>
     {[-1, 1].map((s) => (
-      <mesh key={`tw${s}`} position={[s * 0.885, 0.86, -1.98]}>
-        <boxGeometry args={[0.03, 0.12, 0.30]} />
+      <mesh key={`tw${s}`} position={[s * 0.845, 0.86, -1.94]}>
+        <boxGeometry args={[0.03, 0.12, 0.42]} />
         <meshStandardMaterial color="#c22e2e" emissive="#c01818"
           emissiveIntensity={1.6} toneMapped={false} roughness={0.35} />
       </mesh>
