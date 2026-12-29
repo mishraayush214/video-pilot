@@ -514,7 +514,14 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
               cap-jaisa kam, baal ki disha padhe. */}
           {/* v39 dome chapta (helmet gumbad kam) + teen strand
               ridge: smooth gola toote, baal ki lakeer padhe. */}
-          <Ball pos={[0.006, 0.068, -0.038]} radii={[0.104, 0.084, 0.112]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
+          <Ball pos={[0.006, 0.068, -0.044]} radii={[0.099, 0.084, 0.112]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
+          {/* v40 hairline tuft: seedhi band/helmet kinara toote,
+              har tuft ki unchai alag, maathe par baal padhe. */}
+          {[-0.062, -0.032, 0, 0.032, 0.062].map((x, i) => (
+            <Ball key={`tuft${i}`} pos={[x, 0.108 - (i % 2) * 0.012 - Math.abs(i - 2) * 0.004, 0.070]}
+              radii={[0.027, 0.021, 0.030]} color={i % 2 ? hairSoft : hair}
+              roughness={0.62} rotation={[0.35, x * 2.2, x * 1.4]} />
+          ))}
           {[-0.045, 0, 0.045].map((x, i) => (
             <Ball key={`strand${i}`} pos={[x, 0.132 - Math.abs(i - 1) * 0.010, -0.010]}
               radii={[0.020, 0.008, 0.085]} color={i === 1 ? hairSoft : hair}

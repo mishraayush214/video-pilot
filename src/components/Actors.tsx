@@ -162,6 +162,35 @@ const Wheel: React.FC<{pos: [number, number, number]; r: number; w: number;
           </mesh>
         );
       })}
+      {/* v40 pahiya plain disc nahi: bahari sidewall ring + rim lip +
+          5 spoke + centre cap, taaki side shot me pahiya padhe. */}
+      <mesh position={[(pos[0] > 0 ? 1 : -1) * w * 0.50, 0, 0]}
+        rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[r * 0.79, r * 0.045, 10, 36]} />
+        {darkMat('#33383f', 0.85)}
+      </mesh>
+      <mesh position={[(pos[0] > 0 ? 1 : -1) * w * 0.53, 0, 0]}
+        rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[r * 0.47, r * 0.06, 10, 32]} />
+        <meshStandardMaterial color={hub} roughness={0.32} metalness={0.8} envMapIntensity={1.0} />
+      </mesh>
+      {Array.from({length: 5}, (_, i) => {
+        const a = (i / 5) * Math.PI * 2 + 0.31;
+        return (
+          <mesh key={`spoke${i}`}
+            position={[(pos[0] > 0 ? 1 : -1) * w * 0.54,
+              Math.sin(a) * r * 0.26, Math.cos(a) * r * 0.26]}
+            rotation={[Math.PI / 2 - a, 0, 0]}>
+            <boxGeometry args={[0.032, r * 0.44, r * 0.14]} />
+            <meshStandardMaterial color={hub} roughness={0.35} metalness={0.75} envMapIntensity={0.95} />
+          </mesh>
+        );
+      })}
+      <mesh position={[(pos[0] > 0 ? 1 : -1) * w * 0.55, 0, 0]}
+        rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[r * 0.14, r * 0.14, 0.035, 16]} />
+        {darkMat('#22262c', 0.5)}
+      </mesh>
     </group>
   </group>
 );

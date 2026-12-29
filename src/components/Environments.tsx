@@ -815,18 +815,18 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     const r = 0.39 * Math.pow(1 - t * 0.60, 0.92) * // v37 chauda: gap/trunk kam
       (0.80 + seeded(variant * 31 + i, 5) * 0.44);
     const h = 0.38 - t * 0.10; // v37 overlap: tier disc kam
-    const g = new THREE.ConeGeometry(r, h, 11, 1, true);
+    const g = new THREE.ConeGeometry(r, h, 13, 1, true); // v40 radial zyada, kinara gol
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = 0.88 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.16; // v39 sector aur sankra (max v38 se kam, wipe risk nahi), shard nok kam
+      const j = 0.92 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.12; // v40 sector aur sankra (max v39 jitna hi), shard nok kam
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.04); // v39 rim droop variance kam, disc kinara kam nokila
+        seeded(variant + i, sector + 120) * 0.025); // v40 rim droop aur kam, kinara nokila nahi
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -846,7 +846,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const bl = 0.13 + seeded(variant + i, b + 930) * 0.09; // v39 branch aur chhota/mota, shard nahi
       const branch = new THREE.ConeGeometry(
         0.072 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v39 branch mota
-        bl, 5, 1, true);
+        bl, 6, 1, true); // v40 branch gol
       branch.rotateZ(-1.55 - seeded(variant + i, b + 950) * 0.45);
       branch.rotateY(-a);
       paintPine(branch, variant, snow, i + b);
@@ -895,7 +895,7 @@ const PineForest: React.FC<{seed: number; count: number; minX: number; spreadX: 
       if (n <= 0) return;
       const leaf = new THREE.InstancedMesh(leafGeo,
         new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95,
-          flatShading: true, side: THREE.DoubleSide, envMapIntensity: 0.4}), n);
+          flatShading: false, side: THREE.DoubleSide, envMapIntensity: 0.4}), n); // v40 smooth: facet shard kam
       const bark = new THREE.InstancedMesh(barkGeo,
         new THREE.MeshStandardMaterial({color: spec.barkColor, roughness: 0.95,
           envMapIntensity: 0.4}), n);
@@ -957,7 +957,7 @@ const HeroPines: React.FC<{seed: number; count: number; minX: number; spreadX: n
       <group key={i} position={[x, y, z]} scale={[s, s * (0.95 + seeded(spec.seed, i + 250) * 0.3), s]}
         rotation={[0, seeded(spec.seed, i + 130) * Math.PI * 2, 0]}>
         <mesh geometry={geos[i % 3]} castShadow receiveShadow>
-          <meshStandardMaterial color={tint} vertexColors roughness={0.95} flatShading
+          <meshStandardMaterial color={tint} vertexColors roughness={0.95}
             side={THREE.DoubleSide} envMapIntensity={0.4} />
         </mesh>
         <mesh geometry={barkGeo} castShadow>
