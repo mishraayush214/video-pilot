@@ -347,6 +347,11 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             radii={smile ? [0.036, 0.032, 0.032] : [0.03, 0.026, 0.028]}
             color={cfg.skin} roughness={0.52} />
           <Ball pos={[s * 0.104, -0.012, -0.004]} radii={[0.020, 0.036, 0.029]} color={cfg.skin} roughness={0.52} /> {/* v26 kaan profile me saaf */}
+          <Ball pos={[s * 0.118, -0.010, -0.002]} radii={[0.008, 0.020, 0.016]} color={skinShade} roughness={0.6} />
+          {cfg.hairStyle !== 'bald' ? (
+            <Box pos={[s * 0.101, 0.032, 0.026]} size={[0.016, 0.052, 0.024]}
+              color={hair} radius={0.008} rotation={[0.10, 0, s * 0.06]} roughness={0.68} />
+          ) : null}
           <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.026, 0.016, 0.010]}>
             <sphereGeometry args={[1, 14, 10]} />
             <meshStandardMaterial color="#c96a4a" roughness={0.7} transparent
@@ -403,9 +408,24 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           rotation={[0, -s * 0.18, s * (scared ? -0.78 : smile ? -0.26 : -0.02)]}
           roughness={0.7} />
       ))}
-      <Ball pos={[0, -0.016, 0.102]} radii={[0.013, 0.036, 0.022]} color={cfg.skin} roughness={0.52} />
-      <Ball pos={[0, -0.048, 0.122]} radii={[0.015, 0.015, 0.016]} color={cfg.skin} roughness={0.52} /> {/* v26 naak nok aage: side profile padhe */}
-      <Ball pos={[0, -0.06, 0.102]} radii={[0.027, 0.011, 0.015]} color={cfg.skin} roughness={0.52} />
+      {/* v32 profile naak: tirchhi bridge haddi + aage nok + neeche
+          nostril shadow — side-shot me silhouette seedha ball nahi. */}
+      <Ball pos={[0, -0.010, 0.103]} radii={[0.012, 0.044, 0.019]} color={cfg.skin}
+        roughness={0.52} rotation={[0.38, 0, 0]} />
+      <Ball pos={[0, -0.046, 0.128]} radii={[0.016, 0.016, 0.018]} color={cfg.skin} roughness={0.52} />
+      <Ball pos={[0, -0.062, 0.108]} radii={[0.028, 0.011, 0.016]} color={cfg.skin} roughness={0.52} />
+      <Ball pos={[0, -0.066, 0.116]} radii={[0.020, 0.006, 0.010]} color={skinDeep} roughness={0.6} />
+      {/* v32 chin aage + jabda: profile me munh ke neeche kadam bane,
+          gol gaal seedha gale me na ghuse. */}
+      <Ball pos={[0, -0.118, 0.048]} radii={[0.042, 0.034, 0.042]} color={cfg.skin} roughness={0.52} />
+      {[-1, 1].map((sd) => (
+        <group key={`jaw${sd}`}>
+          <Ball pos={[sd * 0.062, -0.098, -0.018]} radii={[0.034, 0.040, 0.042]}
+            color={cfg.skin} roughness={0.52} />
+          <Box pos={[sd * 0.078, -0.104, 0.016]} size={[0.010, 0.014, 0.085]}
+            color={skinShade} radius={0.004} rotation={[0.32, 0, 0]} roughness={0.6} />
+        </group>
+      ))}
       {scared || mouthOpen > 0.55 ? (
         <group position={[0, -0.088, 0.094]}>
           <Ball pos={[0, 0, -0.004]} radii={[0.023, 0.030, 0.009]} color="#4a1f18" roughness={0.6} />

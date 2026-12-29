@@ -336,17 +336,17 @@ const stonePbr = (): PbrSet => pbrSet([1, 24], 2.6, (d, hgt, rgh, size) => {
   rgh.fillStyle = '#dcdcdc'; rgh.fillRect(0, 0, size, size);
   const rows = 8, rh = size / rows;
   for (let r = 0; r < rows; r++) {
-    const tint = ['rgba(150,120,84,0.20)', 'rgba(255,240,214,0.16)',
-      'rgba(132,104,72,0.18)', 'rgba(190,158,116,0.18)'][r % 4];
+    const tint = ['rgba(150,120,84,0.11)', 'rgba(255,240,214,0.09)',
+      'rgba(132,104,72,0.10)', 'rgba(190,158,116,0.10)'][r % 4]; // v32 banding naram
     d.fillStyle = tint; d.fillRect(0, r * rh, size, rh);
     const off = (r % 2) * size / 4;
     for (let cx = -1; cx < 3; cx++) {
       const x = off + cx * size / 2;
-      d.fillStyle = 'rgba(84,64,42,0.55)'; d.fillRect(x, r * rh, 5, rh);
+      d.fillStyle = 'rgba(84,64,42,0.36)'; d.fillRect(x, r * rh, 5, rh);
       hgt.fillStyle = 'rgba(36,36,36,0.92)'; hgt.fillRect(x, r * rh, 6, rh);
       rgh.fillStyle = 'rgba(244,244,244,0.9)'; rgh.fillRect(x, r * rh, 6, rh);
     }
-    d.fillStyle = 'rgba(84,64,42,0.6)'; d.fillRect(0, r * rh, size, 5);
+    d.fillStyle = 'rgba(84,64,42,0.40)'; d.fillRect(0, r * rh, size, 5);
     d.fillStyle = 'rgba(255,244,220,0.28)'; d.fillRect(0, r * rh + 5, size, 3);
     hgt.fillStyle = 'rgba(30,30,30,0.95)'; hgt.fillRect(0, r * rh, size, 6);
     rgh.fillStyle = 'rgba(246,246,246,0.9)'; rgh.fillRect(0, r * rh, size, 6);
@@ -388,6 +388,18 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.lineWidth = 1.6 + seeded(i, 41) * 2.6; // v30 chauda halka, patli line nahi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4); ctx.stroke();
+  }
+  // v32 reflection column: canvas-y disha me lambe tehre streak —
+  // kinare ki roshni paani par khinchi hui padhe, graphic dash nahi.
+  for (let i = 0; i < 300; i++) {
+    const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
+    const len = 46 + seeded(i, 407) * 120;
+    const sway = (seeded(i, 409) - 0.5) * 7;
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.17)'
+      : i % 4 === 1 ? 'rgba(190,228,240,0.15)' : 'rgba(6,34,54,0.22)';
+    ctx.lineWidth = 6 + seeded(i, 411) * 9; // tile chhota: patli line ghul jaati thi
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
 }, [9, 38]); // v30 repeat kam: dash jaala toote
 
@@ -2068,9 +2080,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#275a7a" map={waterMap} roughness={0.58} metalness={0}
-        clearcoat={0.05} clearcoatRoughness={0.5} envMapIntensity={0.08}
-        emissive="#0d3247" emissiveIntensity={0.24} /> {/* v30 front pale slab kam: env halka, rang gehra */}
+      <meshPhysicalMaterial color="#17425e" map={waterMap} roughness={0.68} metalness={0}
+        clearcoat={0} clearcoatRoughness={0.6} envMapIntensity={0.05}
+        emissive="#0a2c40" emissiveIntensity={0.18} /> {/* v32 front grey slab kam: specular wash band, gehra rang */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>
@@ -2179,7 +2191,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
             0.9 + seeded(seed, i + 2740) * 1.4]} />
           <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#ffd9a0' : '#ffb46b'}
-            opacity={0.07 + seeded(seed, i + 2750) * 0.06} />
+            opacity={0.10 + seeded(seed, i + 2750) * 0.08} /> {/* v32 column saaf */}
         </mesh>
       );
     })}
@@ -2197,6 +2209,18 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         </mesh>
       );
     })}
+    {/* v32 kinare ki chamak: ghat ki roshni paani ke kinare par
+        toote hue garam segment me jhalke, seedhi line nahi. */}
+    {[-4.68, 4.68].map((x) => Array.from({length: 26}, (_, i) => (
+      <mesh key={`eg${x}-${i}`} rotation={[-Math.PI / 2, 0, 0]}
+        position={[x + (seeded(seed, i + 2900) - 0.5) * 0.22, 0.207,
+          -9 + i * 2.1 + seeded(seed, i + 2910) * 0.9]}>
+        <planeGeometry args={[0.30, 1.5 + seeded(seed, i + 2920) * 1.1]} />
+        <meshBasicMaterial color="#ffd9a0" transparent depthWrite={false}
+          map={softDotTexture()}
+          opacity={0.10 + 0.08 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))} />
+      </mesh>
+    )))}
     <BroadleafTrees seed={seed + 9} />
     <ShrubBand seed={seed + 59} count={90} minX={10.1} spreadX={1.8} amp={0} yBase={1.76} />
     <MooredBoats seed={seed} />
@@ -2227,12 +2251,16 @@ const facadeTextures = (variant: number) => {
   const roughC = document.createElement('canvas'); roughC.width = w; roughC.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
   const hg = heightC.getContext('2d')!, rg = roughC.getContext('2d')!;
-  const bases = ['#6d7a90', '#5f7086', '#7d6a5e', '#66788c', '#77685c']; // v14 cooler mix
+  const bases = ['#6d7a90', '#5f7086', '#68727e', '#66788c', '#5e6a76']; // v32 garam brown gaya, thanda slate
   d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h);
   hg.fillStyle = '#aaaaaa'; hg.fillRect(0, 0, w, h);
   rg.fillStyle = '#e0e0e0'; rg.fillRect(0, 0, w, h);
   // v25 floor band lines: ek-jaisi khidki grid toote.
   for (let ry = 0; ry < 18; ry++) {
+    // v32 har floor halka alag tint: ek-rang flat facade toote.
+    d.fillStyle = seeded(variant, ry + 501) < 0.5
+      ? 'rgba(52,64,80,0.10)' : 'rgba(214,220,228,0.07)';
+    d.fillRect(0, ry * (h / 18), w, h / 18);
     d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, ry * (h / 18), w, 3);
     hg.fillStyle = 'rgba(70,70,70,0.8)'; hg.fillRect(0, ry * (h / 18), w, 4);
     // Baked AO: floor band ke neeche soft shadow line.
@@ -2300,6 +2328,10 @@ const facadeTextures = (variant: number) => {
         e.fillStyle = tone < 0.36 ? '#ffb46b' : tone < 0.72 ? '#ffd9a0' : '#fff0c8';
         const inset = 3 + jr * 5;
         e.fillRect(x + inset, y + 3, Math.max(4, ww - inset * 2), Math.max(4, hh - 8));
+        if (jr > 0.62) { // v32 parda wala hissa roshni me bhi band
+          e.fillStyle = '#1a1208';
+          e.fillRect(x + inset, y + 3, (ww - inset * 2) * (0.35 + jr * 0.3), hh - 8);
+        }
       }
       // Balcony slab + AC box under some windows.
       if (seeded(variant + cx, ry * 3 + 9) < 0.36) {
@@ -2724,7 +2756,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
         <group key={b.i} position={[b.x, 0, b.z]}>
           <mesh receiveShadow position={[0, b.hgt / 2, 0]}>
             <boxGeometry args={[b.wid, b.hgt, b.dep]} />
-            <meshStandardMaterial map={b.tex.map} emissive="#ffffff"
+            <meshStandardMaterial map={b.tex.map} color="#ccd9e6" emissive="#ffffff"
               emissiveMap={b.tex.emissiveMap} emissiveIntensity={1.2}
               normalMap={b.tex.normalMap} normalScale={[0.55, 0.55]}
               roughnessMap={b.tex.roughnessMap} roughness={1}
