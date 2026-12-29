@@ -298,6 +298,7 @@ const HeadlightBeam: React.FC<{pos: [number, number, number]; len?: number}> =
 );
 
 const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
+  const cage = new THREE.Color(paint).multiplyScalar(0.42).getStyle(); // v39 cage body-rang, kala pinjra nahi
   // v26 lofted tub: RBox slab boxy tha; rounded shoulder + aage/peeche
   // taper se side profile gaadi jaisa padhe, dabba nahi.
   // v36 tub profile: door ke paas beltline dip, peeche uncha tub,
@@ -396,6 +397,21 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         <mesh position={[s * 0.925, 0.94, -1.72]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.055, 0.055, 0.02, 14]} />{darkMat('#2c3036', 0.5)}
         </mesh>
+        {/* v39 tub sculpt: beltline shoulder crease (halki paint) +
+            neeche inset shadow panel + rear quarter bulge — ek
+            flat slab side ki jagah teen surface padhen. */}
+        <RBox pos={[s * 0.935, 1.005, -0.55]} size={[0.025, 0.055, 2.55]}
+          rot={[0.012, 0, s * 0.10]}>
+          {paintMat(new THREE.Color(paint).multiplyScalar(1.18).getStyle())}
+        </RBox>
+        <RBox pos={[s * 0.928, 0.575, -0.55]} size={[0.02, 0.20, 2.45]}
+          rot={[0, 0, -s * 0.06]}>
+          {paintMat(new THREE.Color(paint).multiplyScalar(0.72).getStyle())}
+        </RBox>
+        <RBox pos={[s * 0.93, 0.86, -1.48]} size={[0.035, 0.34, 0.72]}
+          rot={[0, 0, s * 0.05]}>
+          {paintMat(new THREE.Color(paint).multiplyScalar(1.06).getStyle())}
+        </RBox>
       </group>
     ))}
     {/* Interior: floor, seats, dashboard, steering wheel. */}
@@ -451,7 +467,7 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       <group key={x}>
         <mesh castShadow position={[x, 1.54, -1.04]} rotation={[-0.08, 0, 0]}>
           <cylinderGeometry args={[0.042, 0.042, 0.95, 12]} />{/* v36 peeche rake, seedha pinjra kam */}
-          {darkMat('#22262b', 0.55)}
+          {darkMat(cage, 0.55)}
         </mesh>
         {/* v36 roll-bar padding wraps: nangi stick ki jagah padded bar. */}
         {[1.32, 1.62].map((y) => (
@@ -465,23 +481,23 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
             roll bar top (2.02, -1.02) tak halki dhalaan. */}
         <mesh castShadow position={[x, 1.93, -0.28]} rotation={[Math.PI / 2 - 0.06, 0, 0]}>
           <cylinderGeometry args={[0.035, 0.035, 1.68, 12]} />
-          {darkMat('#22262b', 0.55)}
+          {darkMat(cage, 0.55)}
         </mesh>
         {/* Diagonal brace: roll top se tub rear corner tak. */}
         <mesh castShadow position={[x, 1.565, -1.52]} rotation={[0.78, 0, 0]}>
           <cylinderGeometry args={[0.035, 0.035, 1.22, 12]} />
-          {darkMat('#22262b', 0.55)}
+          {darkMat(cage, 0.55)}
         </mesh>
         {/* Corner joint gola: baron ke jod par gap/kink na dikhe. */}
         <mesh castShadow position={[x, 2.00, -1.09]}>
           <sphereGeometry args={[0.048, 12, 10]} />
-          {darkMat('#22262b', 0.55)}
+          {darkMat(cage, 0.55)}
         </mesh>
       </group>
     ))}
     <mesh castShadow position={[0, 2.00, -1.09]} rotation={[0, 0, Math.PI / 2]}>
       <cylinderGeometry args={[0.042, 0.042, 1.64, 12]} />
-      {darkMat('#22262b', 0.55)}
+      {darkMat(cage, 0.55)}
     </mesh>
     {[-0.45, 0.45].map((x) => (
       <mesh key={`tpad${x}`} castShadow position={[x, 2.00, -1.09]} rotation={[0, 0, Math.PI / 2]}>

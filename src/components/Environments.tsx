@@ -822,11 +822,11 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const rim = y < -h / 2 + 0.01;
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = 0.80 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.28; // v38 shard kam, koi sector v37 se chauda nahi (camera wipe fix)
+      const j = 0.88 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.16; // v39 sector aur sankra (max v38 se kam, wipe risk nahi), shard nok kam
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.055); // v37 droop wapas: kam droop se camera wipe aaya (frame 225)
+        seeded(variant + i, sector + 120) * 0.04); // v39 rim droop variance kam, disc kinara kam nokila
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -843,9 +843,9 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     for (let b = 0; b < branches; b++) {
       const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
       const br = r * (0.55 + seeded(variant + i, b + 910) * 0.45);
-      const bl = 0.17 + seeded(variant + i, b + 930) * 0.12; // v38 branch chhota
+      const bl = 0.13 + seeded(variant + i, b + 930) * 0.09; // v39 branch aur chhota/mota, shard nahi
       const branch = new THREE.ConeGeometry(
-        0.058 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v38 branch mota, shard nok kam
+        0.072 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v39 branch mota
         bl, 5, 1, true);
       branch.rotateZ(-1.55 - seeded(variant + i, b + 950) * 0.45);
       branch.rotateY(-a);
@@ -1870,11 +1870,11 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
     const z = -8 + seeded(seed, i + 50) * 54;
     // v19: akela chhota sapling ajeeb lagta tha — scale bada + neeche
     // snow mound base; castShadow off (render time, itna chhota hai).
-    const sc = 0.22 + seeded(seed, i + 90) * 0.14; // v37 scale wapas: chhota sapling companion ko corridor me laya, wipe
+    const sc = 0.19 + seeded(seed, i + 90) * 0.11; // v39 sapling chhota (toy kam), corridor se aur door
     return (
-      <group key={i} position={[x, heightAt(x, z, 1) - 0.06, z]} scale={sc}
+      <group key={i} position={[x, heightAt(x, z, 1) - 0.10, z]} scale={sc}
         rotation={[0, seeded(seed, i + 130) * Math.PI * 2, 0]}>
-        <mesh position={[0, 0.05, 0]} scale={[1.15, 0.28, 1.15]} receiveShadow>
+        <mesh position={[0, 0.02, 0]} scale={[0.92, 0.15, 0.92]} receiveShadow>{/* v39 mound chapta, safed disc nahi */}
           <sphereGeometry args={[1, 12, 8]} />
           <meshStandardMaterial color="#dce9f4" roughness={0.92}
             envMapIntensity={0.4} />

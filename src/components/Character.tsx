@@ -512,7 +512,14 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
         <group>
           {/* v37 baal volume: dome uncha + do sweep ridge — flat
               cap-jaisa kam, baal ki disha padhe. */}
-          <Ball pos={[0.006, 0.078, -0.038]} radii={[0.104, 0.100, 0.112]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
+          {/* v39 dome chapta (helmet gumbad kam) + teen strand
+              ridge: smooth gola toote, baal ki lakeer padhe. */}
+          <Ball pos={[0.006, 0.068, -0.038]} radii={[0.104, 0.084, 0.112]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
+          {[-0.045, 0, 0.045].map((x, i) => (
+            <Ball key={`strand${i}`} pos={[x, 0.132 - Math.abs(i - 1) * 0.010, -0.010]}
+              radii={[0.020, 0.008, 0.085]} color={i === 1 ? hairSoft : hair}
+              roughness={0.62} rotation={[0.22, x * 1.6, 0]} />
+          ))}
           <Ball pos={[-0.034, 0.158, 0.002]} radii={[0.056, 0.028, 0.086]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} />
           <Ball pos={[0.044, 0.142, -0.040]} radii={[0.050, 0.026, 0.078]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
           {[-1, 1].map((s) => (
