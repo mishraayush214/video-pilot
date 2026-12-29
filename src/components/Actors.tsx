@@ -5,7 +5,7 @@ import {useGlb} from '../core/useAsset';
 import {assetFile} from '../core/assets';
 import {softDotTexture} from './particles';
 import {RoundedBox} from '@react-three/drei';
-import {ContactBlob} from './Environments';
+import {ContactBlob, pbrFromHeight} from './Environments';
 
 // Generic GLB actor driven by story data. Wheel nodes (wheel-*) spin at
 // omega = v / r matched to path speed; materials follow the PBR table in
@@ -92,9 +92,24 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
 // torso/head above the door line), tall hatchback car, wooden row-boat
 // with animated oars. Forward is +Z, origin at ground/waterline centre.
 
+const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vDustY;')
+    .replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvDustY = (modelMatrix * vec4(position, 1.0)).y;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vDustY;')
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      float dustF = smoothstep(0.85, 0.18, vDustY) * 0.34;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.38, 0.33), dustF);`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor
+        + smoothstep(0.85, 0.18, vDustY) * 0.28, 0.0, 1.0);`);
+};
 const paintMat = (paint: string, rough = 0.36) => ( // v22 paint reflection saaf
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
-    clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05} />
+    clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05}
+    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v28-dust'} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
@@ -779,6 +794,20 @@ const plankTexture = (): THREE.CanvasTexture => {
 const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
   const hull = useMemo(hullGeometry, []);
   const planks = useMemo(plankTexture, []);
+  // v28 plank normal+rough: gap gehri, grain halki; wet feel rough kam.
+  const plankPbr = useMemo(() => pbrFromHeight((ctx, size) => {
+    ctx.fillStyle = '#b8b8b8'; ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 64) {
+      ctx.fillStyle = 'rgba(30,30,30,0.95)'; ctx.fillRect(0, y + 58, size, 6);
+      ctx.fillStyle = 'rgba(235,235,235,0.5)'; ctx.fillRect(0, y, size, 4);
+    }
+    for (let i = 0; i < 1400; i++) {
+      const v = 130 + Math.floor(seeded(i, 3) * 70);
+      ctx.fillStyle = `rgba(${v},${v},${v},0.5)`;
+      ctx.fillRect(seeded(i, 5) * size, seeded(i, 7) * size,
+        36 + seeded(i, 9) * 80, 2);
+    }
+  }, [1, 1], {strength: 2.0, roughLo: 0.55, roughHi: 0.92}), []);
   // Same 2.4 s cycle as Character 'row' pose: p=1 reach, p=-1 pull.
   const p = Math.sin(t * (Math.PI * 2 / 2.4));
   // v14: sweep/dip amplified — v13 oars read as static horizontal sticks.
@@ -803,7 +832,9 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
   return (
     <group>
       <mesh castShadow receiveShadow geometry={hull}>
-        <meshStandardMaterial map={planks} color={paint} roughness={0.72}
+        <meshStandardMaterial map={planks} color={paint} roughness={1}
+          normalMap={plankPbr.normalMap} normalScale={[0.55, 0.55]}
+          roughnessMap={plankPbr.roughnessMap}
           metalness={0} envMapIntensity={0.45} side={THREE.DoubleSide} />
       </mesh>
       <mesh castShadow geometry={gunwale}>
@@ -811,12 +842,16 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
       </mesh>
       {/* Interior floor + benches (boatman sits on middle bench, top 0.42). */}
       <RBox pos={[0, -0.16, 0]} size={[1.05, 0.06, 3.4]}>
-        <meshStandardMaterial map={planks} color="#a8845c" roughness={0.92} />
+        <meshStandardMaterial map={planks} color="#a8845c" roughness={1}
+          normalMap={plankPbr.normalMap} normalScale={[0.45, 0.45]}
+          roughnessMap={plankPbr.roughnessMap} />
       </RBox>
       {[{z: -1.55, w: 1.05}, {z: -0.35, w: 1.42}, {z: 0.85, w: 1.30}].map((b) => (
         <group key={b.z}>
           <RBox pos={[0, 0.38, b.z]} size={[b.w, 0.08, 0.42]}>
-            <meshStandardMaterial map={planks} color="#c09a68" roughness={0.9} />
+            <meshStandardMaterial map={planks} color="#c09a68" roughness={1}
+          normalMap={plankPbr.normalMap} normalScale={[0.45, 0.45]}
+          roughnessMap={plankPbr.roughnessMap} />
           </RBox>
           {[-0.30, 0.30].map((x) => (
             <mesh key={x} position={[x * b.w, 0.16, b.z]}>
@@ -828,10 +863,14 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
       ))}
       {/* Bow + stern decks, painted stripe board, diya, flag. */}
       <RBox pos={[0, 0.55, 2.02]} size={[0.72, 0.07, 0.85]} rot={[0.30, 0, 0]}>
-        <meshStandardMaterial map={planks} color="#c09a68" roughness={0.9} />
+        <meshStandardMaterial map={planks} color="#c09a68" roughness={1}
+          normalMap={plankPbr.normalMap} normalScale={[0.45, 0.45]}
+          roughnessMap={plankPbr.roughnessMap} />
       </RBox>
       <RBox pos={[0, 0.55, -2.02]} size={[0.72, 0.07, 0.85]} rot={[-0.30, 0, 0]}>
-        <meshStandardMaterial map={planks} color="#c09a68" roughness={0.9} />
+        <meshStandardMaterial map={planks} color="#c09a68" roughness={1}
+          normalMap={plankPbr.normalMap} normalScale={[0.45, 0.45]}
+          roughnessMap={plankPbr.roughnessMap} />
       </RBox>
       <group position={[0, 0.66, 2.18]}>
         <mesh>

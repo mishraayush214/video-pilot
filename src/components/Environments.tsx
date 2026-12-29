@@ -5,6 +5,7 @@ import {useGlb, useHdriEnvironment, useTextures} from '../core/useAsset';
 import {assetFile} from '../core/assets';
 import {softDotTexture} from './particles';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {RoundedBox} from '@react-three/drei';
 
 // Scene templates selected by story data: mountain | river | city.
 // Visual rules (research/VISUAL_RESEARCH.md): gradient sky with fog colour
@@ -16,7 +17,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 // Procedural canvas textures (free, no assets): snow/ground noise breakup,
 // pavement grid, water streaks. They multiply material colour.
 const canvasTexture = (draw: (ctx: CanvasRenderingContext2D, size: number) => void,
-  repeat: [number, number]): THREE.CanvasTexture => {
+  repeat: [number, number], srgb = true): THREE.CanvasTexture => {
   const size = 512; // v27: 256 canvas bade ground par magnify hokar soft padta tha
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
@@ -24,11 +25,100 @@ const canvasTexture = (draw: (ctx: CanvasRenderingContext2D, size: number) => vo
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat[0], repeat[1]);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  // v28: data maps (normal/rough) linear — SRGB hota to lighting galat padhti.
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.anisotropy = 16; // v27 max: grazing angle par ground/road sharp
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   return tex;
+};
+const texFromCanvas = (canvas: HTMLCanvasElement, repeat: [number, number],
+  srgb: boolean): THREE.CanvasTexture => {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.anisotropy = 16;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+};
+// v28 TOWN P0 foundation: height canvas -> tangent-space normal map
+// (Sobel, wrap-aware taaki tile seam na aaye). Ek height draw se diffuse
+// ke saath aligned normal+rough milta hai, zero asset cost.
+const normalFromHeight = (height: HTMLCanvasElement, repeat: [number, number],
+  strength = 2.0): THREE.CanvasTexture => {
+  const w = height.width, h = height.height;
+  const src = height.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const octx = out.getContext('2d')!;
+  const img = octx.createImageData(w, h);
+  const hv = (x: number, y: number) =>
+    src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (hv(x + 1, y - 1) + 2 * hv(x + 1, y) + hv(x + 1, y + 1))
+      - (hv(x - 1, y - 1) + 2 * hv(x - 1, y) + hv(x - 1, y + 1));
+    const dy = (hv(x - 1, y + 1) + 2 * hv(x, y + 1) + hv(x + 1, y + 1))
+      - (hv(x - 1, y - 1) + 2 * hv(x, y - 1) + hv(x + 1, y - 1));
+    const nx = -dx * strength, ny = dy * strength, nz = 1;
+    const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+    const i = (y * w + x) * 4;
+    img.data[i] = (nx * inv * 0.5 + 0.5) * 255;
+    img.data[i + 1] = (ny * inv * 0.5 + 0.5) * 255;
+    img.data[i + 2] = (nz * inv * 0.5 + 0.5) * 255;
+    img.data[i + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  return texFromCanvas(out, repeat, false);
+};
+// Height-only PBR: normal + roughness (height zyada = smooth/polished,
+// kam = rough; invert se ulta). Roughness green channel padhta hai,
+// grayscale canvas chalega.
+export const pbrFromHeight = (
+  drawHeight: (ctx: CanvasRenderingContext2D, size: number) => void,
+  repeat: [number, number],
+  opts: {strength?: number; roughLo?: number; roughHi?: number; invert?: boolean} = {},
+) => {
+  const size = 512;
+  const height = document.createElement('canvas');
+  height.width = size; height.height = size;
+  drawHeight(height.getContext('2d')!, size);
+  const lo = opts.roughLo ?? 0.35, hi = opts.roughHi ?? 0.95;
+  const rough = canvasTexture((ctx) => {
+    const src = height.getContext('2d')!.getImageData(0, 0, size, size).data;
+    const img = ctx.createImageData(size, size);
+    for (let i = 0; i < size * size; i++) {
+      let t = src[i * 4] / 255;
+      if (opts.invert) t = 1 - t;
+      const v = Math.round((hi - t * (hi - lo)) * 255);
+      img.data.set([v, v, v, 255], i * 4);
+    }
+    ctx.putImageData(img, 0, 0);
+  }, repeat, false);
+  return {normalMap: normalFromHeight(height, repeat, opts.strength ?? 2.0),
+    roughnessMap: rough};
+};
+export interface PbrSet {map: THREE.CanvasTexture; normalMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture}
+// Diffuse+height+rough teeno ek draw me (alignment perfect): draw ko
+// (d, hgt, rgh, size) milta hai; rgh me gray value = roughness.
+const pbrSet = (repeat: [number, number], strength: number,
+  draw: (d: CanvasRenderingContext2D, hgt: CanvasRenderingContext2D,
+    rgh: CanvasRenderingContext2D, size: number) => void): PbrSet => {
+  const size = 512;
+  const mk = () => { const c = document.createElement('canvas');
+    c.width = size; c.height = size; return c; };
+  const dc = mk(), hc = mk(), rc = mk();
+  draw(dc.getContext('2d')!, hc.getContext('2d')!, rc.getContext('2d')!, size);
+  return {map: texFromCanvas(dc, repeat, true),
+    normalMap: normalFromHeight(hc, repeat, strength),
+    roughnessMap: texFromCanvas(rc, repeat, false)};
+};
+const cloneSet = (set: PbrSet, repeat: [number, number]): PbrSet => {
+  const cl = (t: THREE.CanvasTexture) => { const c = t.clone();
+    c.repeat.set(repeat[0], repeat[1]); c.needsUpdate = true; return c; };
+  return {map: cl(set.map), normalMap: cl(set.normalMap),
+    roughnessMap: cl(set.roughnessMap)};
 };
 // v11: soft large blotches + faint grain. v10 2px high-contrast speckle
 // read as grey dirt on snow / stains on pavement in every foreground.
@@ -55,39 +145,202 @@ const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => 
     ctx.fillRect(seeded(i, 11) * size, seeded(i, 13) * size, 2, 2);
   }
 }, repeat);
-const pavementTexture = () => canvasTexture((ctx, size) => {
+// v28: pavement ab PBR set hai — slab centre polished (rough kam),
+// joint gehra+rough (baked AO joint darkening diffuse me pehle se tha).
+const pavementPbr = (): PbrSet => pbrSet([64, 64], 2.4, (ctx, hgt, rgh, size) => {
   ctx.fillStyle = '#dcdcd8'; ctx.fillRect(0, 0, size, size);
-  // v18 per-slab tint farak: bottom pavement plain ek-rang na lage.
-  // v22 slab tint thanda + aadha: orange/cream patch na padhe.
+  hgt.fillStyle = '#c8c8c8'; hgt.fillRect(0, 0, size, size);
+  rgh.fillStyle = '#9e9e9e'; rgh.fillRect(0, 0, size, size); // slab ~0.62
   const slabTints = ['rgba(96,104,116,0.08)', 'rgba(116,122,130,0.07)',
     'rgba(104,112,122,0.06)', 'rgba(84,92,104,0.09)'];
   [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], i) => {
     ctx.fillStyle = slabTints[i];
     ctx.fillRect(cx * size / 2, cy * size / 2, size / 2, size / 2);
+    // Slab centre polished patch: rough aur kam, height halka upar.
+    const g = rgh.createRadialGradient(cx * size / 2 + size / 4,
+      cy * size / 2 + size / 4, 10, cx * size / 2 + size / 4,
+      cy * size / 2 + size / 4, size / 4);
+    g.addColorStop(0, 'rgba(120,120,120,0.85)');
+    g.addColorStop(1, 'rgba(120,120,120,0)');
+    rgh.fillStyle = g;
+    rgh.fillRect(cx * size / 2, cy * size / 2, size / 2, size / 2);
   });
   blotches(ctx, size, 19, ['rgba(92,100,110,0.15)', 'rgba(255,255,255,0.08)',
     'rgba(110,116,124,0.13)'], 90);
-  // v22 teesri noise layer (chhote blotch): flat slab surface toote.
   blotches(ctx, size, 43, ['rgba(80,88,98,0.10)', 'rgba(240,242,244,0.09)'], 160);
+  blotches(hgt, size, 43, ['rgba(90,90,90,0.18)', 'rgba(235,235,235,0.16)'], 160);
+  blotches(rgh, size, 19, ['rgba(215,215,215,0.35)', 'rgba(110,110,110,0.30)'], 90);
   for (let i = 0; i < 6200; i++) { // v27 fine aggregate
     const v = 178 + Math.floor(seeded(i, 17) * 62);
     ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
     ctx.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 2, 2);
+    const hv = 150 + Math.floor(seeded(i, 17) * 90);
+    hgt.fillStyle = `rgba(${hv},${hv},${hv},0.6)`;
+    hgt.fillRect(seeded(i, 19) * size, seeded(i, 23) * size, 2, 2);
   }
-  // Slab joints: repeat 64 over the 120 m plane = ~0.94 m slabs, not the
-  // giant 4.6 m grid that filled the v10 city foreground.
-  // v18 joint contrast zyada (bottom band texture padhe).
-  ctx.strokeStyle = 'rgba(40,44,52,0.48)'; ctx.lineWidth = 6; // v27 joint crisp // v22 joint halka
-  ctx.strokeRect(0, 0, size, size);
-  ctx.beginPath(); ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
-  ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
-  // v21 quarter joints halke: bottom pavement bade slab plain na padhe.
+  // Slab joints: repeat 64 over the 120 m plane = ~0.94 m slabs.
+  ctx.strokeStyle = 'rgba(40,44,52,0.48)'; ctx.lineWidth = 6;
+  hgt.strokeStyle = 'rgba(30,30,30,0.95)'; hgt.lineWidth = 7;
+  rgh.strokeStyle = 'rgba(242,242,242,0.95)'; rgh.lineWidth = 7;
+  [ctx, hgt, rgh].forEach((c) => {
+    c.strokeRect(0, 0, size, size);
+    c.beginPath(); c.moveTo(size / 2, 0); c.lineTo(size / 2, size);
+    c.moveTo(0, size / 2); c.lineTo(size, size / 2); c.stroke();
+  });
   ctx.strokeStyle = 'rgba(40,44,52,0.28)'; ctx.lineWidth = 3;
-  ctx.beginPath();
-  [size / 4, 3 * size / 4].forEach((v) => {
-    ctx.moveTo(v, 0); ctx.lineTo(v, size); ctx.moveTo(0, v); ctx.lineTo(size, v);
-  }); ctx.stroke();
-}, [64, 64]);
+  hgt.strokeStyle = 'rgba(70,70,70,0.8)'; hgt.lineWidth = 4;
+  [ctx, hgt].forEach((c) => {
+    c.beginPath();
+    [size / 4, 3 * size / 4].forEach((v) => {
+      c.moveTo(v, 0); c.lineTo(v, size); c.moveTo(0, v); c.lineTo(size, v);
+    }); c.stroke();
+  });
+});
+// v28 sabse bada gap: city asphalt ab asli texture hai (pehle snow
+// noise tinted tha). Aggregate speckle + tar patch + crack + oil stain;
+// wet patch rough kam (0.27) taaki lamp streak padhe, dry 0.65.
+const asphaltPbr = (): PbrSet => pbrSet([2, 20], 2.2, (d, hgt, rgh, size) => {
+  d.fillStyle = '#7d838c'; d.fillRect(0, 0, size, size);
+  hgt.fillStyle = '#808080'; hgt.fillRect(0, 0, size, size);
+  rgh.fillStyle = '#a6a6a6'; rgh.fillRect(0, 0, size, size);
+  blotches(d, size, 71, ['rgba(52,58,66,0.35)', 'rgba(150,158,168,0.22)',
+    'rgba(70,74,80,0.30)'], 130);
+  blotches(hgt, size, 71, ['rgba(96,96,96,0.30)', 'rgba(170,170,170,0.25)'], 130);
+  blotches(rgh, size, 73, ['rgba(70,70,70,0.55)', 'rgba(190,190,190,0.35)'], 110);
+  // Tar patch rectangles: gehre, smooth (wet), halke dhase hue.
+  for (let i = 0; i < 7; i++) {
+    const x = seeded(i, 81) * size * 0.8, y = seeded(i, 83) * size * 0.85;
+    const w = 60 + seeded(i, 87) * 150, hh = 40 + seeded(i, 89) * 110;
+    d.fillStyle = 'rgba(44,48,54,0.55)'; d.fillRect(x, y, w, hh);
+    d.strokeStyle = 'rgba(24,26,30,0.7)'; d.lineWidth = 3; d.strokeRect(x, y, w, hh);
+    hgt.fillStyle = 'rgba(104,104,104,0.8)'; hgt.fillRect(x, y, w, hh);
+    rgh.fillStyle = 'rgba(64,64,64,0.85)'; rgh.fillRect(x, y, w, hh);
+  }
+  // Oil stains: bahut smooth gehre blotch.
+  blotches(d, size, 91, ['rgba(30,32,36,0.42)'], 26);
+  blotches(rgh, size, 91, ['rgba(48,48,48,0.8)'], 26);
+  // Crack lines: diffuse dark, height me gehri, rough zyada.
+  for (let i = 0; i < 16; i++) {
+    let x = seeded(i, 97) * size, y = seeded(i, 101) * size;
+    const segs = 4 + Math.floor(seeded(i, 103) * 5);
+    [d, hgt, rgh].forEach((c, ci) => {
+      c.strokeStyle = ci === 0 ? 'rgba(28,30,34,0.75)'
+        : ci === 1 ? 'rgba(20,20,20,0.9)' : 'rgba(230,230,230,0.8)';
+      c.lineWidth = ci === 1 ? 3 : 2;
+      c.beginPath(); c.moveTo(x, y);
+      let cx = x, cy = y;
+      for (let k = 0; k < segs; k++) {
+        cx += (seeded(i * 9 + k, 107) - 0.5) * 90;
+        cy += 26 + seeded(i * 9 + k, 109) * 50;
+        c.lineTo(cx, cy);
+      }
+      c.stroke();
+    });
+  }
+  // Fine aggregate: teeno map me ek hi jagah (alignment).
+  for (let i = 0; i < 15000; i++) {
+    const x = seeded(i, 113) * size, y = seeded(i, 127) * size;
+    const v = 86 + Math.floor(seeded(i, 131) * 110);
+    d.fillStyle = `rgba(${v},${v + 4},${v + 9},0.65)`;
+    d.fillRect(x, y, 2, 2);
+    const hv = 96 + Math.floor(seeded(i, 131) * 80);
+    hgt.fillStyle = `rgba(${hv},${hv},${hv},0.7)`;
+    hgt.fillRect(x, y, 2, 2);
+  }
+});
+// Concrete (curb/metro): expansion joints lambi direction me + speckle.
+const concretePbr = (repeat: [number, number]): PbrSet =>
+  pbrSet(repeat, 1.8, (d, hgt, rgh, size) => {
+    d.fillStyle = '#c9ccd0'; d.fillRect(0, 0, size, size);
+    hgt.fillStyle = '#b4b4b4'; hgt.fillRect(0, 0, size, size);
+    rgh.fillStyle = '#c2c2c2'; rgh.fillRect(0, 0, size, size);
+    blotches(d, size, 137, ['rgba(105,112,120,0.20)', 'rgba(240,242,244,0.14)'], 110);
+    blotches(rgh, size, 139, ['rgba(225,225,225,0.4)', 'rgba(150,150,150,0.35)'], 90);
+    for (let i = 0; i < 9000; i++) {
+      const v = 150 + Math.floor(seeded(i, 149) * 80);
+      d.fillStyle = `rgba(${v},${v},${v},0.5)`;
+      d.fillRect(seeded(i, 151) * size, seeded(i, 157) * size, 2, 2);
+      const hv = 140 + Math.floor(seeded(i, 149) * 70);
+      hgt.fillStyle = `rgba(${hv},${hv},${hv},0.55)`;
+      hgt.fillRect(seeded(i, 151) * size, seeded(i, 157) * size, 2, 2);
+    }
+    [0, size / 2].forEach((y) => {
+      d.fillStyle = 'rgba(52,56,62,0.55)'; d.fillRect(0, y, size, 5);
+      hgt.fillStyle = 'rgba(40,40,40,0.9)'; hgt.fillRect(0, y, size, 6);
+      rgh.fillStyle = 'rgba(240,240,240,0.9)'; rgh.fillRect(0, y, size, 6);
+    });
+  });
+// Shop wall plaster: blotch + halki vertical rain streak (weathering
+// halka, polished bar — ganda nahi).
+const plasterPbr = (): PbrSet => pbrSet([4, 2], 1.2, (d, hgt, rgh, size) => {
+  d.fillStyle = '#e8e2d8'; d.fillRect(0, 0, size, size);
+  hgt.fillStyle = '#a8a8a8'; hgt.fillRect(0, 0, size, size);
+  rgh.fillStyle = '#e0e0e0'; rgh.fillRect(0, 0, size, size);
+  blotches(d, size, 163, ['rgba(150,138,120,0.22)', 'rgba(255,252,244,0.16)',
+    'rgba(128,118,104,0.16)'], 120);
+  blotches(hgt, size, 163, ['rgba(120,120,120,0.25)', 'rgba(200,200,200,0.2)'], 120);
+  blotches(rgh, size, 167, ['rgba(245,245,245,0.4)', 'rgba(190,190,190,0.35)'], 80);
+  for (let i = 0; i < 26; i++) { // rain streaks upar se
+    const x = seeded(i, 173) * size, len = 90 + seeded(i, 179) * 300;
+    const g = d.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, 'rgba(96,88,76,0.20)'); g.addColorStop(1, 'rgba(96,88,76,0)');
+    d.fillStyle = g; d.fillRect(x, 0, 3 + seeded(i, 181) * 7, len);
+  }
+  // Base splash band (baked AO/weathering): neeche gehra.
+  const bg = d.createLinearGradient(0, size * 0.78, 0, size);
+  bg.addColorStop(0, 'rgba(70,62,52,0)'); bg.addColorStop(1, 'rgba(70,62,52,0.34)');
+  d.fillStyle = bg; d.fillRect(0, size * 0.78, size, size * 0.22);
+  for (let i = 0; i < 7000; i++) {
+    const v = 190 + Math.floor(seeded(i, 191) * 55);
+    d.fillStyle = `rgba(${v},${v - 6},${v - 16},0.45)`;
+    d.fillRect(seeded(i, 193) * size, seeded(i, 197) * size, 2, 2);
+  }
+});
+// Ghat stone: asli block courses (horizontal band + offset vertical
+// joint), pehle noise reuse tha. Neeche wet/algae tint rough kam.
+const stonePbr = (): PbrSet => pbrSet([1, 24], 2.6, (d, hgt, rgh, size) => {
+  d.fillStyle = '#d8c4a4'; d.fillRect(0, 0, size, size);
+  hgt.fillStyle = '#c2c2c2'; hgt.fillRect(0, 0, size, size);
+  rgh.fillStyle = '#dcdcdc'; rgh.fillRect(0, 0, size, size);
+  const rows = 8, rh = size / rows;
+  for (let r = 0; r < rows; r++) {
+    const tint = ['rgba(150,120,84,0.20)', 'rgba(255,240,214,0.16)',
+      'rgba(132,104,72,0.18)', 'rgba(190,158,116,0.18)'][r % 4];
+    d.fillStyle = tint; d.fillRect(0, r * rh, size, rh);
+    const off = (r % 2) * size / 4;
+    for (let cx = -1; cx < 3; cx++) {
+      const x = off + cx * size / 2;
+      d.fillStyle = 'rgba(84,64,42,0.55)'; d.fillRect(x, r * rh, 5, rh);
+      hgt.fillStyle = 'rgba(36,36,36,0.92)'; hgt.fillRect(x, r * rh, 6, rh);
+      rgh.fillStyle = 'rgba(244,244,244,0.9)'; rgh.fillRect(x, r * rh, 6, rh);
+    }
+    d.fillStyle = 'rgba(84,64,42,0.6)'; d.fillRect(0, r * rh, size, 5);
+    d.fillStyle = 'rgba(255,244,220,0.28)'; d.fillRect(0, r * rh + 5, size, 3);
+    hgt.fillStyle = 'rgba(30,30,30,0.95)'; hgt.fillRect(0, r * rh, size, 6);
+    rgh.fillStyle = 'rgba(246,246,246,0.9)'; rgh.fillRect(0, r * rh, size, 6);
+  }
+  blotches(d, size, 199, ['rgba(120,94,62,0.20)', 'rgba(255,246,226,0.14)'], 100);
+  blotches(hgt, size, 199, ['rgba(110,110,110,0.22)', 'rgba(215,215,215,0.2)'], 100);
+  blotches(rgh, size, 211, ['rgba(150,150,150,0.4)', 'rgba(240,240,240,0.35)'], 70);
+  for (let i = 0; i < 9000; i++) {
+    const v = 165 + Math.floor(seeded(i, 223) * 75);
+    d.fillStyle = `rgba(${v},${v - 18},${v - 48},0.5)`;
+    d.fillRect(seeded(i, 227) * size, seeded(i, 229) * size, 2, 2);
+    const hv = 150 + Math.floor(seeded(i, 223) * 70);
+    hgt.fillStyle = `rgba(${hv},${hv},${hv},0.55)`;
+    hgt.fillRect(seeded(i, 227) * size, seeded(i, 229) * size, 2, 2);
+  }
+});
+// Shutter slats: height bands -> normal (bump ka sasta badla).
+const shutterPbr = () => pbrFromHeight((ctx, size) => {
+  ctx.fillStyle = '#909090'; ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y += 32) {
+    const g = ctx.createLinearGradient(0, y, 0, y + 32);
+    g.addColorStop(0, '#e8e8e8'); g.addColorStop(0.55, '#8a8a8a');
+    g.addColorStop(1, '#2c2c2c');
+    ctx.fillStyle = g; ctx.fillRect(0, y, size, 32);
+  }
+}, [2, 6], {strength: 2.4, roughLo: 0.42, roughHi: 0.72});
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
@@ -206,8 +459,8 @@ export const LightingRig: React.FC<{preset: string; lead: [number, number, numbe
       <directionalLight target={target}
         position={[snapX + conf.sun[0], conf.sun[1], snapZ + conf.sun[2]]}
         intensity={conf.sunIntensity} color={conf.sunColor} castShadow
-        shadow-mapSize={[1536, 1536]} shadow-camera-left={-14} shadow-camera-right={14}
-        shadow-camera-top={14} shadow-camera-bottom={-14}
+        shadow-mapSize={[1536, 1536]} shadow-camera-left={-12.5} shadow-camera-right={12.5} // v28 frustum chhota, texel ghana
+        shadow-camera-top={12.5} shadow-camera-bottom={-12.5}
         shadow-camera-near={1} shadow-camera-far={60}
         shadow-radius={3} shadow-bias={-0.0002} shadow-normalBias={0.03} />
       <directionalLight position={[lead[0] + conf.rim[0], conf.rim[1], lead[2] + conf.rim[2]]}
@@ -275,6 +528,8 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       const rockW = Math.min(1, Math.max(0, (0.80 - up) * 3.2));
       const highW = Math.min(1, Math.max(0, (y - 3.2) / 6)) * Math.min(1, Math.max(0, (up - 0.45) * 2.4));
       c.copy(low).lerp(rock, rockW).lerp(high, highW);
+      // v28 vertex AO: dhalan/gahrai me halki darkening (baked, free).
+      c.multiplyScalar(0.84 + 0.16 * up - rockW * 0.10);
       // Deterministic value breakup so facets never read as flat paper.
       const n = 0.92 + seeded(Math.round(x * 3), Math.round(z * 3)) * 0.16;
       colors.set([c.r * n, c.g * n, c.b * n], i * 3);
@@ -285,6 +540,16 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
   }, [palette, amp]);
   const map = useMemo(() => noiseTexture([26, 26]), []);
   const snow = useSnowPbr(30, 30);
+  // v28 river bank/mud normal+rough (snow branch ke paas PBR tha, ye nahi).
+  const mud = useMemo(() => pbrFromHeight((ctx, size) => {
+    ctx.fillStyle = '#8c8c8c'; ctx.fillRect(0, 0, size, size);
+    blotches(ctx, size, 239, ['rgba(70,70,70,0.35)', 'rgba(190,190,190,0.3)'], 170);
+    for (let i = 0; i < 9000; i++) {
+      const v = 90 + Math.floor(seeded(i, 241) * 110);
+      ctx.fillStyle = `rgba(${v},${v},${v},0.6)`;
+      ctx.fillRect(seeded(i, 251) * size, seeded(i, 257) * size, 2, 2);
+    }
+  }, [30, 30], {strength: 1.7, roughLo: 0.72, roughHi: 0.97}), []);
   return (
     <mesh receiveShadow geometry={geo}>
       {snowPbr && snow ? (
@@ -293,7 +558,9 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
           roughnessMap={snow.rough} roughness={1} metalness={0}
           envMapIntensity={0.5} />
       ) : (
-        <meshStandardMaterial vertexColors map={map} roughness={0.88}
+        <meshStandardMaterial vertexColors map={map}
+          normalMap={mud.normalMap} normalScale={[0.42, 0.42]}
+          roughnessMap={mud.roughnessMap} roughness={1}
           metalness={0} envMapIntensity={0.5} />
       )}
     </mesh>
@@ -332,6 +599,7 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
 ({color, track, width = 4.4, dashes = false, berms = false,
   snowPbr = false, wet = false}) => {
   const map = useMemo(() => noiseTexture([3, 40]), []);
+  const asphalt = useMemo(asphaltPbr, []); // v28 asli asphalt (wet branch)
   const snow = useSnowPbr(2, 28);
   return (
   <group>
@@ -342,10 +610,17 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
           normalMap={snow.nor} normalScale={[0.55, 0.55]} // v27
           roughnessMap={snow.rough} roughness={0.85} envMapIntensity={0.65} />
       ) : (
-        // v16 wet city road: roughness 0.35 + env 0.75 so signal/lamp
-        // glow reflects in the foreground (research plan 4).
-        <meshStandardMaterial color={color} map={map}
-          roughness={wet ? 0.45 : 0.6} envMapIntensity={wet ? 0.6 : 0.5} />
+        // v28 wet city road: asphalt PBR set (aggregate/patch/crack,
+        // wet patch rough 0.27) — snow-noise tinted road gaya.
+        wet ? (
+          <meshStandardMaterial color={color} map={asphalt.map}
+            normalMap={asphalt.normalMap} normalScale={[0.55, 0.55]}
+            roughnessMap={asphalt.roughnessMap} roughness={1}
+            envMapIntensity={0.65} />
+        ) : (
+          <meshStandardMaterial color={color} map={map}
+            roughness={0.6} envMapIntensity={0.5} />
+        )
       )}
     </mesh>
     {/* v11 snow berms: ploughed edge ridges give the road leading lines
@@ -361,7 +636,8 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
     {[-0.87, 0.87].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.035, 14]}>
         <planeGeometry args={[0.62, 64]} />
-        <meshStandardMaterial color={track} roughness={0.45} envMapIntensity={0.65} />
+        <meshStandardMaterial color={track} roughness={wet ? 0.32 : 0.45}
+          envMapIntensity={0.7} />
       </mesh>
     ))}
     {dashes ? Array.from({length: 34}, (_, i) => (
@@ -769,10 +1045,10 @@ const Cabin: React.FC<{position: [number, number, number]; rotationY?: number; s
 ({position, rotationY = 0, scale = 1}) => (
   <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
     <ContactBlob scale={[3.6, 3.0]} opacity={0.3} />
-    <mesh castShadow receiveShadow position={[0, 0.75, 0]}>
-      <boxGeometry args={[2.4, 1.5, 1.9]} />
+    <RoundedBox castShadow receiveShadow args={[2.4, 1.5, 1.9]}
+      radius={0.07} smoothness={3} position={[0, 0.75, 0]}>
       <meshStandardMaterial color="#6e4a2f" roughness={0.9} envMapIntensity={0.35} />
-    </mesh>
+    </RoundedBox>
     <mesh castShadow position={[0, 1.9, 0]} rotation={[0, Math.PI / 4, 0]}>
       <coneGeometry args={[1.8, 0.85, 4]} />
       <meshStandardMaterial color="#e6eef6" roughness={1} flatShading envMapIntensity={0.35} />
@@ -956,30 +1232,36 @@ const GrassTufts: React.FC<{seed: number}> = ({seed}) => {
 // chhatri pavilions + lamps on the promenade, small people figures on
 // the steps. Replaces the low invisible step boxes + dark bank void.
 const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
-  const stoneMap = useMemo(() => noiseTexture([6, 40]), []);
+  const stone = useMemo(stonePbr, []); // v28 asli block-course stone PBR
+  const stoneWide = useMemo(() => cloneSet(stone, [4, 24]), [stone]);
   const stepCols = ['#b39a78', '#bfa27e', '#a89070', '#c8ae86'];
   return (
   <>
     {[-1, 1].map((side) => (
       <group key={side}>
         {[0, 1, 2, 3, 4, 5, 6].map((step) => (
-          <mesh key={step} receiveShadow castShadow
+          <RoundedBox key={step} receiveShadow castShadow
+            args={[0.68, 0.20 + step * 0.24, 66]} radius={0.03} smoothness={2}
             position={[side * (5.32 + step * 0.63), 0.10 + step * 0.24, 14]}>
-            <boxGeometry args={[0.68, 0.20 + step * 0.24, 66]} />
-            <meshStandardMaterial roughness={step === 0 ? 0.55 : 0.94}
-              envMapIntensity={0.35} map={stoneMap} color={stepCols[step % 4]} />
-          </mesh>
+            <meshStandardMaterial roughness={step === 0 ? 0.55 : 1}
+              envMapIntensity={0.35} map={stone.map} color={stepCols[step % 4]}
+              normalMap={stone.normalMap} normalScale={[0.45, 0.45]}
+              roughnessMap={stone.roughnessMap} />
+          </RoundedBox>
         ))}
         {/* Promenade slab + parapet edge */}
-        <mesh receiveShadow position={[side * 10.9, 1.66, 14]}>
-          <boxGeometry args={[3.1, 0.20, 66]} />
-          <meshStandardMaterial roughness={0.94} envMapIntensity={0.35}
-            map={stoneMap} color="#b39a78" />
-        </mesh>
-        <mesh receiveShadow position={[side * 9.48, 1.92, 14]}>
-          <boxGeometry args={[0.22, 0.34, 66]} />
-          <meshStandardMaterial roughness={0.94} map={stoneMap} color="#8f7a5e" />
-        </mesh>
+        <RoundedBox receiveShadow args={[3.1, 0.20, 66]} radius={0.04}
+          smoothness={2} position={[side * 10.9, 1.66, 14]}>
+          <meshStandardMaterial roughness={1} envMapIntensity={0.35}
+            map={stoneWide.map} color="#b39a78" normalMap={stoneWide.normalMap}
+            normalScale={[0.55, 0.55]} roughnessMap={stoneWide.roughnessMap} />
+        </RoundedBox>
+        <RoundedBox receiveShadow args={[0.22, 0.34, 66]} radius={0.04}
+          smoothness={2} position={[side * 9.48, 1.92, 14]}>
+          <meshStandardMaterial roughness={1} map={stone.map} color="#8f7a5e"
+            normalMap={stone.normalMap} normalScale={[0.5, 0.5]}
+            roughnessMap={stone.roughnessMap} />
+        </RoundedBox>
         {/* Diya rows: water edge + promenade edge */}
         {Array.from({length: 30}, (_, i) => (
           <group key={`d${i}`}>
@@ -1004,7 +1286,9 @@ const GhatSteps: React.FC<{seed: number}> = ({seed}) => {
           <group key={z} position={[side * 11.3, 1.76, z]}>
             <mesh receiveShadow position={[0, 0.14, 0]}>
               <boxGeometry args={[1.9, 0.28, 1.9]} />
-              <meshStandardMaterial color="#a89070" roughness={0.94} map={stoneMap} />
+              <meshStandardMaterial color="#a89070" roughness={1} map={stone.map}
+                normalMap={stone.normalMap} normalScale={[0.5, 0.5]}
+                roughnessMap={stone.roughnessMap} />
             </mesh>
             {[-0.72, 0.72].map((dx) => [-0.72, 0.72].map((dz) => (
               <mesh key={`${dx}${dz}`} castShadow position={[dx, 0.95, dz]}>
@@ -1140,10 +1424,10 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
             <cylinderGeometry args={[0.085, 0.105, 0.08, 12]} />
             <meshStandardMaterial color="#e8e4da" roughness={0.8} />
           </mesh>
-          <mesh position={[0, 0.02, 0]}>
-            <boxGeometry args={[0.3, 0.04, 0.3]} />
+          <RoundedBox args={[0.3, 0.04, 0.3]} radius={0.018} smoothness={2}
+            position={[0, 0.02, 0]}>
             <meshStandardMaterial color="#a84c22" roughness={0.9} />
-          </mesh>
+          </RoundedBox>
         </group>
       );
     })}
@@ -1698,6 +1982,7 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     {/* v12: no mountain ridges / pine forest — Varanasi is a flat ghat
         city: sandstone buildings, temple shikharas, broadleaf trees. */}
     <GhatSkyline seed={seed} />
+    <GhatParts seed={seed} />
     {/* v11: teal dawn water with sky reflection — v10 was a black band
         in tracking and a grey slab in front shots. */}
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.18, 14]}>
@@ -1857,13 +2142,29 @@ const facadeTextures = (variant: number) => {
   const w = 512, h = 1024; // v27 POT + bada: khidki kinare sharp
   const diffuse = document.createElement('canvas'); diffuse.width = w; diffuse.height = h;
   const emissive = document.createElement('canvas'); emissive.width = w; emissive.height = h;
+  // v28 height+rough canvas diffuse ke saath: khidki recess, pier raised,
+  // glass rough 0.15 vs deewar 0.88 — ek material me glass chamkega.
+  const heightC = document.createElement('canvas'); heightC.width = w; heightC.height = h;
+  const roughC = document.createElement('canvas'); roughC.width = w; roughC.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
+  const hg = heightC.getContext('2d')!, rg = roughC.getContext('2d')!;
   const bases = ['#6d7a90', '#5f7086', '#7d6a5e', '#66788c', '#77685c']; // v14 cooler mix
   d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h);
+  hg.fillStyle = '#aaaaaa'; hg.fillRect(0, 0, w, h);
+  rg.fillStyle = '#e0e0e0'; rg.fillRect(0, 0, w, h);
   // v25 floor band lines: ek-jaisi khidki grid toote.
-  for (let ry = 0; ry < 18; ry++) { d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, ry * (h / 18), w, 3); }
+  for (let ry = 0; ry < 18; ry++) {
+    d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, ry * (h / 18), w, 3);
+    hg.fillStyle = 'rgba(70,70,70,0.8)'; hg.fillRect(0, ry * (h / 18), w, 4);
+    // Baked AO: floor band ke neeche soft shadow line.
+    const fg = d.createLinearGradient(0, ry * (h / 18) + 3, 0, ry * (h / 18) + 16);
+    fg.addColorStop(0, 'rgba(24,28,36,0.22)'); fg.addColorStop(1, 'rgba(24,28,36,0)');
+    d.fillStyle = fg; d.fillRect(0, ry * (h / 18) + 3, w, 13);
+  }
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
   blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.12)', 'rgba(255,255,255,0.07)'], 40);
+  blotches(hg, w, variant * 37 + 5, ['rgba(120,120,120,0.25)', 'rgba(210,210,210,0.2)'], 40);
+  blotches(rg, w, variant * 41 + 9, ['rgba(245,245,245,0.4)', 'rgba(190,190,190,0.35)'], 40);
   const cols = [6, 5, 7, 6, 5, 8, 4][variant % 7]; // v25 variant zyada
   const rows = [14, 11, 16, 12, 10, 15, 9][variant % 7];
   const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18, 0.38, 0.25][variant % 7];
@@ -1871,8 +2172,11 @@ const facadeTextures = (variant: number) => {
   // v26 vertical piers: khidkiyon ke beech gehri patti, grid toote.
   for (let cx = 0; cx <= cols; cx++) {
     d.fillStyle = 'rgba(34,38,46,0.35)';
-    d.fillRect(cx * cw - 3 - seeded(variant, cx + 61) * 4, 0,
-      6 + seeded(variant, cx + 62) * 8, h);
+    const px = cx * cw - 3 - seeded(variant, cx + 61) * 4;
+    const pw = 6 + seeded(variant, cx + 62) * 8;
+    d.fillRect(px, 0, pw, h);
+    hg.fillStyle = 'rgba(225,225,225,0.9)'; hg.fillRect(px, 0, pw, h); // pier raised
+    rg.fillStyle = 'rgba(200,200,200,0.8)'; rg.fillRect(px, 0, pw, h);
   }
   for (let cx = 0; cx < cols; cx++) {
     for (let ry = 0; ry < rows; ry++) {
@@ -1889,6 +2193,19 @@ const facadeTextures = (variant: number) => {
       const lit = seeded(variant * 101 + cx * 13, ry * 7 + 3) < litRatio;
       d.fillStyle = lit ? '#c8a06a' : (jr < 0.4 ? '#333e4c' : '#465262');
       d.fillRect(x, y, ww, hh);
+      hg.fillStyle = '#383838'; hg.fillRect(x, y, ww, hh); // khidki recess
+      hg.fillStyle = '#d8d8d8'; hg.fillRect(x - 3, y - 3, ww + 6, 4); // lintel
+      rg.fillStyle = lit ? '#3d3d3d' : '#262626'; rg.fillRect(x, y, ww, hh); // glass
+      // Baked AO: sill ke neeche soft shadow + halki rain streak.
+      const sg = d.createLinearGradient(0, y + hh, 0, y + hh + 26);
+      sg.addColorStop(0, 'rgba(22,26,34,0.34)'); sg.addColorStop(1, 'rgba(22,26,34,0)');
+      d.fillStyle = sg; d.fillRect(x - 2, y + hh, ww + 4, 26);
+      if (seeded(variant + cx * 3, ry * 5 + 13) < 0.4) {
+        const sx = x + seeded(cx, ry + 71) * ww;
+        const rgd = d.createLinearGradient(0, y + hh, 0, y + hh + 90);
+        rgd.addColorStop(0, 'rgba(40,42,46,0.20)'); rgd.addColorStop(1, 'rgba(40,42,46,0)');
+        d.fillStyle = rgd; d.fillRect(sx, y + hh, 4 + jr * 5, 90);
+      }
       if (jr > 0.62) { // aadha parda
         d.fillStyle = 'rgba(210,200,180,0.5)';
         d.fillRect(x, y, ww * (0.35 + jr * 0.3), hh);
@@ -1909,16 +2226,24 @@ const facadeTextures = (variant: number) => {
       if (seeded(variant + cx, ry * 3 + 9) < 0.36) {
         d.fillStyle = 'rgba(60,56,52,0.55)';
         d.fillRect(x - 4, y + ch - 14, cw - 16, 6);
+        hg.fillStyle = '#e2e2e2'; hg.fillRect(x - 4, y + ch - 14, cw - 16, 6);
+        rg.fillStyle = 'rgba(170,170,170,0.9)'; rg.fillRect(x - 4, y + ch - 14, cw - 16, 6);
+        // AC drip stain slab ke neeche (halka weathering).
+        const dg = d.createLinearGradient(0, y + ch - 8, 0, y + ch + 46);
+        dg.addColorStop(0, 'rgba(52,54,50,0.22)'); dg.addColorStop(1, 'rgba(52,54,50,0)');
+        d.fillStyle = dg; d.fillRect(x + ww * 0.3, y + ch - 8, 10, 54);
       }
     }
   }
-  const make = (canvas: HTMLCanvasElement) => {
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 16; // v27
-    return tex;
-  };
-  return {map: make(diffuse), emissiveMap: make(emissive)};
+  // Baked AO base gradient + splash-dark band (canvas bottom = building
+  // bottom, flipY default).
+  const bg = d.createLinearGradient(0, h * 0.86, 0, h);
+  bg.addColorStop(0, 'rgba(20,24,32,0)'); bg.addColorStop(1, 'rgba(20,24,32,0.42)');
+  d.fillStyle = bg; d.fillRect(0, h * 0.86, w, h * 0.14);
+  const make = (canvas: HTMLCanvasElement) => texFromCanvas(canvas, [1, 1], true);
+  return {map: make(diffuse), emissiveMap: make(emissive),
+    normalMap: normalFromHeight(heightC, [1, 1], 2.2),
+    roughnessMap: texFromCanvas(roughC, [1, 1], false)};
 };
 
 
@@ -1929,11 +2254,23 @@ const ghatTextures = (variant: number) => {
   const w = 512, h = 1024; // v27 POT + bada: khidki kinare sharp
   const diffuse = document.createElement('canvas'); diffuse.width = w; diffuse.height = h;
   const emissive = document.createElement('canvas'); emissive.width = w; emissive.height = h;
+  const heightC = document.createElement('canvas'); heightC.width = w; heightC.height = h;
+  const roughC = document.createElement('canvas'); roughC.width = w; roughC.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
+  const hg = heightC.getContext('2d')!, rg = roughC.getContext('2d')!;
   const bases = ['#e6cba4', '#dcb98e', '#ecd6b2', '#e0b490', '#d8c8a8'];
   d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h);
+  hg.fillStyle = '#b0b0b0'; hg.fillRect(0, 0, w, h);
+  rg.fillStyle = '#ebebeb'; rg.fillRect(0, 0, w, h);
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
   blotches(d, w, variant * 41 + 7, ['rgba(150,110,70,0.14)', 'rgba(255,244,220,0.10)'], 46);
+  blotches(hg, w, variant * 41 + 7, ['rgba(130,130,130,0.25)', 'rgba(215,215,215,0.2)'], 46);
+  blotches(rg, w, variant * 43 + 3, ['rgba(250,250,250,0.4)', 'rgba(200,200,200,0.35)'], 40);
+  // Stone courses halke (sandstone block rekha).
+  for (let yy = 0; yy < h; yy += 42) {
+    d.fillStyle = 'rgba(140,104,66,0.20)'; d.fillRect(0, yy, w, 3);
+    hg.fillStyle = 'rgba(80,80,80,0.7)'; hg.fillRect(0, yy, w, 4);
+  }
   const cols = [4, 3, 5, 4, 3][variant % 5], rows = [5, 4, 6, 5, 4][variant % 5];
   for (let ry = 0; ry < rows; ry++) {
     // Cornice band per floor.
@@ -1941,6 +2278,11 @@ const ghatTextures = (variant: number) => {
     d.fillRect(0, 18 + ry * (h / rows), w, 7);
     d.fillStyle = 'rgba(255,240,214,0.35)';
     d.fillRect(0, 25 + ry * (h / rows), w, 3);
+    hg.fillStyle = '#e6e6e6'; hg.fillRect(0, 18 + ry * (h / rows), w, 8);
+    // Baked AO cornice ke neeche + halki streak.
+    const cg = d.createLinearGradient(0, 28 + ry * (h / rows), 0, 52 + ry * (h / rows));
+    cg.addColorStop(0, 'rgba(96,70,42,0.26)'); cg.addColorStop(1, 'rgba(96,70,42,0)');
+    d.fillStyle = cg; d.fillRect(0, 28 + ry * (h / rows), w, 24);
     for (let cx = 0; cx < cols; cx++) {
       const cw = w / cols, x = cw * 0.28 + cx * cw, y = 48 + ry * (h / rows);
       const lit = seeded(variant * 77 + cx * 11, ry * 5 + 2) < [0.20, 0.32, 0.12, 0.26, 0.16][variant % 5];
@@ -1955,6 +2297,20 @@ const ghatTextures = (variant: number) => {
       d.moveTo(x, y + 82); d.lineTo(x, y + 24);
       d.arc(x + cw * 0.22, y + 24, cw * 0.22, Math.PI, 0);
       d.lineTo(x + cw * 0.44, y + 82); d.closePath(); d.fill();
+      hg.fillStyle = '#3a3a3a'; // arch recess
+      hg.beginPath();
+      hg.moveTo(x, y + 82); hg.lineTo(x, y + 24);
+      hg.arc(x + cw * 0.22, y + 24, cw * 0.22, Math.PI, 0);
+      hg.lineTo(x + cw * 0.44, y + 82); hg.closePath(); hg.fill();
+      rg.fillStyle = lit ? '#4a4a4a' : '#333333';
+      rg.beginPath();
+      rg.moveTo(x, y + 82); rg.lineTo(x, y + 24);
+      rg.arc(x + cw * 0.22, y + 24, cw * 0.22, Math.PI, 0);
+      rg.lineTo(x + cw * 0.44, y + 82); rg.closePath(); rg.fill();
+      // Sill shadow neeche.
+      const sg2 = d.createLinearGradient(0, y + 86, 0, y + 112);
+      sg2.addColorStop(0, 'rgba(96,70,42,0.30)'); sg2.addColorStop(1, 'rgba(96,70,42,0)');
+      d.fillStyle = sg2; d.fillRect(x - 4, y + 86, cw * 0.52, 26);
       if (lit) {
         e.fillStyle = '#ffb46b';
         e.beginPath();
@@ -1970,13 +2326,14 @@ const ghatTextures = (variant: number) => {
       }
     }
   }
-  const make = (canvas: HTMLCanvasElement) => {
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 16; // v27
-    return tex;
-  };
-  return {map: make(diffuse), emissiveMap: make(emissive)};
+  // Paani ki line + algae tint base par (ghat weathering, halka).
+  const wg = d.createLinearGradient(0, h * 0.88, 0, h);
+  wg.addColorStop(0, 'rgba(84,96,62,0)'); wg.addColorStop(1, 'rgba(72,88,58,0.38)');
+  d.fillStyle = wg; d.fillRect(0, h * 0.88, w, h * 0.12);
+  const make = (canvas: HTMLCanvasElement) => texFromCanvas(canvas, [1, 1], true);
+  return {map: make(diffuse), emissiveMap: make(emissive),
+    normalMap: normalFromHeight(heightC, [1, 1], 2.0),
+    roughnessMap: texFromCanvas(roughC, [1, 1], false)};
 };
 
 // v12 Varanasi ghat skyline: sandstone/ochre ghat buildings with lit dawn
@@ -2003,7 +2360,9 @@ const GhatSkyline: React.FC<{seed: number}> = ({seed}) => {
               <boxGeometry args={[wid, hgt, dep]} />
               <meshStandardMaterial map={tex.map} color={walls[i % walls.length]}
                 emissive="#ffca8a" emissiveMap={tex.emissiveMap}
-                emissiveIntensity={1.0} roughness={0.94} envMapIntensity={0.45} />
+                emissiveIntensity={1.0} normalMap={tex.normalMap}
+                normalScale={[0.5, 0.5]} roughnessMap={tex.roughnessMap}
+                roughness={1} envMapIntensity={0.45} />
             </mesh>
             {/* Flat-roof parapet */}
             <mesh position={[0, hgt + 0.14, 0]}>
@@ -2015,7 +2374,9 @@ const GhatSkyline: React.FC<{seed: number}> = ({seed}) => {
               <mesh receiveShadow castShadow position={[0, hgt + 0.85, 0]}>
                 <boxGeometry args={[wid * 0.62, 1.15, dep * 0.62]} />
                 <meshStandardMaterial map={tex.map} color={walls[(i + 2) % walls.length]}
-                  roughness={0.94} envMapIntensity={0.45} />
+                  normalMap={tex.normalMap} normalScale={[0.5, 0.5]}
+                  roughnessMap={tex.roughnessMap} roughness={1}
+                  envMapIntensity={0.45} />
               </mesh>
             ) : null}
             {temple ? (
@@ -2216,38 +2577,116 @@ const TrafficSignal: React.FC<{position: [number, number, number]; t: number;
 
 const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
   const variants = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map(facadeTextures), []); // v25
-  return <>{[-1, 1].map((side) => (
+  // v28 modular parts: balcony slab + AC unit + cornice + plinth asli
+  // geometry, per-side ek merged mesh (draw call budget: +1/side).
+  // Parts facade line par hi (camera corridor |x|<=10.5 saaf rahe).
+  const sides = useMemo(() => [-1, 1].map((side) => {
+    const buildings = Array.from({length: 6}, (_, i) => ({
+      i,
+      hgt: 13 + seeded(seed + side, i + 40) * 8,
+      dep: 9 + seeded(seed + side, i + 50) * 2.5,
+      x: side * (15 + seeded(seed + side, i + 60) * 2.5),
+      z: -10 + i * 11.5 + seeded(seed + side, i + 70) * 2,
+      wid: 6.7 + seeded(seed + side, i + 55) * 1.7, // v26 chaudaai alag
+      tex: variants[(i * 3 + (side > 0 ? 2 : 0)
+        + Math.floor(seeded(seed, i + 99) * 3)) % 7],
+    }));
+    const parts: THREE.BufferGeometry[] = [];
+    const addBox = (sx: number, sy: number, sz: number,
+      px: number, py: number, pz: number) => {
+      const g = new THREE.BoxGeometry(sx, sy, sz);
+      g.translate(px, py, pz); parts.push(g);
+    };
+    buildings.forEach((b) => {
+      const front = b.x - side * (b.wid / 2); // road-facing face
+      addBox(0.34, 0.30, b.dep + 0.2, front - side * 0.14, b.hgt - 0.55, b.z); // cornice
+      addBox(0.30, 0.95, b.dep + 0.1, front - side * 0.12, 0.48, b.z); // plinth
+      for (let y = 3.1; y < b.hgt - 1.6; y += 2.9) {
+        for (let dz = -b.dep / 2 + 1.7; dz < b.dep / 2 - 1.2; dz += 2.7) {
+          const r = seeded(seed + b.i * 31, Math.round(y * 10) + Math.round(dz * 10) + 400);
+          if (r < 0.42) continue;
+          if (r < 0.78) { // balcony slab + patli rail bars (solid band kala block tha)
+            addBox(0.62, 0.13, 1.7, front - side * 0.30, y, b.z + dz);
+            [0.18, 0.38, 0.56].forEach((ry) =>
+              addBox(0.05, 0.055, 1.7, front - side * 0.58, y + ry, b.z + dz));
+            [-0.8, 0, 0.8].forEach((rz) =>
+              addBox(0.05, 0.56, 0.05, front - side * 0.58, y + 0.34, b.z + dz + rz));
+          } else { // AC unit
+            addBox(0.44, 0.58, 0.85, front - side * 0.24, y + 0.3, b.z + dz);
+          }
+        }
+      }
+    });
+    return {side, buildings, partsGeo: mergeGeometries(parts)!};
+  }), [seed, variants]);
+  return <>{sides.map(({side, buildings, partsGeo}) => (
     <group key={side}>
-      {Array.from({length: 6}, (_, i) => {
-        const hgt = 13 + seeded(seed + side, i + 40) * 8;
-        const dep = 9 + seeded(seed + side, i + 50) * 2.5;
-        const x = side * (15 + seeded(seed + side, i + 60) * 2.5);
-        const z = -10 + i * 11.5 + seeded(seed + side, i + 70) * 2;
-        const tex = variants[(i * 3 + (side > 0 ? 2 : 0) + Math.floor(seeded(seed, i + 99) * 3)) % 7]; // v25
-        const wid = 6.7 + seeded(seed + side, i + 55) * 1.7; // v26 chaudaai alag
-        return (
-          <group key={i} position={[x, 0, z]}>
-            <mesh receiveShadow position={[0, hgt / 2, 0]}>
-              <boxGeometry args={[wid, hgt, dep]} />
-              <meshStandardMaterial map={tex.map} emissive="#ffffff"
-                emissiveMap={tex.emissiveMap} emissiveIntensity={1.2}
-                roughness={0.92} envMapIntensity={0.45} />
-            </mesh>
-            {/* v26 parapet slab: chhat ki rekha saaf, dabba kam. */}
-            <mesh position={[0, hgt + 0.14, 0]}>
-              <boxGeometry args={[wid + 0.45, 0.30, dep + 0.45]} />
-              <meshStandardMaterial color="#3a3f47" roughness={0.9} envMapIntensity={0.35} />
-            </mesh>
-            {/* Rooftop water tank silhouette. */}
-            <mesh position={[(seeded(seed, i + 80) - 0.5) * 3, hgt + 0.55,
-              (seeded(seed, i + 90) - 0.5) * 4]}>
-              <cylinderGeometry args={[0.85, 0.85, 1.1, 10]} />
-              <meshStandardMaterial color="#2e3236" roughness={0.9} />
-            </mesh>
-          </group>
-        );
-      })}
+      {buildings.map((b) => (
+        <group key={b.i} position={[b.x, 0, b.z]}>
+          <mesh receiveShadow position={[0, b.hgt / 2, 0]}>
+            <boxGeometry args={[b.wid, b.hgt, b.dep]} />
+            <meshStandardMaterial map={b.tex.map} emissive="#ffffff"
+              emissiveMap={b.tex.emissiveMap} emissiveIntensity={1.2}
+              normalMap={b.tex.normalMap} normalScale={[0.55, 0.55]}
+              roughnessMap={b.tex.roughnessMap} roughness={1}
+              envMapIntensity={0.45} />
+          </mesh>
+          {/* v26 parapet slab, v28 bevel kinara. */}
+          <RoundedBox args={[b.wid + 0.45, 0.30, b.dep + 0.45]}
+            radius={0.06} smoothness={2} position={[0, b.hgt + 0.14, 0]}>
+            <meshStandardMaterial color="#3a3f47" roughness={0.9} envMapIntensity={0.35} />
+          </RoundedBox>
+          {/* Rooftop water tank silhouette. */}
+          <mesh position={[(seeded(seed, b.i + 80) - 0.5) * 3, b.hgt + 0.55,
+            (seeded(seed, b.i + 90) - 0.5) * 4]}>
+            <cylinderGeometry args={[0.85, 0.85, 1.1, 10]} />
+            <meshStandardMaterial color="#2e3236" roughness={0.9} />
+          </mesh>
+        </group>
+      ))}
+      <mesh receiveShadow geometry={partsGeo}>
+        <meshStandardMaterial color="#79828f" roughness={0.88} envMapIntensity={0.45} />
+      </mesh>
     </group>
+  ))}</>;
+};
+
+// v28 ghat modular cornice/balcony bands merged per side (GhatSkyline
+// ke seeded params exact copy — drift ho to band building se alag padega).
+const GhatParts: React.FC<{seed: number}> = ({seed}) => {
+  const geos = useMemo(() => [-1, 1].map((side) => {
+    const parts: THREE.BufferGeometry[] = [];
+    const addBox = (sx: number, sy: number, sz: number,
+      px: number, py: number, pz: number) => {
+      const g = new THREE.BoxGeometry(sx, sy, sz);
+      g.translate(px, py, pz); parts.push(g);
+    };
+    for (let i = 0; i < 8; i++) {
+      const hgt = 3.6 + seeded(seed + side, i + 200) * 4.2;
+      const wid = 5.0 + seeded(seed + side, i + 210) * 2.4;
+      const dep = 5.6 + seeded(seed + side, i + 215) * 1.8;
+      const x = side * (13.9 + seeded(seed + side, i + 220) * 2.2);
+      const z = -9 + i * 7.6 + seeded(seed + side, i + 230) * 1.6;
+      const front = x - side * (wid / 2);
+      addBox(0.32, 0.24, dep + 0.15, front - side * 0.13, 1.2 + hgt - 0.42, z);
+      addBox(0.26, 0.20, dep + 0.1, front - side * 0.10, 1.2 + hgt * 0.55, z);
+      addBox(0.28, 0.80, dep + 0.1, front - side * 0.11, 1.2 + 0.4, z); // plinth
+      for (let dz = -dep / 2 + 1.4; dz < dep / 2 - 1.0; dz += 2.2) {
+        if (seeded(seed + i * 17, Math.round(dz * 10) + 600) < 0.45) continue;
+        const y = 1.2 + hgt * 0.55 + 0.85;
+        addBox(0.55, 0.12, 1.45, front - side * 0.26, y, z + dz); // balcony
+        [0.16, 0.34, 0.50].forEach((ry) =>
+          addBox(0.045, 0.05, 1.45, front - side * 0.50, y + ry, z + dz)); // rail bars
+        [-0.68, 0, 0.68].forEach((rz) =>
+          addBox(0.045, 0.5, 0.045, front - side * 0.50, y + 0.3, z + dz + rz));
+      }
+    }
+    return mergeGeometries(parts)!;
+  }), [seed]);
+  return <>{geos.map((g, i) => (
+    <mesh key={i} receiveShadow geometry={g}>
+      <meshStandardMaterial color="#b89368" roughness={0.92} envMapIntensity={0.42} />
+    </mesh>
   ))}</>;
 };
 
@@ -2298,7 +2737,10 @@ const StreetLight: React.FC<{position: [number, number, number]; leadZ: number}>
 // v13 Delhi shopfront strip at |x| 11.5 (behind camera corridor):
 // coloured sign boards + awnings + shutters fill the midground between
 // road and towers; planters dress the sidewalk foreground.
-const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
+const Shopfronts: React.FC<{seed: number}> = ({seed}) => {
+  const plaster = useMemo(plasterPbr, []); // v28 wall plain color nahi
+  const shutter = useMemo(shutterPbr, []); // v28 slat normal
+  return (
   <>{[-1, 1].map((side) => (
     <group key={side}>
       {Array.from({length: 7}, (_, i) => {
@@ -2309,13 +2751,15 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
             <mesh receiveShadow position={[0, 1.7, 0]}>
               <boxGeometry args={[1.6, 3.4, 9.2]} />
               <meshStandardMaterial color={['#9a8a7a', '#8a7a6e', '#a29484'][i % 3]}
-                roughness={0.95} envMapIntensity={0.3} />
+                map={plaster.map} normalMap={plaster.normalMap}
+                normalScale={[0.4, 0.4]} roughnessMap={plaster.roughnessMap}
+                roughness={1} envMapIntensity={0.3} />
             </mesh>
-            <mesh position={[-side * 0.85, 3.05, 0]}>
-              <boxGeometry args={[0.14, 0.85, 8.6]} />
+            <RoundedBox args={[0.14, 0.85, 8.6]} radius={0.05} smoothness={2}
+              position={[-side * 0.85, 3.05, 0]}>
               <meshStandardMaterial color={board} roughness={0.7}
                 emissive={board} emissiveIntensity={0.9} />
-            </mesh>
+            </RoundedBox>
             <mesh position={[-side * 1.15, 2.42, 0]} rotation={[0, 0, side * 0.42]}>
               <boxGeometry args={[1.15, 0.06, 8.6]} />
               <meshStandardMaterial color={board} roughness={0.9} />
@@ -2324,7 +2768,9 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
               <mesh key={dz} position={[-side * 0.83, 1.05, dz]}>
                 <boxGeometry args={[0.08, 2.1, 2.3]} />
                 <meshStandardMaterial color={seeded(seed + i, dz) < 0.5 ? '#5a6068' : '#3c4654'}
-                  roughness={0.6} metalness={0.4} envMapIntensity={0.5} />
+                  normalMap={shutter.normalMap} normalScale={[0.7, 0.7]}
+                  roughnessMap={shutter.roughnessMap} roughness={1}
+                  metalness={0.4} envMapIntensity={0.5} />
               </mesh>
             ))}
           </group>
@@ -2339,10 +2785,10 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
           behind the camera line, not a foreground wipe. */}
       {Array.from({length: 10}, (_, i) => (
         <group key={`pl${i}`} position={[side * 9.9, 0, -6 + i * 6.2 + seeded(seed, i + 90) * 1.4]}>
-          <mesh castShadow receiveShadow position={[0, 0.13, 0]}>
-            <boxGeometry args={[0.62, 0.26, 1.15]} />
+          <RoundedBox castShadow receiveShadow args={[0.62, 0.26, 1.15]}
+            radius={0.05} smoothness={3} position={[0, 0.13, 0]}>
             <meshStandardMaterial color="#6e6258" roughness={0.95} />
-          </mesh>
+          </RoundedBox>
           <mesh castShadow position={[0, 0.32, 0]} scale={[0.24, 0.12, 0.38]}>
             <icosahedronGeometry args={[1, 1]} />
             <meshStandardMaterial color={['#3f6b3a', '#4d7a42', '#35603a'][i % 3]}
@@ -2359,7 +2805,59 @@ const Shopfronts: React.FC<{seed: number}> = ({seed}) => (
       ))}
     </group>
   ))}</>
-);
+  );
+};
+
+// v28 decal planes: poster + awning stain shop wall par (polygonOffset,
+// depthWrite off, wall se 0.02 aage — z-fight nahi). ~12 draw call.
+const posterTexture = (variant: number) => canvasTexture((ctx, size) => {
+  const cols = [['#c23b2e', '#f2c14e'], ['#1f6b8a', '#e8e4da'],
+    ['#2e7a4a', '#ffd9a0'], ['#7a3b8a', '#f2c14e']][variant % 4];
+  ctx.fillStyle = cols[0]; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = cols[1]; ctx.fillRect(36, 36, size - 72, 150);
+  ctx.fillStyle = cols[0];
+  ctx.beginPath(); ctx.arc(size / 2, 111, 52, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.85)' : cols[1];
+    ctx.fillRect(56, 230 + i * 52, (size - 112) * (0.55 + seeded(variant, i + 3) * 0.45), 26);
+  }
+  blotches(ctx, size, variant * 13 + 7, ['rgba(60,50,40,0.18)'], 22); // halka purana
+}, [1, 1]);
+const stainTexture = () => canvasTexture((ctx, size) => {
+  ctx.clearRect(0, 0, size, size);
+  for (let i = 0; i < 9; i++) {
+    const x = seeded(i, 31) * size, len = size * (0.45 + seeded(i, 37) * 0.55);
+    const g = ctx.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, 'rgba(52,48,42,0.42)'); g.addColorStop(1, 'rgba(52,48,42,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, 0, 8 + seeded(i, 41) * 26, len);
+  }
+}, [1, 1]);
+const StreetDecals: React.FC<{seed: number}> = ({seed}) => {
+  const posters = useMemo(() => [0, 1, 2, 3].map(posterTexture), []);
+  const stain = useMemo(stainTexture, []);
+  return <>{[-1, 1].map((side) => (
+    <group key={side}>
+      {Array.from({length: 3}, (_, i) => (
+        <mesh key={`p${i}`} renderOrder={2}
+          position={[side * 10.78, 1.45, -4 + i * 19 + seeded(seed + side, i + 800) * 6]}
+          rotation={[0, -side * Math.PI / 2, (seeded(seed, i + 810) - 0.5) * 0.05]}>
+          <planeGeometry args={[0.85, 1.25]} />
+          <meshStandardMaterial map={posters[(i + (side > 0 ? 2 : 0)) % 4]}
+            roughness={0.92} polygonOffset polygonOffsetFactor={-2} />
+        </mesh>
+      ))}
+      {Array.from({length: 3}, (_, i) => (
+        <mesh key={`s${i}`} renderOrder={2}
+          position={[side * 10.77, 2.0, 2 + i * 19 + seeded(seed + side, i + 820) * 5]}
+          rotation={[0, -side * Math.PI / 2, 0]}>
+          <planeGeometry args={[2.6, 1.5]} />
+          <meshStandardMaterial map={stain} transparent depthWrite={false}
+            roughness={1} polygonOffset polygonOffsetFactor={-2} />
+        </mesh>
+      ))}
+    </group>
+  ))}</>;
+};
 
 // v13 Delhi elevated metro crossing + far skyline: twist shot looks
 // along the road, which was empty sky/road in still review.
@@ -2444,13 +2942,16 @@ const MetroLine: React.FC<{seed: number}> = ({seed}) => (
 );
 
 const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> = ({seed, t, lead}) => {
-  const groundMap = useMemo(() => pavementTexture(), []);
+  const ground = useMemo(pavementPbr, []); // v28 pavement PBR
+  const concrete = useMemo(() => concretePbr([1, 32]), []);
   return (
   <>
     <HdriGate intensity={LIGHTING.dusk.envIntensity} />
     <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 16]}>
       <planeGeometry args={[120, 110]} />
-      <meshStandardMaterial color="#8f959e" map={groundMap} roughness={0.9} envMapIntensity={0.55} />
+      <meshStandardMaterial color="#8f959e" map={ground.map}
+        normalMap={ground.normalMap} normalScale={[0.5, 0.5]}
+        roughnessMap={ground.roughnessMap} roughness={1} envMapIntensity={0.55} />
     </mesh>
     <Road color="#545d66" track="#40484f" width={6.4} dashes wet />
     {/* Road edge lines: leading lines through the foreground. */}
@@ -2461,13 +2962,24 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
       </mesh>
     ))}
     {[-3.75, 3.75].map((x) => (
-      <mesh key={x} receiveShadow position={[x, 0.07, 14]}>
-        <boxGeometry args={[1.1, 0.14, 64]} />
-        <meshStandardMaterial color="#9298a0" roughness={0.95} envMapIntensity={0.45} />
-      </mesh>
+      <group key={x}>
+        <RoundedBox receiveShadow args={[1.1, 0.14, 64]}
+          radius={0.03} smoothness={2} position={[x, 0.07, 14]}>
+          <meshStandardMaterial color="#878e97" roughness={0.95}
+            envMapIntensity={0.45} />
+        </RoundedBox>
+        <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.145, 14]}>
+          <planeGeometry args={[1.06, 64]} />
+          <meshStandardMaterial color="#9298a0" map={concrete.map}
+            normalMap={concrete.normalMap} normalScale={[0.45, 0.45]}
+            roughnessMap={concrete.roughnessMap} roughness={1}
+            envMapIntensity={0.45} />
+        </mesh>
+      </group>
     ))}
     <FacadeBuildings seed={seed} />
     <Shopfronts seed={seed} />
+    <StreetDecals seed={seed} />
     <MetroLine seed={seed} />
     <GlbScatter asset="apartment" seed={seed + 21} count={4} minX={25} spreadX={9}
       zMin={-6} zMax={48} sMin={9} sMax={12} yFactor={0.95} amp={0} tintJitter tintColor="#7d94b8" />
@@ -2486,6 +2998,8 @@ const City: React.FC<{seed: number; t: number; lead: [number, number, number]}> 
     {/* v17: dusra signal left side — v16 end shot me right foreground
         me kala block ban raha tha (camera x+5.8 ke saamne) */}
     <TrafficSignal position={[-4.2, 0, 27]} t={t} />
+    {/* v28 city dust-haze depth layer (FogBanks reuse, halki opacity). */}
+    <FogBanks seed={seed + 53} t={t} tint="#e8c9a8" y={1.2} />
     <Clouds seed={seed + 11} t={t} tint="#c9a58e" />
   </>
   );
