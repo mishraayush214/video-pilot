@@ -44,8 +44,9 @@ const blotches = (ctx: CanvasRenderingContext2D, size: number, seedOff: number,
 };
 const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => {
   ctx.fillStyle = '#f6f8fa'; ctx.fillRect(0, 0, size, size);
-  blotches(ctx, size, 11, ['rgba(150,172,200,0.17)', 'rgba(255,255,255,0.14)',
-    'rgba(172,188,208,0.14)', 'rgba(232,220,200,0.10)']);
+  blotches(ctx, size, 11, ['rgba(128,156,190,0.30)', 'rgba(255,255,255,0.16)',
+    'rgba(150,172,200,0.26)', 'rgba(226,208,178,0.16)'], 150); // v24 snow shadow-patch gehre: pale plain toote
+  blotches(ctx, size, 61, ['rgba(110,140,176,0.20)', 'rgba(255,255,255,0.12)'], 190);
   for (let i = 0; i < 1600; i++) {
     const v = 238 + Math.floor(seeded(i, 7) * 17);
     ctx.fillStyle = `rgba(${v - 14},${v - 6},${v},0.5)`;
@@ -87,9 +88,9 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
 }, [64, 64]);
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
-  ctx.fillStyle = '#4d9ab5'; ctx.fillRect(0, 0, size, size); // v20 halka base, bottom paani dark plain kam
-  blotches(ctx, size, 29, ['rgba(8,42,64,0.30)', 'rgba(165,218,230,0.20)', 'rgba(255,214,160,0.12)'], 150);
-  blotches(ctx, size, 53, ['rgba(12,62,88,0.22)', 'rgba(205,235,242,0.17)'], 210); // v23 fine contrast zyada
+  ctx.fillStyle = '#3d84a0'; ctx.fillRect(0, 0, size, size); // v24 gehra base: front pale wash kam
+  blotches(ctx, size, 29, ['rgba(6,36,58,0.42)', 'rgba(150,205,222,0.22)', 'rgba(255,206,140,0.16)'], 170);
+  blotches(ctx, size, 53, ['rgba(8,52,78,0.32)', 'rgba(195,230,240,0.20)'], 240); // v24 contrast aur
   for (let i = 0; i < 2600; i++) {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 1.5 + seeded(i, 37) * 4; // v23 aur chhote toote dash
@@ -98,7 +99,7 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.lineWidth = 1 + seeded(i, 41) * 1.4;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
-}, [8, 36]); // v23 finer repeat: bottom paani plain kam
+}, [10, 44]); // v24 finer repeat: bottom paani plain kam
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -478,20 +479,20 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
 // silhouette stacked-cone na lage. Shared 3 variants, instanced hi.
 const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry => {
   const tiers: THREE.BufferGeometry[] = [];
-  const tierCount = 9;
+  const tierCount = 11; // v24 tier zyada: cone silhouette aur toote
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
     const r = 0.345 * (1 - t * 0.72) * (0.84 + seeded(variant * 31 + i, 5) * 0.34);
     const h = 0.21 - t * 0.06; // flat skirt, cone nahi
-    const g = new THREE.ConeGeometry(r, h, 12, 1, true);
+    const g = new THREE.ConeGeometry(r, h, 14, 1, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
-      const j = 0.52 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.88; // v23 rim jitter aur: cone silhouette toote
+      const j = 0.44 + seeded(variant * 101 + i * 17, v * 3 + 1) * 1.02; // v24 rim jitter aur
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.07);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.07);
-      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.18); // v23 droop aur
+      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.22); // v24 droop aur
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -816,11 +817,11 @@ const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
     const z = -8 + seeded(seed, i + 920) * 54;
     const sc = 0.14 + seeded(seed, i + 930) * 0.20;
     return (
-      <mesh key={i} receiveShadow position={[x, -sc * 0.88, z]}
+      <mesh key={i} receiveShadow position={[x, -sc * 0.94, z]}
         scale={[sc, sc * 0.30, sc * (1.8 + seeded(seed, i + 940) * 1.6)]} // v22 gehra dhansa+chapta: oval disc na padhe
         rotation={[0, (seeded(seed, i + 950) - 0.5) * 0.7, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
-        <meshStandardMaterial color={i % 3 === 0 ? '#c2d4e6' : i % 3 === 1 ? '#d2e0ee' : '#e6eff7'} map={map} // v22 snow ke paas rang
+        <meshStandardMaterial color={i % 3 === 0 ? '#a9c0d8' : i % 3 === 1 ? '#b8cbdf' : '#c7d7e8'} // v24 gehra: safed oval disc na padhe map={map} // v22 snow ke paas rang
           roughness={0.95} envMapIntensity={0.35} />
       </mesh>
     );
@@ -1392,14 +1393,14 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
               clearcoat={0.7} envMapIntensity={1.1} transparent opacity={0.42} />
           </mesh>
         ))}
-        {Array.from({length: 19}, (_, i) => (
-          <group key={`bo${i}`} position={[sd * 5.05, 0, -6 + i * 3.2]}>
-            <mesh castShadow position={[0, 0.27, 0]}>
-              <cylinderGeometry args={[0.075, 0.09, 0.54, 10]} />
+        {Array.from({length: 15}, (_, i) => (
+          <group key={`bo${i}`} position={[sd * 4.45, 0, -6 + i * 4.2]}> {/* v24 curb paas+chhota: side foreground bada na aaye */}
+            <mesh castShadow position={[0, 0.20, 0]}>
+              <cylinderGeometry args={[0.058, 0.070, 0.40, 10]} />
               <meshStandardMaterial color="#3c4249" roughness={0.6} metalness={0.4} />
             </mesh>
-            <mesh position={[0, 0.44, 0]}>
-              <cylinderGeometry args={[0.082, 0.082, 0.09, 10]} />
+            <mesh position={[0, 0.33, 0]}>
+              <cylinderGeometry args={[0.064, 0.064, 0.07, 10]} />
               <meshStandardMaterial color="#e8e4da" emissive="#ffb46b"
                 emissiveIntensity={0.7} roughness={0.4} />
             </mesh>
@@ -1677,9 +1678,9 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#7db0c4" map={waterMap} roughness={0.42} metalness={0}
-        clearcoat={0.32} clearcoatRoughness={0.25} envMapIntensity={0.34}
-        emissive="#164a60" emissiveIntensity={0.34} />
+      <meshPhysicalMaterial color="#639db4" map={waterMap} roughness={0.48} metalness={0}
+        clearcoat={0.22} clearcoatRoughness={0.3} envMapIntensity={0.24}
+        emissive="#123e52" emissiveIntensity={0.30} /> {/* v24 sky-wash kam, gehra paani */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
       <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.10, 14]}>

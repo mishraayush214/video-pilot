@@ -348,6 +348,17 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => (
         <RBox pos={[0, 0.04, 0]} size={[0.05, 0.20, 0.13]}>{darkMat('#22262b', 0.5)}</RBox>
       </group>
     ))}
+    {/* v24 door top rail + bonnet vents + wheel-arch lip: boxy tub toote. */}
+    {[-1, 1].map((s) => (
+      <group key={`jr${s}`}>
+        <RBox pos={[s * 0.94, 1.10, -0.12]} size={[0.05, 0.06, 1.10]}>{darkMat('#22262b', 0.6)}</RBox>
+        {[-0.14, 0, 0.14].map((dz) => (
+          <mesh key={dz} position={[s * 0.55, 1.165, 1.42 + dz]} rotation={[0.09, 0, 0]}>
+            <boxGeometry args={[0.34, 0.015, 0.05]} />{darkMat('#1c2a28', 0.7)}
+          </mesh>
+        ))}
+      </group>
+    ))}
     {/* Roll bar + folded soft-top bundle. */}
     {[-0.8, 0.8].map((x) => (
       <mesh key={x} castShadow position={[x, 1.55, -1.02]}>
@@ -654,6 +665,20 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         <meshStandardMaterial color="#c22e2e" emissive="#c01818"
           emissiveIntensity={1.6} toneMapped={false} roughness={0.35} />
       </mesh>
+    ))}
+    {/* v24 door shut-lines + bonnet crease: flat side toote, toy kam. */}
+    {[-1, 1].map((s) => (
+      <group key={`dl${s}`}>
+        {[0.90, -0.16, -1.30].map((z) => (
+          <mesh key={z} position={[s * 0.945, 0.66, z]}>
+            <boxGeometry args={[0.015, 0.56, 0.022]} />{darkMat('#14181c', 0.8)}
+          </mesh>
+        ))}
+        <mesh position={[s * 0.48, 0.99, 1.55]} rotation={[0.06, 0, 0]}>
+          <boxGeometry args={[0.025, 0.015, 1.05]} />
+          {paintMat(new THREE.Color(paint).multiplyScalar(1.3).getStyle())}
+        </mesh>
+      </group>
     ))}
     <Wheel pos={[-0.88, 0.35, 1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
     <Wheel pos={[0.88, 0.35, 1.48]} r={0.35} w={0.25} spin={spin} hub="#a8adb3" />
