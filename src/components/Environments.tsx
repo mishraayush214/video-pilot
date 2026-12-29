@@ -336,22 +336,45 @@ const stonePbr = (): PbrSet => pbrSet([12, 0.5], 2.2, (d, hgt, rgh, size) => {
   d.fillStyle = '#d8c4a4'; d.fillRect(0, 0, size, size);
   hgt.fillStyle = '#c2c2c2'; hgt.fillRect(0, 0, size, size);
   rgh.fillStyle = '#dcdcdc'; rgh.fillRect(0, 0, size, size);
-  const rows = 8, rh = size / rows;
-  for (let r = 0; r < rows; r++) {
-    const tint = ['rgba(150,120,84,0.11)', 'rgba(255,240,214,0.09)',
-      'rgba(132,104,72,0.10)', 'rgba(190,158,116,0.10)'][r % 4]; // v32 banding naram
-    d.fillStyle = tint; d.fillRect(0, r * rh, size, rh);
-    const off = (r % 2) * size / 4 + (seeded(r, 231) - 0.5) * size * 0.10; // v41 joint jitter, grid regular nahi
+  // v44 ghat grid toodo: row unchai har row alag (regular banding
+  // sabse dikhti thi), har block ka apna halka tint, kuch joint
+  // gayab/halke, groove contrast kam — eent-grid ki jagah purana
+  // patthar course padhe.
+  const rowW = [1.18, 0.82, 1.05, 0.74, 1.22, 0.88, 1.0, 0.96];
+  const rowSum = rowW.reduce((a, b) => a + b, 0);
+  let ry = 0;
+  for (let r = 0; r < rowW.length; r++) {
+    const rh = size * rowW[r] / rowSum;
+    const tint = ['rgba(150,120,84,0.08)', 'rgba(255,240,214,0.06)',
+      'rgba(132,104,72,0.07)', 'rgba(190,158,116,0.07)'][r % 4];
+    d.fillStyle = tint; d.fillRect(0, ry, size, rh);
+    const off = (r % 2) * size / 4 + (seeded(r, 231) - 0.5) * size * 0.16;
     for (let cx = -1; cx < 3; cx++) {
-      const x = off + cx * size / 2 + (seeded(r * 7 + cx, 233) - 0.5) * 26;
-      d.fillStyle = 'rgba(84,64,42,0.17)'; d.fillRect(x, r * rh, 4, rh); // v41 joint halka
-      hgt.fillStyle = 'rgba(36,36,36,0.92)'; hgt.fillRect(x, r * rh, 6, rh);
-      rgh.fillStyle = 'rgba(244,244,244,0.9)'; rgh.fillRect(x, r * rh, 6, rh);
+      const x = off + cx * size / 2 + (seeded(r * 7 + cx, 233) - 0.5) * 44;
+      const bw = size / 2;
+      const bt = seeded(r * 13 + cx * 3, 235); // per-block tint farak
+      d.fillStyle = bt > 0.66 ? 'rgba(112,86,54,0.07)'
+        : bt > 0.33 ? 'rgba(255,242,216,0.05)' : 'rgba(140,110,74,0.03)';
+      d.fillRect(x, ry, bw, rh);
+      if (seeded(r * 17 + cx, 237) < 0.18) continue; // kuch joint gayab
+      const ja = 0.06 + seeded(r * 19 + cx, 239) * 0.07;
+      d.fillStyle = `rgba(84,64,42,${ja})`; d.fillRect(x, ry, 3, rh);
+      hgt.fillStyle = 'rgba(60,60,60,0.55)'; hgt.fillRect(x, ry, 5, rh);
+      rgh.fillStyle = 'rgba(244,244,244,0.6)'; rgh.fillRect(x, ry, 5, rh);
     }
-    d.fillStyle = 'rgba(84,64,42,0.17)'; d.fillRect(0, r * rh, size, 4); // v41
-    d.fillStyle = 'rgba(255,244,220,0.15)'; d.fillRect(0, r * rh + 4, size, 3);
-    hgt.fillStyle = 'rgba(30,30,30,0.95)'; hgt.fillRect(0, r * rh, size, 6);
-    rgh.fillStyle = 'rgba(246,246,246,0.9)'; rgh.fillRect(0, r * rh, size, 6);
+    d.fillStyle = 'rgba(84,64,42,0.10)'; d.fillRect(0, ry, size, 3);
+    d.fillStyle = 'rgba(255,244,220,0.08)'; d.fillRect(0, ry + 3, size, 2);
+    hgt.fillStyle = 'rgba(55,55,55,0.6)'; hgt.fillRect(0, ry, size, 5);
+    rgh.fillStyle = 'rgba(246,246,246,0.6)'; rgh.fillRect(0, ry, size, 5);
+    ry += rh;
+  }
+  // Upar se behte damp streak: grid ke upar se guzre, banding toote.
+  for (let i = 0; i < 26; i++) {
+    const x = seeded(i, 241) * size, w = 6 + seeded(i, 243) * 22;
+    const len = size * (0.35 + seeded(i, 245) * 0.65);
+    const g = d.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, 'rgba(96,78,54,0.16)'); g.addColorStop(1, 'rgba(96,78,54,0)');
+    d.fillStyle = g; d.fillRect(x, 0, w, len);
   }
   blotches(d, size, 199, ['rgba(120,94,62,0.20)', 'rgba(255,246,226,0.14)'], 100);
   blotches(hgt, size, 199, ['rgba(110,110,110,0.22)', 'rgba(215,215,215,0.2)'], 100);
@@ -825,7 +848,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
     const r = 0.39 * Math.pow(1 - t * 0.60, 0.92) * // v37 chauda: gap/trunk kam
-      (0.80 + seeded(variant * 31 + i, 5) * 0.44);
+      (0.70 + seeded(variant * 31 + i, 5) * 0.58); // v44 tier chaudi variance zyada, stacked-cone toote
     const h = 0.38 - t * 0.10; // v37 overlap: tier disc kam
     // v42 curved tier profile: 2 height segment, beech ring bahar
     // phoola — seedhi cone diwaar (nokila triangle) ki jagah gol
@@ -839,20 +862,20 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const bulge = 1 + Math.sin(tY * Math.PI) * 0.17;
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
-      const j = (0.92 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.12) * bulge;
+      const j = (0.86 + seeded(variant * 101 + i * 17, sector * 3 + 1) * 0.24) * bulge; // v44
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.025); // v40 rim droop aur kam, kinara nokila nahi
+        seeded(variant + i, sector + 120) * 0.055); // v44 rim droop sector-wise alag
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
-    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.14);
-    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.14);
-    const ox = (seeded(variant, i + 200) - 0.5) * 0.16; // v37 trunk dhaka
-    const oz = (seeded(variant, i + 300) - 0.5) * 0.16;
+    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.24); // v44 tier tilt zyada
+    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.24); // v44
+    const ox = (seeded(variant, i + 200) - 0.5) * 0.24; // v44 tier centre bhatka, seedha stack nahi
+    const oz = (seeded(variant, i + 300) - 0.5) * 0.24; // v44
     const ty = 0.34 + Math.pow(t, 0.94) * 1.58 +
-      (seeded(variant, i + 600) - 0.5) * 0.07;
+      (seeded(variant, i + 600) - 0.5) * 0.13; // v44 tier faasla irregular
     g.translate(ox, ty, oz);
     tiers.push(g);
     // Branch cluster har tier par: lambai/droop alag-alag tehniyaan.

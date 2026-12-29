@@ -408,8 +408,8 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         {[[-1.30, 1.14], [-0.12, 1.00], [0.76, 0.56]].map(([zc, len]) => (
           <group key={`rub${zc}`}>
             <mesh position={[s * 0.945, 0.62, zc]}>
-              <boxGeometry args={[0.025, 0.045, len]} />
-              {paintMat(new THREE.Color(paint).multiplyScalar(1.30).getStyle())}
+              <boxGeometry args={[0.025, 0.032, len]} />
+              {paintMat(new THREE.Color(paint).multiplyScalar(1.08).getStyle())}
             </mesh>
             <mesh position={[s * 0.94, 0.50, zc]}>
               <boxGeometry args={[0.02, 0.15, len]} />
@@ -417,6 +417,17 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
             </mesh>
           </group>
         ))}
+        {/* v44 wheel-arch andhera inset + mudflap: pahiya slab side
+            par chipka toy nahi, arch ke andar baithe. */}
+        {[1.42, -1.42].map((z) => (
+          <mesh key={`arch${z}`} position={[s * 0.905, 0.47, z]}
+            rotation={[0, s * Math.PI / 2, 0]}>
+            <circleGeometry args={[0.52, 24, 0, Math.PI]} />
+            {darkMat('#101314', 0.95)}
+          </mesh>
+        ))}
+        <RBox pos={[s * 0.93, 0.24, -1.98]} size={[0.04, 0.34, 0.10]}
+          rot={[0.12, 0, 0]}>{darkMat('#1b1e21', 0.9)}</RBox>
         {/* Fender flares over wheels. */}
         {[1.42, -1.42].map((z) => (
           <mesh key={z} position={[s * 0.94, 0.46, z]} rotation={[0, Math.PI / 2, 0]}>
