@@ -305,10 +305,11 @@ const Headlight: React.FC<{pos: [number, number, number]; r: number; rear?: bool
         emissive={rear ? '#c01818' : '#ffca6b'} emissiveIntensity={rear ? 2.2 : 2.6}
         toneMapped={false} roughness={0.3} />
     </mesh>
+    {/* v45 glow sprite chhota/halka: bada tan disc gaadi par chipka lagta tha. */}
     {!rear ? (
-      <sprite position={[0, 0, 0.10]} scale={[r * 4.2, r * 4.2, 1]}>
+      <sprite position={[0, 0, 0.10]} scale={[r * 3.0, r * 3.0, 1]}>
         <spriteMaterial map={softDotTexture()} color="#ffd9a0" transparent
-          opacity={0.30} depthWrite={false} />
+          opacity={0.22} depthWrite={false} />
       </sprite>
     ) : null}
   </group>
@@ -320,14 +321,14 @@ const HeadlightBeam: React.FC<{pos: [number, number, number]; len?: number}> =
 ({pos, len = 5.2}) => (
   <group position={pos}>
     <mesh position={[0, -0.16, len / 2]} rotation={[Math.PI / 2 + 0.06, 0, 0]}>
-      <coneGeometry args={[0.62, len, 18, 1, true]} />
-      <meshBasicMaterial color="#ffd9a0" transparent opacity={0.055}
+      <coneGeometry args={[0.40, len, 18, 1, true]} />{/* v45 beam patla: side se solid wedge/disc nahi */}
+      <meshBasicMaterial color="#ffd9a0" transparent opacity={0.028}
         depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
     </mesh>
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -pos[1] + 0.03, len * 0.72]}
-      scale={[0.85, 1.7, 1]}>
+      scale={[0.65, 1.35, 1]}>
       <circleGeometry args={[1, 22]} />
-      <meshBasicMaterial color="#ffca7a" transparent opacity={0.10}
+      <meshBasicMaterial color="#ffca7a" transparent opacity={0.055}
         depthWrite={false} blending={THREE.AdditiveBlending} />
     </mesh>
   </group>

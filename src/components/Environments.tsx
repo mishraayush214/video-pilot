@@ -2826,8 +2826,9 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
             [-bw / 2 + 0.04, 0, bw / 2 - 0.04].forEach((rz) =>
               addBox(0.05, 0.56, 0.05, front - side * 0.58, sillY + 0.30, b.z + dz + rz));
           } else { // AC unit khidki ke bagal-neeche, cell ke andar
-            addBox(0.44, 0.58, Math.min(0.85, cellW * 0.55),
-              front - side * 0.24, sillY + 0.18, b.z + dz + cellW * 0.16);
+            // v45 AC chhota/chapta/deewar se chipka: tairta beige dabba nahi.
+            addBox(0.28, 0.40, Math.min(0.62, cellW * 0.42),
+              front - side * 0.15, sillY + 0.12, b.z + dz + cellW * 0.16);
           }
         }
       }
@@ -2841,7 +2842,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
           <mesh receiveShadow position={[0, b.hgt / 2, 0]}>
             <boxGeometry args={[b.wid, b.hgt, b.dep]} />
             <meshStandardMaterial map={b.tex.map} color="#ccd9e6" emissive="#ffffff"
-              emissiveMap={b.tex.emissiveMap} emissiveIntensity={1.2}
+              emissiveMap={b.tex.emissiveMap} emissiveIntensity={0.92} // v45 lit khidki cream slab kam
               normalMap={b.tex.normalMap} normalScale={[0.55, 0.55]}
               roughnessMap={b.tex.roughnessMap} roughness={1}
               envMapIntensity={0.45} />
@@ -2860,7 +2861,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
         </group>
       ))}
       <mesh receiveShadow geometry={partsGeo}>
-        <meshStandardMaterial color="#79828f" roughness={0.88} envMapIntensity={0.45} />
+        <meshStandardMaterial color="#5f6873" roughness={0.88} envMapIntensity={0.45} />{/* v45 parts andhere: garam roshni me beige cube nahi */}
       </mesh>
     </group>
   ))}</>;

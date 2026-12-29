@@ -514,7 +514,8 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
               cap-jaisa kam, baal ki disha padhe. */}
           {/* v39 dome chapta (helmet gumbad kam) + teen strand
               ridge: smooth gola toote, baal ki lakeer padhe. */}
-          <Ball pos={[0.006, 0.068, -0.044]} radii={[0.099, 0.084, 0.112]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
+          {/* v45 dome patla/sankra: helmet-mass kam, top unchai lagbhag wahi. */}
+          <Ball pos={[0.006, 0.074, -0.044]} radii={[0.094, 0.072, 0.106]} color={hair} roughness={0.68} rotation={[0.10, 0, -0.07]} />
           {/* v40 hairline tuft: seedhi band/helmet kinara toote,
               har tuft ki unchai alag, maathe par baal padhe. */}
           {[-0.062, -0.032, 0, 0.032, 0.062].map((x, i) => (
@@ -522,16 +523,16 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
               radii={[0.027, 0.021, 0.030]} color={i % 2 ? hairSoft : hair}
               roughness={0.62} rotation={[0.35, x * 2.2, x * 1.4]} />
           ))}
-          {[-0.045, 0, 0.045].map((x, i) => (
-            <Ball key={`strand${i}`} pos={[x, 0.132 - Math.abs(i - 1) * 0.010, -0.010]}
-              radii={[0.020, 0.008, 0.085]} color={i === 1 ? hairSoft : hair}
+          {[-0.062, -0.031, 0, 0.031, 0.062].map((x, i) => (
+            <Ball key={`strand${i}`} pos={[x, 0.136 - Math.abs(i - 2) * 0.008, -0.010]}
+              radii={[0.019, 0.011, 0.088]} color={i % 2 ? hairSoft : hair}
               roughness={0.62} rotation={[0.22, x * 1.6, 0]} />
           ))}
           <Ball pos={[-0.034, 0.158, 0.002]} radii={[0.056, 0.028, 0.086]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} />
           <Ball pos={[0.044, 0.142, -0.040]} radii={[0.050, 0.026, 0.078]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
           {[-1, 1].map((s) => (
             // v26 side hair peeche/chhota: profile me gaal/kaan dhake nahi.
-            <Ball key={s} pos={[s * 0.094, 0.036, -0.052]} radii={[0.028, 0.042, 0.050]}
+            <Ball key={s} pos={[s * 0.090, 0.040, -0.052]} radii={[0.024, 0.038, 0.046]}
               color={hair} roughness={0.68} />
           ))}
           <Ball pos={[0, 0.045, -0.082]} radii={[0.1, 0.085, 0.045]} color={hair} roughness={0.68} />
