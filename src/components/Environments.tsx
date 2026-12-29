@@ -55,14 +55,17 @@ const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => 
 const pavementTexture = () => canvasTexture((ctx, size) => {
   ctx.fillStyle = '#dcdcd8'; ctx.fillRect(0, 0, size, size);
   // v18 per-slab tint farak: bottom pavement plain ek-rang na lage.
-  const slabTints = ['rgba(96,102,112,0.16)', 'rgba(150,142,126,0.14)',
-    'rgba(120,128,138,0.10)', 'rgba(84,90,100,0.18)'];
+  // v22 slab tint thanda + aadha: orange/cream patch na padhe.
+  const slabTints = ['rgba(96,104,116,0.08)', 'rgba(116,122,130,0.07)',
+    'rgba(104,112,122,0.06)', 'rgba(84,92,104,0.09)'];
   [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], i) => {
     ctx.fillStyle = slabTints[i];
     ctx.fillRect(cx * size / 2, cy * size / 2, size / 2, size / 2);
   });
-  blotches(ctx, size, 19, ['rgba(96,100,106,0.16)', 'rgba(255,255,255,0.08)',
-    'rgba(128,118,100,0.14)'], 90);
+  blotches(ctx, size, 19, ['rgba(92,100,110,0.15)', 'rgba(255,255,255,0.08)',
+    'rgba(110,116,124,0.13)'], 90);
+  // v22 teesri noise layer (chhote blotch): flat slab surface toote.
+  blotches(ctx, size, 43, ['rgba(80,88,98,0.10)', 'rgba(240,242,244,0.09)'], 160);
   for (let i = 0; i < 1700; i++) {
     const v = 178 + Math.floor(seeded(i, 17) * 62);
     ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
@@ -71,7 +74,7 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
   // Slab joints: repeat 64 over the 120 m plane = ~0.94 m slabs, not the
   // giant 4.6 m grid that filled the v10 city foreground.
   // v18 joint contrast zyada (bottom band texture padhe).
-  ctx.strokeStyle = 'rgba(48,52,60,0.52)'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(48,52,60,0.38)'; ctx.lineWidth = 3; // v22 joint halka
   ctx.strokeRect(0, 0, size, size);
   ctx.beginPath(); ctx.moveTo(size / 2, 0); ctx.lineTo(size / 2, size);
   ctx.moveTo(0, size / 2); ctx.lineTo(size, size / 2); ctx.stroke();
@@ -85,16 +88,17 @@ const pavementTexture = () => canvasTexture((ctx, size) => {
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#4d9ab5'; ctx.fillRect(0, 0, size, size); // v20 halka base, bottom paani dark plain kam
-  blotches(ctx, size, 29, ['rgba(12,52,74,0.26)', 'rgba(140,200,214,0.16)', 'rgba(255,214,160,0.07)'], 110);
+  blotches(ctx, size, 29, ['rgba(10,48,70,0.22)', 'rgba(150,205,218,0.14)', 'rgba(255,214,160,0.08)'], 130);
+  blotches(ctx, size, 53, ['rgba(16,70,96,0.16)', 'rgba(190,224,232,0.12)'], 170); // v22 dusri noise layer
   for (let i = 0; i < 1500; i++) {
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
-    const len = 3 + seeded(i, 37) * 11; // v21 lambe streak, bottom paani texture // v17 speckle glints, dash band
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,226,176,0.22)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.17)' : 'rgba(14,56,80,0.20)';
+    const len = 2 + seeded(i, 37) * 5; // v22 chhote toote dash: graphic line na padhe
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,226,176,0.16)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.11)' : 'rgba(12,50,74,0.22)';
     ctx.lineWidth = 1 + seeded(i, 41) * 1.4;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
   }
-}, [5, 26]); // v21 aur finer repeat: front bottom paani plain kam
+}, [6, 30]); // v22 finer repeat: bottom paani plain kam
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -484,10 +488,10 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
-      const j = 0.70 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.58;
+      const j = 0.62 + seeded(variant * 101 + i * 17, v * 3 + 1) * 0.72; // v22 rim jitter zyada: cone silhouette toote
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.045);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.045);
-      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.085);
+      if (rim) pos.setY(v, y - 0.015 - seeded(variant + i, v + 120) * 0.13); // v22 droop zyada
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -497,7 +501,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       0.50 + t * 1.40, (seeded(variant, i + 300) - 0.5) * 0.10);
     tiers.push(g);
   }
-  const core = new THREE.ConeGeometry(0.125, 1.70, 8, 1, true);
+  const core = new THREE.ConeGeometry(0.09, 1.70, 8, 1, true); // v22 core patla: solid cone kam
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
@@ -806,17 +810,17 @@ const Birds: React.FC<{seed: number; t: number}> = ({seed, t}) => (
 // white pancake ellipses floating on the foreground.
 const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
   const map = useMemo(() => noiseTexture([2, 2]), []);
-  return <>{Array.from({length: 140}, (_, i) => {
+  return <>{Array.from({length: 100}, (_, i) => { // v22 count kam
     const sign = seeded(seed, i + 900) < 0.5 ? -1 : 1;
     const x = sign * (2.75 + seeded(seed, i + 910) * 3.6);
     const z = -8 + seeded(seed, i + 920) * 54;
     const sc = 0.14 + seeded(seed, i + 930) * 0.20;
     return (
-      <mesh key={i} receiveShadow castShadow position={[x, -sc * 0.68, z]}
-        scale={[sc, sc * 0.42, sc * (1.8 + seeded(seed, i + 940) * 1.6)]}
+      <mesh key={i} receiveShadow position={[x, -sc * 0.88, z]}
+        scale={[sc, sc * 0.30, sc * (1.8 + seeded(seed, i + 940) * 1.6)]} // v22 gehra dhansa+chapta: oval disc na padhe
         rotation={[0, (seeded(seed, i + 950) - 0.5) * 0.7, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
-        <meshStandardMaterial color={i % 3 === 0 ? '#aec6de' : i % 3 === 1 ? '#c4d7ea' : '#e2edf7'} map={map}
+        <meshStandardMaterial color={i % 3 === 0 ? '#c2d4e6' : i % 3 === 1 ? '#d2e0ee' : '#e6eff7'} map={map} // v22 snow ke paas rang
           roughness={0.95} envMapIntensity={0.35} />
       </mesh>
     );
@@ -1247,10 +1251,10 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         <mesh key={`wr${i}`} rotation={[-Math.PI / 2, 0,
           (seeded(seed, i + 1430) - 0.5) * 0.1]}
           position={[x, 0.058, z]}>
-          <planeGeometry args={[0.18 + seeded(seed, i + 1440) * 0.30, len]} />
-          <meshBasicMaterial transparent depthWrite={false}
+          <planeGeometry args={[0.45 + seeded(seed, i + 1440) * 0.55, len]} />
+          <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={['#ffb46b', '#ffd9a0', '#ff8a70', '#9fd0dc'][i % 4]}
-            opacity={0.13 + seeded(seed, i + 1450) * 0.13} />
+            opacity={0.08 + seeded(seed, i + 1450) * 0.08} />
         </mesh>
       );
     })}
@@ -1263,9 +1267,9 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
         <mesh key={`ap${i}`} rotation={[-Math.PI / 2, 0,
           (seeded(seed, i + 1530) - 0.5) * 0.5]}
           position={[x, onRoad ? 0.049 : 0.145, z]}>
-          <planeGeometry args={[0.6 + seeded(seed, i + 1540) * 1.0,
-            0.45 + seeded(seed, i + 1550) * 0.8]} />
-          <meshStandardMaterial roughness={0.95} transparent opacity={0.32}
+          <planeGeometry args={[0.9 + seeded(seed, i + 1540) * 1.3,
+            0.7 + seeded(seed, i + 1550) * 1.1]} />
+          <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()} opacity={0.24}
             color={['#343a40', '#4c535a', '#5d564c'][i % 3]} />
         </mesh>
       );
@@ -1319,8 +1323,9 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
           <mesh key={`sl${i}`} rotation={[-Math.PI / 2, 0,
               (seeded(seed, i + 1950) - 0.5) * 0.22]}
             position={[sd * (5.6 + (i % 2) * 2.6), 0.001, -8 + Math.floor(i / 2) * 7.4]}>
-            <planeGeometry args={[1.65, 2.35]} />
-            <meshStandardMaterial roughness={0.95} transparent opacity={0.12}
+            <planeGeometry args={[1.9, 2.7]} />
+            {/* v22 soft alpha kinara: geometric rectangle na padhe */}
+            <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()} opacity={0.10}
               color={['#8b939e', '#767e88', '#7d8288', '#666e78'][i % 4]} />
           </mesh>
         ))}
@@ -1370,11 +1375,11 @@ const CityForeground: React.FC<{seed: number}> = ({seed}) => (
               (seeded(seed, i + 1800) - 0.5) * 0.35]}
             position={[sd * (4.9 + seeded(seed, i + 1810) * 4.4), 0.006,
               -8 + seeded(seed, i + 1820) * 54]}>
-            <planeGeometry args={[0.5 + seeded(seed, i + 1830) * 0.9,
-              1.6 + seeded(seed, i + 1840) * 2.6]} />
-            <meshBasicMaterial transparent depthWrite={false}
+            <planeGeometry args={[0.7 + seeded(seed, i + 1830) * 1.0,
+              1.8 + seeded(seed, i + 1840) * 2.6]} />
+            <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
               color={['#ffb46b', '#ffd9a0', '#ff9a70'][i % 3]}
-              opacity={0.09 + seeded(seed, i + 1850) * 0.07} />
+              opacity={0.05 + seeded(seed, i + 1850) * 0.045} />
           </mesh>
         ))}
         {Array.from({length: 12}, (_, i) => (
@@ -1483,17 +1488,18 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
 // so no camera wipe is possible however close the lens passes.
 const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
   // v18 blue shadow drifts gehre + bade: foreground snow pale plain kam.
-  <>{Array.from({length: 165}, (_, i) => {
+  <>{Array.from({length: 120}, (_, i) => { // v22 count kam, soft kinara
     const sign = seeded(seed, i + 2000) < 0.5 ? -1 : 1;
     const x = sign * (2.6 + seeded(seed, i + 2010) * 5.8);
     const z = -8 + seeded(seed, i + 2020) * 54;
     const w = 0.45 + seeded(seed, i + 2030) * 0.95; // v21 disc patch chhota
     return (
       <mesh key={i} rotation={[-Math.PI / 2, 0, (seeded(seed, i + 2040) - 0.5) * 0.9]}
-        position={[x, 0.012, z]} scale={[w, w * 0.20, 1]}>
-        <circleGeometry args={[1, 20]} />
+        position={[x, 0.012, z]} scale={[w * 0.8, w * 0.18, 1]}> // v22 total ~1.6w, disc na padhe
+        <planeGeometry args={[2, 2]} />
         <meshBasicMaterial color="#4f739e" transparent depthWrite={false}
-          opacity={0.025 + seeded(seed, i + 2050) * 0.035} />
+          map={softDotTexture()}
+          opacity={0.035 + seeded(seed, i + 2050) * 0.04} />
       </mesh>
     );
   })}</>
@@ -1503,18 +1509,17 @@ const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
 // v15 ice patches: flat glossy reflection ellipses on the snow
 // foreground (zero height, corridor wipe impossible).
 const IcePatches: React.FC<{seed: number}> = ({seed}) => (
-  <>{Array.from({length: 44}, (_, i) => {
+  <>{Array.from({length: 32}, (_, i) => { // v22 count kam, soft kinara
     const sign = seeded(seed, i + 2100) < 0.5 ? -1 : 1;
     const x = sign * (2.6 + seeded(seed, i + 2110) * 6.0);
     const z = -8 + seeded(seed, i + 2120) * 54;
     const w = 0.28 + seeded(seed, i + 2130) * 0.6; // v21 ice disc chhota
     return (
       <mesh key={i} receiveShadow rotation={[-Math.PI / 2, 0, seeded(seed, i + 2140) * 3]}
-        position={[x, 0.015, z]} scale={[w, w * 0.27, 1]}>
-        <circleGeometry args={[1, 22]} />
-        <meshPhysicalMaterial color="#7fb0d8" roughness={0.3} metalness={0}
-          clearcoat={0.5} clearcoatRoughness={0.25} envMapIntensity={0.9}
-          transparent opacity={0.08} />
+        position={[x, 0.015, z]} scale={[w * 0.85, w * 0.28, 1]}>
+        <planeGeometry args={[2, 2]} />
+        <meshBasicMaterial color="#8fc0e4" transparent depthWrite={false}
+          map={softDotTexture()} opacity={0.08} />
       </mesh>
     );
   })}</>
@@ -1698,23 +1703,26 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.21, z]}>
           <planeGeometry args={[0.07 + seeded(seed, i) * 0.15, 0.022]} />
           <meshBasicMaterial color="#ffe2b0" transparent depthWrite={false}
-            opacity={0.13 + 0.13 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
+            map={softDotTexture()}
+            opacity={0.16 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3 + i))} />
         </mesh>
       );
     })}
     {/* v18 boat ke neeche dark reflection streak: hull paani se juda
         na lage, front shot me gehra anchor. */}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[lead[0], 0.198, lead[2] - 1.1]}
-      scale={[1.15, 3.4, 1]}>
-      <circleGeometry args={[1, 24]} />
-      <meshBasicMaterial color="#0a2e3c" transparent depthWrite={false} opacity={0.30} />
+      scale={[1.5, 4.2, 1]}>
+      <planeGeometry args={[2, 2]} />
+      <meshBasicMaterial color="#0a2e3c" transparent depthWrite={false}
+        map={softDotTexture()} opacity={0.34} />
     </mesh>
     {/* Wake: two fading foam strips behind the boat. */}
     <group position={[lead[0], 0.205, lead[2] - 1.9]}>
       {[-1, 1].map((s) => (
         <mesh key={s} rotation={[-Math.PI / 2, 0, s * 0.21]} position={[s * 0.8, 0, -1.9]}>
-          <planeGeometry args={[0.22, 3.8]} />
-          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.14} depthWrite={false} />
+          <planeGeometry args={[0.55, 4.2]} />
+          <meshBasicMaterial color="#e8f2f2" transparent opacity={0.16}
+            map={softDotTexture()} depthWrite={false} />
         </mesh>
       ))}
     </group>
@@ -1722,9 +1730,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     <group position={[lead[0], 0.21, lead[2] + 0.4]}>
       {[-1, 1].map((sd) => (
         <mesh key={sd} rotation={[-Math.PI / 2, 0, sd * 0.06]} position={[sd * 0.95, 0, 0]}>
-          <planeGeometry args={[0.3, 3.6]} />
+          <planeGeometry args={[0.65, 4.0]} />
           <meshBasicMaterial color="#eef6f4" transparent depthWrite={false}
-            opacity={0.13 + 0.05 * Math.sin(t * 3.2 + sd)} />
+            map={softDotTexture()}
+            opacity={0.15 + 0.05 * Math.sin(t * 3.2 + sd)} />
         </mesh>
       ))}
     </group>
@@ -1754,15 +1763,15 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
     {Array.from({length: 90}, (_, i) => {
       const x = (seeded(seed, i + 700) - 0.5) * 8.6;
       const z = -8 + ((seeded(seed, i + 710) * 54 + t * 0.35) % 54);
-      const len = 0.9 + seeded(seed, i + 720) * 1.8;
+      const len = 0.7 + seeded(seed, i + 720) * 1.3; // v22 chhota
       return (
         <mesh key={`cs${i}`} rotation={[-Math.PI / 2, 0,
           (seeded(seed, i + 730) - 0.5) * 0.16]}
           position={[x, 0.202, z]}>
-          <planeGeometry args={[0.16 + seeded(seed, i + 740) * 0.22, len]} />
-          <meshBasicMaterial transparent depthWrite={false}
+          <planeGeometry args={[0.55 + seeded(seed, i + 740) * 0.6, len]} />
+          <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#9fd0dc' : '#0e4258'}
-            opacity={i % 3 === 0 ? 0.13 : 0.20} />
+            opacity={i % 3 === 0 ? 0.11 : 0.20} />
         </mesh>
       );
     })}
@@ -1775,11 +1784,11 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={`lr${i}`} rotation={[-Math.PI / 2, 0,
             (seeded(seed, i + 2720) - 0.5) * 0.1]}
           position={[x, 0.204, z]}>
-          <planeGeometry args={[0.07 + seeded(seed, i + 2730) * 0.09,
-            0.8 + seeded(seed, i + 2740) * 1.3]} />
-          <meshBasicMaterial transparent depthWrite={false}
+          <planeGeometry args={[0.22 + seeded(seed, i + 2730) * 0.2,
+            0.9 + seeded(seed, i + 2740) * 1.4]} />
+          <meshBasicMaterial transparent depthWrite={false} map={softDotTexture()}
             color={i % 3 === 0 ? '#ffd9a0' : '#ffb46b'}
-            opacity={0.045 + seeded(seed, i + 2750) * 0.04} />
+            opacity={0.07 + seeded(seed, i + 2750) * 0.06} />
         </mesh>
       );
     })}
@@ -1790,9 +1799,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
         <mesh key={`ff${i}`} rotation={[-Math.PI / 2, 0,
             (seeded(seed, i + 2820) - 0.5) * 0.5]}
           position={[x, 0.206, z]}>
-          <planeGeometry args={[0.16 + seeded(seed, i + 2830) * 0.26, 0.028]} />
+          <planeGeometry args={[0.30 + seeded(seed, i + 2830) * 0.4, 0.14]} />
           <meshBasicMaterial color="#eef6f4" transparent depthWrite={false}
-            opacity={0.10 + seeded(seed, i + 2840) * 0.12} />
+            map={softDotTexture()}
+            opacity={0.12 + seeded(seed, i + 2840) * 0.14} />
         </mesh>
       );
     })}

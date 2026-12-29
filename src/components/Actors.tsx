@@ -92,7 +92,7 @@ const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
 // torso/head above the door line), tall hatchback car, wooden row-boat
 // with animated oars. Forward is +Z, origin at ground/waterline centre.
 
-const paintMat = (paint: string, rough = 0.42) => (
+const paintMat = (paint: string, rough = 0.36) => ( // v22 paint reflection saaf
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
     clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05} />
 );
@@ -103,7 +103,7 @@ const darkMat = (color = '#22262b', rough = 0.8) => (
 const RBox: React.FC<{pos: [number, number, number]; size: [number, number, number];
   rot?: [number, number, number]; children: React.ReactNode}> = ({pos, size, rot, children}) => (
   <RoundedBox castShadow receiveShadow args={size}
-    radius={Math.min(0.07, Math.min(...size) / 2.05)} smoothness={4}
+    radius={Math.min(0.11, Math.min(...size) / 2.05)} smoothness={4} // v22 bevel bada: toy kinara kam
     position={pos} rotation={rot}>
     {children}
   </RoundedBox>
