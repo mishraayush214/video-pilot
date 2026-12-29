@@ -138,9 +138,21 @@ const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => 
   ctx.fillStyle = '#f6f8fa'; ctx.fillRect(0, 0, size, size);
   // v43 snow patchy-slab kam: bade blotch halke (foreground me neele/
   // bhoore slab padhte the), chhoti layer zyada taaki plain bhi na ho.
-  blotches(ctx, size, 11, ['rgba(128,156,190,0.17)', 'rgba(255,255,255,0.14)',
-    'rgba(150,172,200,0.14)', 'rgba(226,208,178,0.07)'], 170);
-  blotches(ctx, size, 61, ['rgba(110,140,176,0.12)', 'rgba(255,255,255,0.10)'], 260);
+  // v47 snow patchy: garam tan blotch gaya (foreground me bhoora slab
+  // padhta tha), neela blotch halka, uski jagah lambe hawa-drift streak.
+  blotches(ctx, size, 11, ['rgba(140,166,198,0.10)', 'rgba(255,255,255,0.12)',
+    'rgba(160,182,208,0.08)'], 150);
+  blotches(ctx, size, 61, ['rgba(126,152,186,0.07)', 'rgba(255,255,255,0.09)'], 240);
+  for (let i = 0; i < 340; i++) { // wind-packed drift streak, gol patch nahi
+    const x = seeded(i, 71) * size, y = seeded(i, 73) * size;
+    const len = 26 + seeded(i, 79) * 64, bend = (seeded(i, 83) - 0.5) * 9;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.10)'
+      : 'rgba(132,160,194,0.07)';
+    ctx.lineWidth = 2.2 + seeded(i, 89) * 3.4;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4);
+    ctx.stroke();
+  }
   for (let i = 0; i < 6200; i++) { // v27 fine grain layer
     const v = 238 + Math.floor(seeded(i, 7) * 17);
     ctx.fillStyle = `rgba(${v - 14},${v - 6},${v},0.5)`;
@@ -606,7 +618,15 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       // v28 vertex AO: dhalan/gahrai me halki darkening (baked, free).
       c.multiplyScalar(0.84 + 0.16 * up - rockW * 0.10);
       // Deterministic value breakup so facets never read as flat paper.
-      const n = 0.96 + seeded(Math.round(x * 3), Math.round(z * 3)) * 0.08; // v43 facet patch halka
+      // v47 facet patch: blocky seeded cell ki jagah smooth bilinear
+      // value-noise — foreground me chaukor rang-tukde nahi padhenge.
+      const gx = x * 0.5, gz = z * 0.5;
+      const ix = Math.floor(gx), iz = Math.floor(gz);
+      const fx = gx - ix, fz = gz - iz;
+      const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+      const vn = (seeded(ix, iz) * (1 - sx) + seeded(ix + 1, iz) * sx) * (1 - sz)
+        + (seeded(ix, iz + 1) * (1 - sx) + seeded(ix + 1, iz + 1) * sx) * sz;
+      const n = 0.972 + vn * 0.05;
       colors.set([c.r * n, c.g * n, c.b * n], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -1223,7 +1243,7 @@ const SnowMounds: React.FC<{seed: number}> = ({seed}) => {
         scale={[sc, sc * 0.20, sc * (2.2 + seeded(seed, i + 940) * 1.8)]} // v25 aur chapta/lamba: oval na padhe
         rotation={[0, (seeded(seed, i + 950) - 0.5) * 0.7, 0]}>
         <sphereGeometry args={[1, 12, 9]} />
-        <meshStandardMaterial color={i % 3 === 0 ? '#8aa6c2' : i % 3 === 1 ? '#96b0c9' : '#a2b9d0'} // v25 aur gehra, oval soft map={map} // v22 snow ke paas rang
+        <meshStandardMaterial map={map} color={i % 3 === 0 ? '#a9bfd4' : i % 3 === 1 ? '#b4c7da' : '#c0d2e2'} // v47 halka + map asal me laga (pehle comment me tha)
           roughness={0.95} envMapIntensity={0.35} />
       </mesh>
     );
@@ -2078,7 +2098,7 @@ const Petals: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   })}</>
 );
 
-const MOUNTAIN_PALETTE = {low: '#eef4fb', rock: '#4d6076', high: '#fff3e0'};
+const MOUNTAIN_PALETTE = {low: '#eef4fb', rock: '#64788e', high: '#f4f8ff'}; // v47 garam high/gehra rock patch kam
 const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
 
 const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
@@ -2298,6 +2318,24 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
 // lit windows). v10 GLB apartments read as murky slabs with dark windows
 // at dusk; a lit-window facade is what makes a dusk city frame alive.
 // GLB towers stay behind as far skyline.
+// v47 building flat window-grid: bay chaudaai + floor unchai har
+// variant me alag (cumulative edges), ek sankra stair-core bay jisme
+// sirf slit khidki — barabar grid ka rhythm toote. Texture aur 3D
+// parts dono yahi grid padhte hain, alignment bana rahe.
+const facadeGrid = (variant: number) => {
+  const cols = [6, 5, 7, 6, 5, 8, 4][variant % 7];
+  const rows = [14, 11, 16, 12, 10, 15, 9][variant % 7];
+  const core = Math.floor(seeded(variant, 601) * cols);
+  const colW = Array.from({length: cols}, (_, cx) =>
+    cx === core ? 0.52 : 0.74 + seeded(variant * 19 + cx, 603) * 0.58);
+  const rowW = Array.from({length: rows}, (_, ry) =>
+    0.80 + seeded(variant * 23 + ry, 607) * 0.44);
+  const edges = (ws: number[]) => {
+    const tot = ws.reduce((a, b) => a + b, 0); let acc = 0;
+    return [0, ...ws.map((wv) => (acc += wv / tot))];
+  };
+  return {cols, rows, core, colEdges: edges(colW), rowEdges: edges(rowW)};
+};
 const facadeTextures = (variant: number) => {
   const w = 512, h = 1024; // v27 POT + bada: khidki kinare sharp
   const diffuse = document.createElement('canvas'); diffuse.width = w; diffuse.height = h;
@@ -2312,31 +2350,30 @@ const facadeTextures = (variant: number) => {
   d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h);
   hg.fillStyle = '#aaaaaa'; hg.fillRect(0, 0, w, h);
   rg.fillStyle = '#e0e0e0'; rg.fillRect(0, 0, w, h);
-  // v25 floor band lines: ek-jaisi khidki grid toote.
-  for (let ry = 0; ry < 18; ry++) {
-    // v32 har floor halka alag tint: ek-rang flat facade toote.
+  const grid = facadeGrid(variant);
+  const {cols, rows, core, colEdges, rowEdges} = grid;
+  // v47 floor band asal rowEdges par (barabar 18 band gaya).
+  for (let ry = 0; ry < rows; ry++) {
+    const top = rowEdges[ry] * h, bandH = (rowEdges[ry + 1] - rowEdges[ry]) * h;
     d.fillStyle = seeded(variant, ry + 501) < 0.5
       ? 'rgba(52,64,80,0.10)' : 'rgba(214,220,228,0.07)';
-    d.fillRect(0, ry * (h / 18), w, h / 18);
-    d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, ry * (h / 18), w, 3);
-    hg.fillStyle = 'rgba(70,70,70,0.8)'; hg.fillRect(0, ry * (h / 18), w, 4);
-    // Baked AO: floor band ke neeche soft shadow line.
-    const fg = d.createLinearGradient(0, ry * (h / 18) + 3, 0, ry * (h / 18) + 16);
+    d.fillRect(0, top, w, bandH);
+    d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, top, w, 3);
+    hg.fillStyle = 'rgba(70,70,70,0.8)'; hg.fillRect(0, top, w, 4);
+    const fg = d.createLinearGradient(0, top + 3, 0, top + 16);
     fg.addColorStop(0, 'rgba(24,28,36,0.22)'); fg.addColorStop(1, 'rgba(24,28,36,0)');
-    d.fillStyle = fg; d.fillRect(0, ry * (h / 18) + 3, w, 13);
+    d.fillStyle = fg; d.fillRect(0, top + 3, w, 13);
   }
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
   blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.12)', 'rgba(255,255,255,0.07)'], 40);
   blotches(hg, w, variant * 37 + 5, ['rgba(120,120,120,0.25)', 'rgba(210,210,210,0.2)'], 40);
   blotches(rg, w, variant * 41 + 9, ['rgba(245,245,245,0.4)', 'rgba(190,190,190,0.35)'], 40);
-  const cols = [6, 5, 7, 6, 5, 8, 4][variant % 7]; // v25 variant zyada
-  const rows = [14, 11, 16, 12, 10, 15, 9][variant % 7];
   const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18, 0.38, 0.25][variant % 7];
-  const cw = w / cols, ch = h / rows;
-  // v26 vertical piers: khidkiyon ke beech gehri patti, grid toote.
+  // v47 pier asal bay edges par; core bay ke dono kinare gehre.
   for (let cx = 0; cx <= cols; cx++) {
-    d.fillStyle = 'rgba(34,38,46,0.35)';
-    const px = cx * cw - 3 - seeded(variant, cx + 61) * 4;
+    d.fillStyle = (cx === core || cx === core + 1)
+      ? 'rgba(28,32,40,0.5)' : 'rgba(34,38,46,0.35)';
+    const px = colEdges[cx] * w - 3 - seeded(variant, cx + 61) * 4;
     const pw = 6 + seeded(variant, cx + 62) * 8;
     d.fillRect(px, 0, pw, h);
     hg.fillStyle = 'rgba(225,225,225,0.9)'; hg.fillRect(px, 0, pw, h); // pier raised
@@ -2350,11 +2387,24 @@ const facadeTextures = (variant: number) => {
       // kuch aadha parda, lit rang 3 tone — repetition kam.
       const jr = seeded(variant * 131 + cx * 17, ry * 11 + 31);
       if (jr < 0.07) continue; // band khidki: deewar hi dikhe
-      const ww = (cw - 24) * (0.60 + jr * 0.56); // v26 size farak aur
-      const hh = (ch - 16) * (0.68 + seeded(cx + variant, ry * 3 + 41) * 0.48);
-      const x = 14 + cx * cw + (cw - 24 - ww) / 2 + (jr - 0.5) * 11;
-      const y = 14 + ry * ch + (ch - 16 - hh) / 2;
-      const lit = seeded(variant * 101 + cx * 13, ry * 7 + 3) < litRatio;
+      const bayX = colEdges[cx] * w;
+      const bayW = (colEdges[cx + 1] - colEdges[cx]) * w;
+      const rowY = rowEdges[ry] * h;
+      const rowH = (rowEdges[ry + 1] - rowEdges[ry]) * h;
+      const isCore = cx === core;
+      const ww = isCore ? bayW * 0.30
+        : Math.max(12, (bayW - 24) * (0.60 + jr * 0.56));
+      const hh = Math.max(14, (rowH - 16)
+        * (0.68 + seeded(cx + variant, ry * 3 + 41) * 0.48));
+      const x = bayX + (bayW - ww) / 2 + (isCore ? 0 : (jr - 0.5) * 11);
+      const y = rowY + 8 + (rowH - 16 - hh) / 2;
+      // v47 lit cluster: padosi khidkiyan saath jalein/band hon,
+      // random checkerboard grid kam padhe. Core slit kabhi-kabhi.
+      const cluster = seeded(variant * 31 + (cx >> 1) * 7, (ry >> 1) * 13 + 5);
+      const litK = cluster > 0.72 ? 1.7 : cluster < 0.25 ? 0.35 : 1;
+      const lit = isCore
+        ? seeded(variant * 101 + cx * 13, ry * 7 + 3) < 0.10
+        : seeded(variant * 101 + cx * 13, ry * 7 + 3) < litRatio * litK;
       d.fillStyle = lit ? '#c8a06a' : (jr < 0.4 ? '#333e4c' : '#465262');
       d.fillRect(x, y, ww, hh);
       hg.fillStyle = '#383838'; hg.fillRect(x, y, ww, hh); // khidki recess
@@ -2423,13 +2473,13 @@ const facadeTextures = (variant: number) => {
       // Balcony slab + AC box under some windows.
       if (seeded(variant + cx, ry * 3 + 9) < 0.36) {
         d.fillStyle = 'rgba(60,56,52,0.55)';
-        d.fillRect(x - 4, y + ch - 14, cw - 16, 6);
-        hg.fillStyle = '#e2e2e2'; hg.fillRect(x - 4, y + ch - 14, cw - 16, 6);
-        rg.fillStyle = 'rgba(170,170,170,0.9)'; rg.fillRect(x - 4, y + ch - 14, cw - 16, 6);
+        d.fillRect(x - 4, rowY + rowH - 14, bayW - 16, 6);
+        hg.fillStyle = '#e2e2e2'; hg.fillRect(x - 4, rowY + rowH - 14, bayW - 16, 6);
+        rg.fillStyle = 'rgba(170,170,170,0.9)'; rg.fillRect(x - 4, rowY + rowH - 14, bayW - 16, 6);
         // AC drip stain slab ke neeche (halka weathering).
-        const dg = d.createLinearGradient(0, y + ch - 8, 0, y + ch + 46);
+        const dg = d.createLinearGradient(0, rowY + rowH - 8, 0, rowY + rowH + 46);
         dg.addColorStop(0, 'rgba(52,54,50,0.22)'); dg.addColorStop(1, 'rgba(52,54,50,0)');
-        d.fillStyle = dg; d.fillRect(x + ww * 0.3, y + ch - 8, 10, 54);
+        d.fillStyle = dg; d.fillRect(x + ww * 0.3, rowY + rowH - 8, 10, 54);
       }
     }
   }
@@ -2464,65 +2514,96 @@ const ghatTextures = (variant: number) => {
   blotches(d, w, variant * 41 + 7, ['rgba(150,110,70,0.14)', 'rgba(255,244,220,0.10)'], 46);
   blotches(hg, w, variant * 41 + 7, ['rgba(130,130,130,0.25)', 'rgba(215,215,215,0.2)'], 46);
   blotches(rg, w, variant * 43 + 3, ['rgba(250,250,250,0.4)', 'rgba(200,200,200,0.35)'], 40);
-  // Stone courses halke (sandstone block rekha).
-  for (let yy = 0; yy < h; yy += 42) {
-    d.fillStyle = 'rgba(140,104,66,0.20)'; d.fillRect(0, yy, w, 3);
-    hg.fillStyle = 'rgba(80,80,80,0.7)'; hg.fillRect(0, yy, w, 4);
+  // v47 stone courses: unchai har course alag, rekha tukdo me tooti
+  // (kuch hisse gayab) — barabar 42px banding patchwork padhti thi.
+  for (let yy = 0, ci = 0; yy < h; ci++) {
+    const step = 28 + seeded(variant * 13 + ci, 701) * 38;
+    const alpha = 0.10 + seeded(variant + ci, 703) * 0.12;
+    for (let seg = 0; seg < 3; seg++) {
+      if (seeded(variant * 7 + ci * 3 + seg, 707) < 0.24) continue;
+      const sx = seg * w / 3 + seeded(ci + seg, 709) * 26;
+      const sw = w / 3 - 14 - seeded(ci * 3 + seg, 711) * 60;
+      d.fillStyle = `rgba(140,104,66,${alpha})`; d.fillRect(sx, yy, sw, 3);
+      hg.fillStyle = 'rgba(80,80,80,0.55)'; hg.fillRect(sx, yy, sw, 4);
+    }
+    yy += step;
   }
   const cols = [4, 3, 5, 4, 3][variant % 5], rows = [5, 4, 6, 5, 4][variant % 5];
   for (let ry = 0; ry < rows; ry++) {
-    // Cornice band per floor.
-    d.fillStyle = 'rgba(140,102,64,0.55)';
-    d.fillRect(0, 18 + ry * (h / rows), w, 7);
-    d.fillStyle = 'rgba(255,240,214,0.35)';
-    d.fillRect(0, 25 + ry * (h / rows), w, 3);
-    hg.fillStyle = '#e6e6e6'; hg.fillRect(0, 18 + ry * (h / rows), w, 8);
+    // v47 har floor halka alag tint + cornice tukdo me (poori chaudaai
+    // ki seedhi patti block-patchwork ko aur pakka karti thi).
+    d.fillStyle = seeded(variant, ry + 713) < 0.5
+      ? 'rgba(150,110,70,0.09)' : 'rgba(255,242,220,0.08)';
+    d.fillRect(0, ry * (h / rows), w, h / rows);
+    for (let seg = 0; seg < 3; seg++) {
+      if (seeded(variant * 11 + ry * 3 + seg, 719) < 0.20) continue;
+      const sx = seg * w / 3 + seeded(ry + seg, 721) * 20;
+      const sw = w / 3 - 10 - seeded(ry * 3 + seg, 723) * 52;
+      const cy = 18 + ry * (h / rows) + (seeded(ry + seg, 727) - 0.5) * 5;
+      d.fillStyle = 'rgba(140,102,64,0.50)'; d.fillRect(sx, cy, sw, 7);
+      d.fillStyle = 'rgba(255,240,214,0.32)'; d.fillRect(sx, cy + 7, sw, 3);
+      hg.fillStyle = '#e6e6e6'; hg.fillRect(sx, cy, sw, 8);
+    }
     // Baked AO cornice ke neeche + halki streak.
     const cg = d.createLinearGradient(0, 28 + ry * (h / rows), 0, 52 + ry * (h / rows));
     cg.addColorStop(0, 'rgba(96,70,42,0.26)'); cg.addColorStop(1, 'rgba(96,70,42,0)');
     d.fillStyle = cg; d.fillRect(0, 28 + ry * (h / rows), w, 24);
     for (let cx = 0; cx < cols; cx++) {
-      const cw = w / cols, x = cw * 0.28 + cx * cw, y = 48 + ry * (h / rows);
+      const cw = w / cols;
+      // v47 arch har khidki alag: chaudaai/unchai/offset jitter, kuch
+      // sankri slit — ek-jaisi arch-grid patchwork toote.
+      const jr2 = seeded(variant * 41 + cx * 19, ry * 17 + 731);
+      const slit = jr2 < 0.16;
+      const aw = cw * (slit ? 0.15 : 0.30 + jr2 * 0.15);
+      const ah = 80 + seeded(cx + variant, ry * 7 + 733) * 26;
+      const x = cx * cw + (cw - aw) / 2 + (jr2 - 0.5) * cw * 0.16;
+      const y = 48 + ry * (h / rows) + (seeded(cx, ry + 737) - 0.5) * 12;
       const lit = seeded(variant * 77 + cx * 11, ry * 5 + 2) < [0.20, 0.32, 0.12, 0.26, 0.16][variant % 5];
-      // Arched window: rect + semicircle top, stone frame.
-      d.fillStyle = '#b98f5e';
-      d.beginPath();
-      d.moveTo(x - 5, y + 86); d.lineTo(x - 5, y + 22);
-      d.arc(x + cw * 0.22, y + 22, cw * 0.27, Math.PI, 0);
-      d.lineTo(x + cw * 0.49, y + 86); d.closePath(); d.fill();
-      d.fillStyle = lit ? '#d8a860' : '#4a3a2c';
-      d.beginPath();
-      d.moveTo(x, y + 82); d.lineTo(x, y + 24);
-      d.arc(x + cw * 0.22, y + 24, cw * 0.22, Math.PI, 0);
-      d.lineTo(x + cw * 0.44, y + 82); d.closePath(); d.fill();
-      hg.fillStyle = '#3a3a3a'; // arch recess
-      hg.beginPath();
-      hg.moveTo(x, y + 82); hg.lineTo(x, y + 24);
-      hg.arc(x + cw * 0.22, y + 24, cw * 0.22, Math.PI, 0);
-      hg.lineTo(x + cw * 0.44, y + 82); hg.closePath(); hg.fill();
-      rg.fillStyle = lit ? '#4a4a4a' : '#333333';
-      rg.beginPath();
-      rg.moveTo(x, y + 82); rg.lineTo(x, y + 24);
-      rg.arc(x + cw * 0.22, y + 24, cw * 0.22, Math.PI, 0);
-      rg.lineTo(x + cw * 0.44, y + 82); rg.closePath(); rg.fill();
+      const arch = (ctx: CanvasRenderingContext2D, inset: number) => {
+        const ax = x + inset, aw2 = aw - inset * 2, top = y + inset;
+        ctx.beginPath();
+        ctx.moveTo(ax, y + ah - inset);
+        ctx.lineTo(ax, top + aw2 / 2);
+        ctx.arc(ax + aw2 / 2, top + aw2 / 2, aw2 / 2, Math.PI, 0);
+        ctx.lineTo(ax + aw2, y + ah - inset);
+        ctx.closePath();
+      };
+      d.fillStyle = jr2 > 0.6 ? '#c49a68' : '#b98f5e'; arch(d, -5); d.fill();
+      d.fillStyle = lit ? '#d8a860' : (jr2 < 0.4 ? '#42342a' : '#54402e');
+      arch(d, 0); d.fill();
+      hg.fillStyle = '#3a3a3a'; arch(hg, 0); hg.fill(); // arch recess
+      rg.fillStyle = lit ? '#4a4a4a' : '#333333'; arch(rg, 0); rg.fill();
       // Sill shadow neeche.
-      const sg2 = d.createLinearGradient(0, y + 86, 0, y + 112);
+      const sg2 = d.createLinearGradient(0, y + ah, 0, y + ah + 26);
       sg2.addColorStop(0, 'rgba(96,70,42,0.30)'); sg2.addColorStop(1, 'rgba(96,70,42,0)');
-      d.fillStyle = sg2; d.fillRect(x - 4, y + 86, cw * 0.52, 26);
+      d.fillStyle = sg2; d.fillRect(x - 4, y + ah, aw + 8, 26);
       if (lit) {
-        e.fillStyle = '#ffb46b';
-        e.beginPath();
-        e.moveTo(x + 3, y + 79); e.lineTo(x + 3, y + 26);
-        e.arc(x + cw * 0.22, y + 26, cw * 0.19, Math.PI, 0);
-        e.lineTo(x + cw * 0.41, y + 79); e.closePath(); e.fill();
+        // v47 lit arch do-tone: neeche garam, upar halka — flat dabba nahi.
+        e.fillStyle = '#e8a558'; arch(e, 3); e.fill();
+        e.fillStyle = 'rgba(255,205,130,0.85)';
+        e.fillRect(x + 3, y + ah * 0.55, aw - 6, ah * 0.42);
+        if (jr2 > 0.45) { // beech mullion roshni kaate
+          e.fillStyle = 'rgba(30,20,10,0.8)';
+          e.fillRect(x + aw / 2 - 2, y + 6, 4, ah - 12);
+        }
       }
       // Balcony rail under some windows.
       if (seeded(variant + cx, ry * 3 + 4) < 0.5) {
         d.fillStyle = 'rgba(110,80,50,0.7)';
-        d.fillRect(x - 8, y + 88, 58, 5);
-        for (let b = 0; b < 6; b++) d.fillRect(x - 6 + b * 11, y + 76, 3, 13);
+        d.fillRect(x - 6, y + ah + 2, aw + 12, 5);
+        for (let b = 0; b < 6; b++)
+          d.fillRect(x - 4 + b * (aw + 6) / 5, y + ah - 10, 3, 13);
       }
     }
+  }
+  // v47 lambe damp streak poori unchai par: course/cornice banding ke
+  // upar se guzar kar patchwork todein.
+  for (let i = 0; i < 22; i++) {
+    const sx = seeded(i, 743) * w, sw = 7 + seeded(i, 745) * 26;
+    const len = h * (0.3 + seeded(i, 747) * 0.7);
+    const g = d.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, 'rgba(110,84,54,0.15)'); g.addColorStop(1, 'rgba(110,84,54,0)');
+    d.fillStyle = g; d.fillRect(sx, 0, sw, len);
   }
   // Paani ki line + algae tint base par (ghat weathering, halka).
   const wg = d.createLinearGradient(0, h * 0.88, 0, h);
@@ -2807,20 +2888,22 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
       // tha, parts khidkiyon ke upar random padte the. Ab variant ke
       // cols/rows se cell centre + sill height nikala, aur texture
       // wale skip (band floor / band khidki) bhi replicate kiye.
-      const cols = [6, 5, 7, 6, 5, 8, 4][b.variant % 7];
-      const rows = [14, 11, 16, 12, 10, 15, 9][b.variant % 7];
-      const cellW = b.dep / cols;
+      const {cols, rows, core, colEdges, rowEdges} = facadeGrid(b.variant);
       for (let ry = 0; ry < rows; ry++) {
         if (seeded(b.variant * 17 + 3, ry * 7 + 77) < 0.13) continue;
-        // Sill world-Y: canvas row upar se, flipY ke baad neeche.
-        const sillY = b.hgt * (1 - (ry + 0.86) / rows);
+        // Sill world-Y v47 rowEdges se: canvas row upar se, flipY baad neeche.
+        const sillY = b.hgt * (1 - (rowEdges[ry + 1]
+          - 0.14 * (rowEdges[ry + 1] - rowEdges[ry])));
         if (sillY < 2.9 || sillY > b.hgt - 1.4) continue;
         for (let cx = 0; cx < cols; cx++) {
+          if (cx === core) continue; // core slit par balcony/AC nahi
           const jr = seeded(b.variant * 131 + cx * 17, ry * 11 + 31);
           if (jr < 0.07) continue; // texture me khidki hi nahi hai
           const r = seeded(seed + b.i * 31, ry * 37 + cx * 13 + 400);
           if (r < 0.55) continue;
-          const dz = -b.dep / 2 + (cx + 0.5) * cellW;
+          const cellW = (colEdges[cx + 1] - colEdges[cx]) * b.dep;
+          const dz = -b.dep / 2
+            + (colEdges[cx] + colEdges[cx + 1]) / 2 * b.dep;
           if (r < 0.84) { // balcony: slab sill ke theek neeche, cell chaudaai me
             const bw = Math.min(1.55, cellW * 0.92);
             addBox(0.62, 0.13, bw, front - side * 0.30, sillY - 0.04, b.z + dz);
