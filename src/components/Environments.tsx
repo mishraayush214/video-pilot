@@ -1990,9 +1990,9 @@ const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
       <mesh key={i} rotation={[-Math.PI / 2, 0, (seeded(seed, i + 2040) - 0.5) * 0.9]}
         position={[x, 0.012, z]} scale={[w * 0.8, w * 0.18, 1]}> // v22 total ~1.6w, disc na padhe
         <planeGeometry args={[2, 2]} />
-        <meshBasicMaterial color="#4f739e" transparent depthWrite={false}
+        <meshBasicMaterial color="#41648e" transparent depthWrite={false}
           map={softDotTexture()}
-          opacity={0.022 + seeded(seed, i + 2050) * 0.028} /> // v25 halka
+          opacity={0.038 + seeded(seed, i + 2050) * 0.04} /> {/* v49: pale plain snow toote, pehle dikhta hi nahi tha */}
       </mesh>
     );
   })}</>
@@ -2011,8 +2011,8 @@ const IcePatches: React.FC<{seed: number}> = ({seed}) => (
       <mesh key={i} receiveShadow rotation={[-Math.PI / 2, 0, seeded(seed, i + 2140) * 3]}
         position={[x, 0.015, z]} scale={[w * 0.8, w * 0.19, 1]}>
         <planeGeometry args={[2, 2]} />
-        <meshBasicMaterial color="#6f96bd" transparent depthWrite={false} // v25 gehra
-          map={softDotTexture()} opacity={0.018} /> // v25
+        <meshBasicMaterial color="#557fa8" transparent depthWrite={false}
+          map={softDotTexture()} opacity={0.035} /> {/* v49 ice patch padhe */}
       </mesh>
     );
   })}</>
@@ -2047,7 +2047,9 @@ const SnowBanks: React.FC<{seed: number}> = ({seed}) => (
             position={[side * (3.45 + seeded(seed + side, i + 2320) * 0.25), -sc * 0.80, z]} // v25 dhansa
             scale={[sc, sc * 0.36, sc * 2.6]}> // v25 chapta
             <sphereGeometry args={[1, 12, 9]} />
-            <meshStandardMaterial color={i % 2 ? '#9ab3cc' : '#8da9c4'} // v25 snow bank aur gehra
+            {/* v49 bank tone 3-range: ek-rang pale patti nahi */}
+            <meshStandardMaterial
+              color={['#8aa6c2', '#a8bfd6', '#7d9cb8'][i % 3]}
               roughness={0.92} envMapIntensity={0.4} />
           </mesh>
         );
@@ -2399,6 +2401,9 @@ const facadeTextures = (variant: number) => {
     const px = colEdges[cx] * w - 3 - seeded(variant, cx + 61) * 4;
     const pw = 6 + seeded(variant, cx + 62) * 8;
     d.fillRect(px, 0, pw, h);
+    // v49 pier ke ek kinare roshni rekha: utha hua hissa padhe,
+    // facade ek flat slab na lage.
+    d.fillStyle = 'rgba(226,232,240,0.28)'; d.fillRect(px + pw, 0, 2.5, h);
     hg.fillStyle = 'rgba(225,225,225,0.9)'; hg.fillRect(px, 0, pw, h); // pier raised
     rg.fillStyle = 'rgba(200,200,200,0.8)'; rg.fillRect(px, 0, pw, h);
   }
@@ -2516,6 +2521,23 @@ const facadeTextures = (variant: number) => {
       }
       // Balcony slab + AC box under some windows.
       if (seeded(variant + cx, ry * 3 + 9) < 0.36) {
+        // v49 balcony railing khadi salaiyan + slab ke neeche gehra
+        // saaya: slab akeli patti nahi, bahar nikli balcony padhe.
+        d.fillStyle = 'rgba(24,28,34,0.5)';
+        for (let rb = 0; rb < 7; rb++)
+          d.fillRect(x - 2 + rb * (bayW - 20) / 6, rowY + rowH - 34, 2.5, 20);
+        d.fillRect(x - 4, rowY + rowH - 36, bayW - 16, 3);
+        const bsg = d.createLinearGradient(0, rowY + rowH - 8, 0, rowY + rowH + 22);
+        bsg.addColorStop(0, 'rgba(18,22,28,0.42)'); bsg.addColorStop(1, 'rgba(18,22,28,0)');
+        d.fillStyle = bsg; d.fillRect(x - 4, rowY + rowH - 8, bayW - 16, 30);
+        // AC dabba slab par: halka dabba + pankha gola.
+        if (seeded(cx * 5 + variant, ry * 7 + 761) < 0.6) {
+          const acx = x + ww * 0.55, acy = rowY + rowH - 32;
+          d.fillStyle = 'rgba(196,200,204,0.85)'; d.fillRect(acx, acy, 26, 19);
+          d.strokeStyle = 'rgba(70,76,84,0.8)'; d.lineWidth = 2;
+          d.beginPath(); d.arc(acx + 13, acy + 9.5, 6.5, 0, Math.PI * 2); d.stroke();
+          hg.fillStyle = '#f0f0f0'; hg.fillRect(acx, acy, 26, 19);
+        }
         d.fillStyle = 'rgba(60,56,52,0.55)';
         d.fillRect(x - 4, rowY + rowH - 14, bayW - 16, 6);
         hg.fillStyle = '#e2e2e2'; hg.fillRect(x - 4, rowY + rowH - 14, bayW - 16, 6);
@@ -2550,7 +2572,7 @@ const ghatTextures = (variant: number) => {
   const roughC = document.createElement('canvas'); roughC.width = w; roughC.height = h;
   const d = diffuse.getContext('2d')!, e = emissive.getContext('2d')!;
   const hg = heightC.getContext('2d')!, rg = roughC.getContext('2d')!;
-  const bases = ['#e6cba4', '#dcb98e', '#ecd6b2', '#e0b490', '#d8c8a8'];
+  const bases = ['#e0c096', '#d8b98c', '#e8cea6', '#dcb08a', '#d6bf9c']; // v49 halka gehra (zyada gehra narangi ho gaya tha, still-judge)
   d.fillStyle = bases[variant % 5]; d.fillRect(0, 0, w, h);
   hg.fillStyle = '#b0b0b0'; hg.fillRect(0, 0, w, h);
   rg.fillStyle = '#ebebeb'; rg.fillRect(0, 0, w, h);
@@ -2598,8 +2620,11 @@ const ghatTextures = (variant: number) => {
       // sankri slit — ek-jaisi arch-grid patchwork toote.
       const jr2 = seeded(variant * 41 + cx * 19, ry * 17 + 731);
       const slit = jr2 < 0.16;
-      const aw = cw * (slit ? 0.15 : 0.30 + jr2 * 0.15);
-      const ah = 80 + seeded(cx + variant, ry * 7 + 733) * 26;
+      // v49 arch bade/gehre: chhoti halki khidki pale deewar me ghul
+      // jaati thi, building ek-rang slab padhti thi.
+      const aw = cw * (slit ? 0.18 : 0.38 + jr2 * 0.14);
+      const ah = Math.min(h / rows - 64,
+        98 + seeded(cx + variant, ry * 7 + 733) * 30);
       const x = cx * cw + (cw - aw) / 2 + (jr2 - 0.5) * cw * 0.16;
       const y = 48 + ry * (h / rows) + (seeded(cx, ry + 737) - 0.5) * 12;
       const lit = seeded(variant * 77 + cx * 11, ry * 5 + 2) < [0.20, 0.32, 0.12, 0.26, 0.16][variant % 5];
@@ -2612,9 +2637,21 @@ const ghatTextures = (variant: number) => {
         ctx.lineTo(ax + aw2, y + ah - inset);
         ctx.closePath();
       };
-      d.fillStyle = jr2 > 0.6 ? '#c49a68' : '#b98f5e'; arch(d, -5); d.fill();
-      d.fillStyle = lit ? '#d8a860' : (jr2 < 0.4 ? '#42342a' : '#54402e');
+      d.fillStyle = jr2 > 0.6 ? '#a87c4c' : '#966e42'; arch(d, -6); d.fill();
+      d.fillStyle = lit ? '#d8a860' : (jr2 < 0.4 ? '#2b1f16' : '#3a2a1c');
       arch(d, 0); d.fill();
+      // v49 kuch arch ke dono taraf band shutter panel: deewar par
+      // doosri surface, flat slab toote.
+      if (!slit && seeded(variant * 3 + cx, ry * 9 + 751) < 0.45) {
+        d.fillStyle = seeded(cx, ry + 753) < 0.5 ? '#7a5a38' : '#5f6b52';
+        d.fillRect(x - aw * 0.34, y + ah * 0.16, aw * 0.26, ah * 0.78);
+        d.fillRect(x + aw * 1.08, y + ah * 0.16, aw * 0.26, ah * 0.78);
+        d.fillStyle = 'rgba(30,20,12,0.45)';
+        for (let sl = 0; sl < 5; sl++) {
+          d.fillRect(x - aw * 0.34, y + ah * (0.24 + sl * 0.15), aw * 0.26, 3);
+          d.fillRect(x + aw * 1.08, y + ah * (0.24 + sl * 0.15), aw * 0.26, 3);
+        }
+      }
       hg.fillStyle = '#3a3a3a'; arch(hg, 0); hg.fill(); // arch recess
       rg.fillStyle = lit ? '#4a4a4a' : '#333333'; arch(rg, 0); rg.fill();
       // Sill shadow neeche.
@@ -2666,7 +2703,7 @@ const ghatTextures = (variant: number) => {
 // Varanasi. Facade texture reuse keeps draw calls low.
 const GhatSkyline: React.FC<{seed: number}> = ({seed}) => {
   const variants = useMemo(() => [0, 1, 2, 3, 4].map(ghatTextures), []);
-  const walls = ['#f0d9b8', '#e8c9a0', '#f4e2c4', '#e2bd92', '#eed2ac', '#e6bfa0', '#dcc4a0'];
+  const walls = ['#ecd2ac', '#e4c49a', '#f0dab8', '#e0bc92', '#e9d0aa', '#e2c09c', '#dac29e']; // v49
   return <>{[-1, 1].map((side) => (
     <group key={side}>
       {Array.from({length: 8}, (_, i) => {
