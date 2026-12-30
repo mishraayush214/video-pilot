@@ -1,0 +1,255 @@
+name: Blender Cycles 20-Way Render
+
+# Triggered ONLY manually (never on commit/push) to protect free public-repo compute.
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Story folder ID under stories/"
+        required: true
+        default: "kedarnath-drone"
+      total_frames:
+        description: "Total frames (15s @ 30fps = 450)"
+        required: true
+        default: "450"
+      samples:
+        description: "Cycles max samples (24 CPU default / 64 GPU)"
+        required: true
+        default: "24"
+      res_scale:
+        description: "Resolution % of 1080x1920 (60 matches graded_0015 benchmark)"
+        required: true
+        default: "60"
+      audio_version:
+        description: "Audio/timing suffix under public/audio/<story>/ (e.g. v4, v3, v5)"
+        required: true
+        default: "v4"
+      margin_v:
+        description: "ASS caption vertical bottom margin on 1080x1920"
+        required: true
+        default: "260"
+
+permissions:
+  contents: write # Required to publish final MP4 + raw clean master to GitHub Releases
+
+jobs:
+  prep-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg & Python deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet edge-tts numpy pillow
+
+      - name: Prepare audio & viral ASS captions (idempotent)
+        env:
+          STORY: ${{ inputs.story }}
+          AUDIO_VER: ${{ inputs.audio_version }}
+          MARGIN_V: ${{ inputs.margin_v }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/prep
+          MIX_SRC="public/audio/${STORY}/mix_${AUDIO_VER}.wav"
+          TIMING_SRC="public/audio/${STORY}/timing_${AUDIO_VER}.json"
+          if [ ! -f "$MIX_SRC" ] || [ ! -f "$TIMING_SRC" ]; then
+            echo "ERROR: missing $MIX_SRC or $TIMING_SRC" >&2
+            exit 1
+          fi
+          cp "$MIX_SRC" out/prep/mix.wav
+          cp "$TIMING_SRC" out/prep/timing.json
+          python3 tools/burn-captions.py \
+            --timing out/prep/timing.json \
+            --out out/prep/captions.ass \
+            --margin-v "$MARGIN_V"
+          ls -lh out/prep
+
+      - name: Plan 20 balanced shards (<= 20 concurrent free jobs)
+        id: plan
+        env:
+          TOTAL_FRAMES: ${{ inputs.total_frames }}
+        run: |
+          python3 - <<'PY'
+          import json, math, os
+          total = int(os.environ["TOTAL_FRAMES"])
+          n = 20  # GitHub Free plan max concurrent standard jobs
+          step = math.ceil(total / n)
+          shards = []
+          for i in range(n):
+              s = i * step + 1
+              e = min(total, (i + 1) * step)
+              if s <= e:
+                  shards.append({"id": f"{i:02d}", "start": s, "end": e})
+          print(f"Planned {len(shards)} shards covering 1..{total} (max {step} frames/shard)")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"shards={json.dumps(shards)}\n")
+          PY
+
+      - name: Upload audio & captions artifact (retention 1 day)
+        uses: actions/upload-artifact@v4
+        with:
+          name: captions-audio
+          retention-days: 1
+          path: out/prep/
+
+  render-shard:
+    needs: prep-audio
+    runs-on: ubuntu-latest # Public repo: 4 vCPU, 16 GB RAM, 14 GB SSD, FREE
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false # Resume-safe: 1 failed shard never cancels the other 19!
+      matrix:
+        shard: ${{ fromJson(needs.prep-audio.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Blender 4.2.23 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender42
+          key: blender-4.2.23-linux-x64
+
+      - name: Install Blender 4.2.23 LTS (cache miss only)
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -fL "https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender42
+          sudo chown -R "$USER:$USER" /opt/blender42
+          tar -xf /tmp/blender.tar.xz -C /opt/blender42 --strip-components=1
+          rm -f /tmp/blender.tar.xz
+
+      - name: Install FFmpeg & headless Blender libs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libxrender1 libxi6 libxkbcommon0 libsm6 libxfixes3 libxxf86vm1
+
+      - name: Render shard ${{ matrix.shard.id }} (frames ${{ matrix.shard.start }}-${{ matrix.shard.end }})
+        env:
+          STORY: ${{ inputs.story }}
+          TOTAL_FRAMES: ${{ inputs.total_frames }}
+          SAMPLES: ${{ inputs.samples }}
+          RES_SCALE: ${{ inputs.res_scale }}
+          SHARD_ID: ${{ matrix.shard.id }}
+          START_F: ${{ matrix.shard.start }}
+          END_F: ${{ matrix.shard.end }}
+        run: |
+          set -euo pipefail
+          mkdir -p "out/shard_${SHARD_ID}"
+          /opt/blender42/blender --background --python-exit-code 1 --python tools/blender-render.py -- \
+            --story "stories/${STORY}/story.json" \
+            --save-blend "" \
+            --out-dir "out/shard_${SHARD_ID}" \
+            --engine cycles \
+            --samples "$SAMPLES" \
+            --res-scale "$RES_SCALE" \
+            --total-frames "$TOTAL_FRAMES" \
+            --start "$START_F" \
+            --end "$END_F"
+          EXPECTED=$((END_F - START_F + 1))
+          ACTUAL=$(ls -1 "out/shard_${SHARD_ID}"/frame_*.png | wc -l)
+          echo "Shard ${SHARD_ID}: rendered ${ACTUAL}/${EXPECTED} frames"
+          test "$ACTUAL" -eq "$EXPECTED"
+
+      - name: Encode near-lossless CRF-14 H.264 shard MP4 (avoids 500 MB PNG artifact cap)
+        env:
+          SHARD_ID: ${{ matrix.shard.id }}
+          START_F: ${{ matrix.shard.start }}
+        run: |
+          set -euo pipefail
+          ffmpeg -y -v error -framerate 30 -start_number "$START_F" \
+            -i "out/shard_${SHARD_ID}/frame_%04d.png" \
+            -c:v libx264 -crf 14 -preset fast -pix_fmt yuv420p \
+            -g 30 -video_track_timescale 90000 \
+            "out/chunk_${SHARD_ID}.mp4"
+          ls -lh "out/chunk_${SHARD_ID}.mp4"
+          rm -rf "out/shard_${SHARD_ID}"
+
+      - name: Upload shard MP4 (retention 1 day)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.shard.id }}
+          retention-days: 1
+          path: out/chunk_${{ matrix.shard.id }}.mp4
+
+  assemble-and-release:
+    needs: [prep-audio, render-shard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: out/dl
+
+      - name: Install FFmpeg & QC deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install --quiet pillow
+
+      - name: Concat shards + grade + captions + audio + QC gates
+        env:
+          STORY: ${{ inputs.story }}
+          TOTAL_FRAMES: ${{ inputs.total_frames }}
+          AUDIO_VER: ${{ inputs.audio_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/release
+          ls -1 out/dl/chunk-*/chunk_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > out/list.txt
+          cat out/list.txt
+          ffmpeg -y -f concat -safe 0 -i out/list.txt -c copy "out/release/${STORY}-raw.mp4"
+
+          # Verify exact frame count before grading
+          RAW_FRAMES=$(ffprobe -v error -select_streams v:0 -count_frames \
+            -show_entries stream=nb_read_frames -of default=nokey=1:noprint_wrappers=1 \
+            "out/release/${STORY}-raw.mp4")
+          echo "RAW concatenated frames: ${RAW_FRAMES} (expected ${TOTAL_FRAMES})"
+          test "$RAW_FRAMES" -eq "$TOTAL_FRAMES"
+
+          TARGET_DUR=$(python3 -c "print(f'{int(${TOTAL_FRAMES})/30.0:.3f}')")
+
+          # Clean graded master WITHOUT captions or audio (for instant voice swaps later — 0 re-render!)
+          ffmpeg -y -i "out/release/${STORY}-raw.mp4" \
+            -vf "scale=1080:1920:flags=lanczos,curves=m='0/0 0.25/0.20 0.5/0.5 0.75/0.80 1/1',colorbalance=rs=-0.03:bs=0.04:rh=0.04:bh=-0.03,unsharp=5:5:0.85:5:5:0.0,vignette=PI/7,noise=alls=2:allf=u,format=yuv420p" \
+            -c:v libx264 -crf 14 -preset medium -movflags +faststart -an \
+            "out/release/${STORY}-graded-clean.mp4"
+
+          # Final watchable MP4 with captions + audio (padded cleanly to exact TARGET_DUR so 0 frames cut!)
+          ffmpeg -y -i "out/release/${STORY}-raw.mp4" -i out/dl/captions-audio/mix.wav \
+            -vf "scale=1080:1920:flags=lanczos,curves=m='0/0 0.25/0.20 0.5/0.5 0.75/0.80 1/1',colorbalance=rs=-0.03:bs=0.04:rh=0.04:bh=-0.03,unsharp=5:5:0.85:5:5:0.0,vignette=PI/7,noise=alls=2:allf=u,subtitles=out/dl/captions-audio/captions.ass,format=yuv420p" \
+            -af "apad=whole_dur=${TARGET_DUR},atrim=0:${TARGET_DUR}" \
+            -c:v libx264 -crf 16 -preset medium -movflags +faststart \
+            -c:a aac -b:a 192k -ar 48000 -ac 2 \
+            -t "$TARGET_DUR" \
+            "out/release/${STORY}-final.mp4"
+
+          ls -lh out/release/
+          python3 tools/blank-scan.py "out/release/${STORY}-final.mp4" | tee out/release/blank-scan.json
+          python3 tools/qc-video.py "out/release/${STORY}-final.mp4" | tee out/release/qc.json
+
+      - name: Publish final MP4 + clean raw masters to GitHub Releases (2 GiB/file, no 500 MB cap)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORY: ${{ inputs.story }}
+          TOTAL_FRAMES: ${{ inputs.total_frames }}
+          SAMPLES: ${{ inputs.samples }}
+          RES_SCALE: ${{ inputs.res_scale }}
+          AUDIO_VER: ${{ inputs.audio_version }}
+        run: |
+          set -euo pipefail
+          TAG="render-${STORY}-${TOTAL_FRAMES}f-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" \
+            "out/release/${STORY}-final.mp4" \
+            "out/release/${STORY}-raw.mp4" \
+            "out/release/${STORY}-graded-clean.mp4" \
+            "out/release/qc.json" \
+            "out/release/blank-scan.json" \
+            --title "${STORY} — ${TOTAL_FRAMES}f 1080x1920 Cycles Render (${AUDIO_VER} temp audio)" \
+            --notes "Automated 20-way GitHub Actions Blender 4.2.23 LTS Cycles render (${TOTAL_FRAMES} frames @ 30fps, samples=${SAMPLES}, res_scale=${RES_SCALE}%, audio=${AUDIO_VER}). Includes ${STORY}-raw.mp4 and ${STORY}-graded-clean.mp4 for instant zero-rerender voice/caption swaps once final voice is approved."
