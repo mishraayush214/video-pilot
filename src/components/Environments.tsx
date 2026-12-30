@@ -425,7 +425,7 @@ const waterPbr = () => pbrFromHeight((ctx, size) => {
     ctx.stroke();
   }
   blotches(ctx, size, 521, ['rgba(96,96,96,0.35)', 'rgba(168,168,168,0.35)'], 160);
-}, [7, 26], {strength: 1.6, roughLo: 0.20, roughHi: 0.58});
+}, [4, 15], {strength: 1.9, roughLo: 0.16, roughHi: 0.52}); // v52 tile bada: leher foreground me padhe
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
@@ -460,7 +460,7 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
-}, [7, 26]); // v37 repeat aur kam: foreground feature bade, plain kam
+}, [4, 15]); // v52 waterPbr repeat se match, tile bada
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -863,7 +863,7 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
     c.copy(base).multiplyScalar(jitter * (0.72 + yK * 0.38));
     if (snow) {
       // Snow settles on upper tier surfaces, patchy per vertex.
-      const patch = seeded(variant * 91 + tierT * 17, v * 11 + 5);
+      const patch = seeded(variant * 91 + tierT * 17, sector * 11 + 5); // v52 barf sector-wise, speckle shard nahi
       const snowK = Math.min(1, Math.max(0, (yK - 0.62) * 2.8)) *
         (patch > 0.58 ? 0.48 : 0.07); // v50 barf dusting neeche tak: tier kinare padhein
       c.lerp(snowC, snowK);
@@ -909,7 +909,8 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.085); // v46 rim droop zyada/alag
+        seeded(variant + i, sector + 120) * 0.085
+        - seeded(variant + i, v + 160) * 0.035); // v52 rim per-vertex toote, seedhi kinari nahi
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
@@ -930,8 +931,9 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const branch = new THREE.ConeGeometry(
         0.072 * (1 - t * 0.25) * (0.8 + seeded(variant + i, b + 940) * 0.5), // v39 branch mota
         bl, 6, 1, true); // v40 branch gol
-      branch.rotateZ(-1.55 - seeded(variant + i, b + 950) * 0.45);
+      branch.rotateZ(-1.78 - seeded(variant + i, b + 950) * 0.42); // v52 tehni zyada jhuke, nokila shard kam
       branch.rotateY(-a);
+      branch.scale(1, 0.55, 1); // v52 tehni chapti pad: cone spike ki jagah patti-mass
       paintPine(branch, variant, snow, i + b);
       branch.translate(ox + Math.cos(a) * br,
         ty - 0.03 - seeded(variant + i, b + 920) * 0.08,
@@ -943,7 +945,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
-  const tip = new THREE.ConeGeometry(0.062, 0.16, 5, 1, true);
+  const tip = new THREE.ConeGeometry(0.05, 0.13, 5, 1, true); // v52 nok chhoti
   paintPine(tip, variant, snow, 6);
   tip.translate((seeded(variant, 700) - 0.5) * 0.10, 1.98,
     (seeded(variant, 800) - 0.5) * 0.10);
@@ -2195,10 +2197,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#86aebc" map={waterMap} roughness={1} metalness={0}
-        normalMap={waterSurf.normalMap} normalScale={[0.85, 0.85]} // v50 leher normal tez: flat graphic kam
+      <meshPhysicalMaterial color="#7ba3b4" map={waterMap} // v52 gehra tint roughness={1} metalness={0}
+        normalMap={waterSurf.normalMap} normalScale={[1.15, 1.15]} // v52 leher normal aur tez
         roughnessMap={waterSurf.roughnessMap}
-        clearcoat={0.25} clearcoatRoughness={0.5} envMapIntensity={0.34}
+        clearcoat={0.4} clearcoatRoughness={0.42} envMapIntensity={0.26} // v52 sky-wash pale kam, chamak leher se
         emissive="#0a2c40" emissiveIntensity={0.08} /> {/* v37 map x color double-dark tha, tint halka */}
     </mesh>
     {[-5.6, 5.6].map((x) => (
@@ -2979,6 +2981,19 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
       const front = b.x - side * (b.wid / 2); // road-facing face
       addBox(0.34, 0.30, b.dep + 0.2, front - side * 0.14, b.hgt - 0.55, b.z); // cornice
       addBox(0.30, 0.95, b.dep + 0.1, front - side * 0.12, 0.48, b.z); // plinth
+      // v52 facade flat slab: pier fin + floor ledge asli geometry me
+      // bahar nikle — texture akeli chapti padhti thi, ab saaya rekha
+      // har bay/floor par padhegi. Merged parts me hi, draw call wahi.
+      const fg = facadeGrid(b.variant);
+      for (let cx = 0; cx <= fg.cols; cx++) {
+        const dz = -b.dep / 2 + fg.colEdges[cx] * b.dep;
+        addBox(0.14, b.hgt - 0.7, 0.18, front - side * 0.04, b.hgt / 2, b.z + dz); // v52 fin patla: cage nahi
+      }
+      for (let ry = 1; ry < fg.rows; ry++) {
+        const ly = b.hgt * (1 - fg.rowEdges[ry]);
+        if (ly < 2.7 || ly > b.hgt - 1.1) continue;
+        addBox(0.12, 0.07, b.dep * 0.98, front - side * 0.03, ly, b.z);
+      }
       // v29 parts facade texture ke asal window grid par: v28 me
       // fixed 2.9/2.7 grid texture ke cols/rows se match nahi karta
       // tha, parts khidkiyon ke upar random padte the. Ab variant ke
@@ -3025,7 +3040,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
             <boxGeometry args={[b.wid, b.hgt, b.dep]} />
             <meshStandardMaterial map={b.tex.map} color="#ccd9e6" emissive="#ffffff"
               emissiveMap={b.tex.emissiveMap} emissiveIntensity={0.92} // v45 lit khidki cream slab kam
-              normalMap={b.tex.normalMap} normalScale={[0.55, 0.55]}
+              normalMap={b.tex.normalMap} normalScale={[0.85, 0.85]} // v52 recess/pier normal tez
               roughnessMap={b.tex.roughnessMap} roughness={1}
               envMapIntensity={0.45} />
           </mesh>
