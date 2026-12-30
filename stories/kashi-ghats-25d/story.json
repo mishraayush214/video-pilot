@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "id": "kashi-ghats-25d",
+    "title": "84 Ghats of Kashi (Cinematic 2.5D)",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 84
+  },
+  "voice": {
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.65,
+    "licence": "MIT, PerTh watermark"
+  },
+  "audio": {
+    "narration": "audio/river-boat/narration.wav",
+    "sfx": "audio/river-boat/sfx.wav",
+    "music": "audio/river-boat/music.wav",
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
+  },
+  "scenes": [
+    {
+      "id": "kashi-ghats-25d-main",
+      "durationSec": 10,
+      "narration": "Ruko! Kashi mein Ganga par kitne ghat hain? Poore 84 ghat! Dashashwamedh par aarti, Manikarnika par moksha, aur Assi par subah ki shanti!",
+      "narrationTts": "रुको! काशी में गंगा पर कितने घाट हैं? पूरे चौरासी घाट! दशाश्वमेध पर आरती, मणिकर्णिका पर मोक्ष, और अस्सी पर सुबह की शांति!",
+      "hookText": "84 GHATS OF KASHI",
+      "renderer": "depth-image",
+      "environment": "river",
+      "lighting": "golden",
+      "camera": {
+        "preset": "kashi-aerial",
+        "distance": 1.0
+      },
+      "actors": [],
+      "effects": {
+        "particles": "dust",
+        "fog": 0.012,
+        "bloom": 0.32
+      },
+      "captionKeywords": [
+        "84",
+        "aarti",
+        "moksha",
+        "shanti"
+      ],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 8.4,
+      "layers": [
+        {
+          "file": "assets/kashi-25d/01-aerial.jpg",
+          "depth": 1.0,
+          "scale": 1.0,
+          "label": "Kashi Vishwanath · Aerial",
+          "zoomFrom": 1.02,
+          "zoomTo": 1.18,
+          "panX": [-14, 12],
+          "panY": [16, -24]
+        },
+        {
+          "file": "assets/kashi-25d/02-dashashwamedh.jpg",
+          "depth": 1.0,
+          "scale": 1.0,
+          "label": "Dashashwamedh Ghat · Ganga Aarti",
+          "zoomFrom": 1.16,
+          "zoomTo": 1.03,
+          "panX": [16, -14],
+          "panY": [-12, 18]
+        },
+        {
+          "file": "assets/kashi-25d/03-manikarnika.jpg",
+          "depth": 1.0,
+          "scale": 1.0,
+          "label": "Manikarnika Ghat · Moksha",
+          "zoomFrom": 1.04,
+          "zoomTo": 1.16,
+          "panX": [-16, 10],
+          "panY": [8, -16]
+        },
+        {
+          "file": "assets/kashi-25d/04-assi.jpg",
+          "depth": 1.0,
+          "scale": 1.0,
+          "label": "Assi Ghat · Sunrise",
+          "zoomFrom": 1.14,
+          "zoomTo": 1.02,
+          "panX": [12, -16],
+          "panY": [-10, 12]
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "claim": "Kashi (Varanasi) traditionally has 84 sacred ghats along the crescent west bank of the Ganga.",
+      "source": "Traditional Kashi pilgrimage canon & Varanasi tourism records"
+    }
+  ]
+}

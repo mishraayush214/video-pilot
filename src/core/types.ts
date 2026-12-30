@@ -31,6 +31,7 @@ export interface CharacterSpec {
   position?: Vec3;
   rotationY?: number;
   scale?: number;
+  headScale?: number;
   expressions?: {atSec: number; expression: 'neutral' | 'smile' | 'scared'}[];
 }
 export interface ActorSpec {
@@ -53,13 +54,22 @@ export interface SceneSpec {
   captionChunkStarts?: number[]; // measured chunk starts (tools/caption-timing.py, v8)
   renderer: '3d' | 'depth-image';
   environment: 'mountain' | 'river' | 'city';
-  lighting: 'golden' | 'dawn' | 'day' | 'dusk' | 'night';
-  camera: {preset: 'hero-arc' | 'river-drift' | 'city-tracking'; distance: number};
+  lighting: 'golden' | 'dawn' | 'day' | 'dusk' | 'night' | 'winter';
+  camera: {preset: 'hero-arc' | 'river-drift' | 'city-tracking' | 'kashi-aerial' | 'kedarnath-drone'; distance: number};
   actors: ActorSpec[];
   characters?: (CharacterSpec & {followLead?: Vec3})[]; // offset from lead actor
   effects: {particles: 'snow' | 'dust' | null; fog: number; bloom: number};
   captionKeywords: string[];
-  layers?: {file: string; depth: number; scale: number}[];
+  layers?: {
+    file: string;
+    depth: number;
+    scale: number;
+    label?: string;
+    zoomFrom?: number;
+    zoomTo?: number;
+    panX?: [number, number];
+    panY?: [number, number];
+  }[];
 }
 export interface Story {
   meta: {id: string; title: string; language: string; fps: number; width: number; height: number; seed: number};

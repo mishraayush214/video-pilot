@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "id": "kedarnath-drone",
+    "title": "Kedarnath Route 3D Drone Guide",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 108
+  },
+  "voice": {
+    "engine": "edge-tts",
+    "voice": "hi-IN-MadhurNeural",
+    "exaggeration": 0.65,
+    "licence": "Microsoft Neural TTS (Edge read-aloud)"
+  },
+  "audio": {
+    "narration": "audio/kedarnath-drone/narration.wav",
+    "sfx": "audio/kedarnath-drone/sfx.wav",
+    "music": "audio/kedarnath-drone/music.wav",
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
+  },
+  "scenes": [
+    {
+      "id": "kedarnath-drone-main",
+      "durationSec": 14,
+      "narration": "Ruko! Kedarnath kaise jaayein? Haridwar se Sonprayag, phir jeep se Gaurikund. Aage 16 km ka trek, ya seedha helicopter! Save kar lo yeh route!",
+      "narrationTts": "रुको! केदारनाथ कैसे जाएँ? हरिद्वार से सोनप्रयाग, फिर जीप से गौरीकुंड। आगे सोलह किलोमीटर का ट्रेक, या सीधा हेलीकॉप्टर! सेव कर लो यह रूट!",
+      "hookText": "KEDARNATH ROUTE IN 3D",
+      "renderer": "3d",
+      "environment": "mountain",
+      "lighting": "winter",
+      "camera": {
+        "preset": "kedarnath-drone",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "suv-four-door",
+          "path": [
+            [0, 0, -6],
+            [0.2, 0, 30]
+          ],
+          "animation": "drive",
+          "scale": 1.0,
+          "paint": "#e84c1e",
+          "rotationY": 0
+        }
+      ],
+      "effects": {
+        "particles": "snow",
+        "fog": 0.015,
+        "bloom": 0.28
+      },
+      "captionKeywords": [
+        "Kedarnath",
+        "Sonprayag",
+        "Gaurikund",
+        "16",
+        "helicopter"
+      ],
+      "voiceStartSec": 0.1,
+      "voiceEndSec": 13.67,
+      "characters": []
+    }
+  ],
+  "facts": [
+    {
+      "claim": "The classic road-and-trek route to Kedarnath Dham runs Haridwar/Rishikesh -> Sonprayag (~210 km) -> Gaurikund (~5 km) -> 16 km trek or helicopter.",
+      "source": "Uttarakhand Tourism & Kedarnath route guide"
+    }
+  ]
+}

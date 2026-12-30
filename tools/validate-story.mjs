@@ -7,8 +7,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const registry = JSON.parse(readFileSync(join(root, 'assets/registry.json'), 'utf8'));
 const byId = new Map(registry.assets.map((a) => [a.id, a]));
 const ENVS = ['mountain', 'river', 'city'];
-const LIGHTING = ['golden', 'dawn', 'day', 'dusk', 'night'];
-const PRESETS = ['hero-arc', 'river-drift', 'city-tracking'];
+const LIGHTING = ['golden', 'dawn', 'day', 'dusk', 'night', 'winter'];
+const PRESETS = ['hero-arc', 'river-drift', 'city-tracking', 'kashi-aerial', 'kedarnath-drone'];
 const RENDERERS = ['3d', 'depth-image'];
 export function validate(story) {
   const errors = [], warnings = [];

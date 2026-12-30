@@ -324,7 +324,7 @@ const Torso: React.FC<{cfg: CharacterConfig; breathe: number}> = ({cfg, breathe}
 };
 
 const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
-  mouthOpen: number}> = ({cfg, blink, expression, mouthOpen}) => {
+  mouthOpen: number; headScale?: number}> = ({cfg, blink, expression, mouthOpen, headScale = 2.04}) => {
   const scared = expression === 'scared';
   const smile = expression === 'smile';
   const eyeScaleY = (scared ? 1.42 : smile ? 0.72 : 1) * (1 - 0.92 * blink); // v22 farak aur bada
@@ -337,7 +337,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const hairSoft = new THREE.Color(hair).lerp(new THREE.Color('#6b4a33'), 0.40).getStyle(); // v55 strand tone saaf alag: kala helmet-mass toote
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
-    <group position={[0, 0.13, 0]} scale={2.04}>{/* v25: chehra aur bada, side/wide me saaf padhe */}
+    <group position={[0, 0.13, 0]} scale={headScale}>{/* default 2.04 for legacy, 1.0 for realistic Route B */}
       {/* Skull + jaw + cheeks + ears: a head, not a ball on a stick. */}
       {/* v37 proportions: khopdi lambi, jabda sankra/aage — side
           profile gol ball kam, brow ridge se aankh baithi lage. */}
@@ -686,6 +686,7 @@ export interface CharacterProps {
   position?: Vec3;
   rotationY?: number;
   scale?: number;
+  headScale?: number;
   expression?: 'neutral' | 'smile' | 'scared';
   /** 0..1 jaw openness for later lip-sync; >0.55 opens a round mouth. */
   mouthOpen?: number;
@@ -693,7 +694,7 @@ export interface CharacterProps {
 
 export const Character: React.FC<CharacterProps> = ({
   config: cfg, animation = 'idle', t, position = [0, 0, 0],
-  rotationY = 0, scale = 1, expression, mouthOpen = 0,
+  rotationY = 0, scale = 1, headScale, expression, mouthOpen = 0,
 }) => {
   const pose = poseFor(animation, t);
   const breathe = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / 3.6));
@@ -759,7 +760,7 @@ export const Character: React.FC<CharacterProps> = ({
               <Mat color={cfg.skin} roughness={0.55} />
             </mesh>
             <group position={[0, 1.47, 0]} rotation={pose.head}>
-              <Head cfg={cfg} blink={blink} expression={expr} mouthOpen={mouthOpen} />
+              <Head cfg={cfg} blink={blink} expression={expr} mouthOpen={mouthOpen} headScale={headScale} />
             </group>
           </group>
         </group>

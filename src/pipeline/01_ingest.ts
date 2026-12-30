@@ -18,7 +18,10 @@ const STOPWORDS = new Set([
   'Someone', 'Morning', 'Evening', 'Night', 'Today', 'Yesterday', 'Tomorrow', 'After', 'Before',
   'Inside', 'Outside', 'Under', 'Above', 'Across', 'Between', 'But', 'And', 'Yet', 'Still',
   'Ruko', 'Suno', 'Dekho', 'Subah', 'Shaam', 'Raat', 'Barf', 'Phir', 'Lekin', 'Bas', 'Ek',
-  'Kashmir', 'Gulmarg', 'Mumbai', 'Varanasi', 'Delhi', 'Ganga', 'India', 'Himalaya',
+  'Pehle', 'Aakhir', 'Poore', 'Yahan', 'Yeh', 'Har', 'Aur', 'Kya', 'Tyre', 'Door', 'Achanak',
+  'Kashmir', 'Gulmarg', 'Mumbai', 'Varanasi', 'Kashi', 'Vishwanath', 'Delhi', 'Ganga', 'India',
+  'Himalaya', 'Dashashwamedh', 'Manikarnika', 'Assi', 'Ghat', 'Ghats', 'Aarti', 'Banaras',
+  'Storm', 'Ever', 'Boatman',
 ]);
 
 function detectLanguage(text: string): 'hinglish' | 'hindi' | 'english' {

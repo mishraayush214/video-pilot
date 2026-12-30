@@ -24,63 +24,88 @@ const upgradeMaterials = (root: THREE.Object3D, paint?: string, keepMap?: boolea
     if (!m || !('roughness' in m)) return;
     const name = (m.name || '').toLowerCase();
     if (name.includes('glass')) {
-      mesh.material = new THREE.MeshPhysicalMaterial({color: '#9fc9dc', roughness: 0.08,
-        metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.0,
-        transparent: true, opacity: 0.26}); // v11 2.5D: driver character dikhe
+      // Deep mirror-tinted automotive glass reflecting the overcast sky & snow.
+      mesh.material = new THREE.MeshPhysicalMaterial({
+        color: '#18222c', roughness: 0.05, metalness: 0.15,
+        clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.85,
+        transparent: true, opacity: 0.62,
+      });
     } else if (name.includes('black')) {
-      // Tyre rubber.
-      mesh.material = new THREE.MeshStandardMaterial({color: '#232527',
-        roughness: 0.9, metalness: 0, envMapIntensity: 0.3});
+      // Matte tyre rubber.
+      mesh.material = new THREE.MeshStandardMaterial({
+        color: '#1c1e22', roughness: 0.88, metalness: 0.05, envMapIntensity: 0.45,
+      });
     } else if (name.includes('gunmetal')) {
-      mesh.material = new THREE.MeshStandardMaterial({color: '#23262a',
-        roughness: 0.7, metalness: 0.1, envMapIntensity: 0.5});
+      mesh.material = new THREE.MeshStandardMaterial({
+        color: '#20242a', roughness: 0.42, metalness: 0.55, envMapIntensity: 1.15,
+      });
     } else if (name.includes('steel')) {
-      mesh.material = new THREE.MeshStandardMaterial({color: '#9aa4ac',
-        roughness: 0.38, metalness: 0.9, envMapIntensity: 1.0});
+      mesh.material = new THREE.MeshStandardMaterial({
+        color: '#b8c4ce', roughness: 0.24, metalness: 0.92, envMapIntensity: 1.4,
+      });
     } else if (name.includes('orange') || name.includes('loot')) {
-      // Muted amber markers only, never a saturated red/orange object.
-      mesh.material = new THREE.MeshStandardMaterial({color: '#6a4a26', roughness: 0.6,
-        emissive: '#4a2f10', emissiveIntensity: 0.25});
+      // Crisp bright headlight/marker accents.
+      mesh.material = new THREE.MeshStandardMaterial({
+        color: '#fff4df', roughness: 0.2,
+        emissive: '#ffe9c2', emissiveIntensity: 2.6, toneMapped: false,
+      });
     } else {
-      // Body paint: dielectric clearcoat over base colour.
-      // Paint drops the source map (olive door texture tinted the paint);
-      // keepMap actors (boat) keep their wood texture under a light tint.
-      const isDoor = (mesh.name || '').includes('door');
+      // Glossy automotive clearcoat paint (uniform across doors & body panels).
       mesh.material = new THREE.MeshPhysicalMaterial({
         map: keepMap ? (m.map ?? null) : null,
-        // v10: flat door slabs face the hemisphere/camera and read a full
-        // shade lighter than the curved body in side shots (v9 city sheet,
-        // 0.8x was not enough). Doors: 0.62x paint, rougher, no clearcoat,
-        // low env so they sit at body value.
-        color: paint ? new THREE.Color(paint).multiplyScalar(isDoor ? 0.94 : 1.0)
-          : (m.map ? '#ffffff' : m.color),
-        roughness: keepMap ? 0.55 : isDoor ? 0.85 : 0.68, metalness: 0,
-        clearcoat: keepMap ? 0.35 : isDoor ? 0 : 0.12, clearcoatRoughness: 0.3,
-        envMapIntensity: keepMap ? 1.1 : isDoor ? 0.15 : 0.38});
+        color: paint ? new THREE.Color(paint) : (m.map ? '#ffffff' : m.color),
+        roughness: keepMap ? 0.52 : 0.22,
+        metalness: keepMap ? 0.0 : 0.16,
+        clearcoat: keepMap ? 0.35 : 1.0,
+        clearcoatRoughness: keepMap ? 0.28 : 0.08,
+        envMapIntensity: keepMap ? 1.0 : 1.45,
+      });
     }
   });
 };
 
+// Layered volumetric snow plumes bursting around front bumper, tyres, and sides.
 const Spray: React.FC<{t: number; color: string}> = ({t, color}) => {
-  const positions = useMemo(() => {
-    const count = 260; const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const side = i % 2 === 0 ? -0.87 : 0.87;
-      const life = (seeded(31, i) + t * 1.6) % 1;
-      arr[i * 3] = side + (seeded(32, i) - 0.5) * 0.5 * life;
-      arr[i * 3 + 1] = 0.06 + life * (0.35 + seeded(33, i) * 0.4);
-      arr[i * 3 + 2] = -2.3 - life * (0.9 + seeded(34, i) * 1.1);
+  const {plumes, flakes} = useMemo(() => {
+    const pCount = 240;
+    const fCount = 160;
+    const pArr = new Float32Array(pCount * 3);
+    const fArr = new Float32Array(fCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const life = (seeded(31, i) + t * 1.4) % 1;
+      // Billow out from the tyres and rear bumper, keeping the door silhouette crisp.
+      const z0 = i < pCount * 0.45 ? 1.5 - seeded(35, i) * 0.9 : -1.2 - seeded(35, i) * 1.2;
+      pArr[i * 3] = side * (1.02 + life * (0.85 + seeded(32, i) * 1.1));
+      pArr[i * 3 + 1] = 0.06 + life * (0.48 + seeded(33, i) * 0.58);
+      pArr[i * 3 + 2] = z0 - life * (1.6 + seeded(34, i) * 2.2);
     }
-    return arr;
+    for (let i = 0; i < fCount; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const life = (seeded(61, i) + t * 2.0) % 1;
+      fArr[i * 3] = side * (1.0 + life * (1.0 + seeded(62, i) * 1.2));
+      fArr[i * 3 + 1] = 0.08 + life * (0.62 + seeded(63, i) * 0.72);
+      fArr[i * 3 + 2] = 1.6 - seeded(65, i) * 3.8 - life * 2.0;
+    }
+    return {plumes: pArr, flakes: fArr};
   }, [t]);
   return (
-    <points>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color={color} size={0.055} map={softDotTexture()} transparent
-        opacity={0.55} depthWrite={false} sizeAttenuation />
-    </points>
+    <group>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[plumes, 3]} />
+        </bufferGeometry>
+        <pointsMaterial color={color} size={0.95} map={softDotTexture()} transparent
+          opacity={0.28} depthWrite={false} sizeAttenuation />
+      </points>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[flakes, 3]} />
+        </bufferGeometry>
+        <pointsMaterial color="#f8fbff" size={0.095} map={softDotTexture()} transparent
+          opacity={0.55} depthWrite={false} sizeAttenuation />
+      </points>
+    </group>
   );
 };
 

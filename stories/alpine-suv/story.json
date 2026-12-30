@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "id": "alpine-suv",
+    "title": "Alpine Snow SUV (Route B Real GLB)",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 19
+  },
+  "voice": {
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.6,
+    "licence": "MIT, PerTh watermark"
+  },
+  "audio": {
+    "narration": "audio/mountain-jeep/narration.wav",
+    "sfx": "audio/mountain-jeep/sfx.wav",
+    "music": "audio/mountain-jeep/music.wav",
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
+  },
+  "scenes": [
+    {
+      "id": "alpine-suv-main",
+      "durationSec": 10,
+      "narration": "Ruko! Gulmarg, subah 6 baje, barf par SUV achanak phisal gayi! Tyre ghumte rahe, gaadi aage badhi hi nahi. Steering ulta ghumaya... nikal gayi!",
+      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — बर्फ़ पर एसयूवी अचानक फिसल गयी! टायर घूमते रहे, गाड़ी आगे बढ़ी ही नहीं। स्टीयरिंग उल्टा घुमाया... निकल गयी!",
+      "hookText": "GULMARG: BARF MEIN PHISLI",
+      "renderer": "3d",
+      "environment": "mountain",
+      "lighting": "winter",
+      "camera": {
+        "preset": "hero-arc",
+        "distance": 1.15
+      },
+      "actors": [
+        {
+          "asset": "suv-four-door",
+          "path": [
+            [0, 0, -4],
+            [0.2, 0, 26]
+          ],
+          "animation": "drive",
+          "scale": 1.0,
+          "paint": "#e84c1e",
+          "rotationY": 0
+        }
+      ],
+      "effects": {
+        "particles": "snow",
+        "fog": 0.016,
+        "bloom": 0.28
+      },
+      "captionKeywords": [
+        "phisal",
+        "nahi",
+        "ulta",
+        "nikal"
+      ],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 7.45,
+      "characters": []
+    }
+  ],
+  "facts": []
+}

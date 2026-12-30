@@ -37,3 +37,22 @@ ffmpeg finishing grade (split-tone, vignette, grain), then runs the QC gate.
 - Narration gate: `narrationTts` must be Devanagari with no Latin letters.
 - QC gate (`tools/qc-video.py`): blank frames = 0, washed check, crop proxy, 1080x1920, audio present, loudness band, SHA256.
 - Free only. No publishing, no secrets, no Muse video generation.
+
+## Cinema Pipeline (Blender 4.2 LTS Default + Three.js Fallback)
+
+```bash
+# Default cinematic Blender 4.2 LTS render (AgX, OIDN, DoF, Motion Blur, Volume Fog)
+node tools/render-video.mjs --story stories/kedarnath-drone/story.json --engine blender
+
+# Legacy Three.js WebGL fallback
+node tools/render-video.mjs --story stories/kedarnath-drone/story.json --engine threejs
+```
+
+### Documentation
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Full engine architecture map & stage health audit
+- [docs/RESEARCH.md](docs/RESEARCH.md) — Verified 2026 research on 3D pipelines, AgX, Hindi TTS & viral hooks
+- [docs/BLENDER_SETUP.md](docs/BLENDER_SETUP.md) — Official Blender 4.2 LTS setup, AgX verification & locked settings
+- [docs/VOICE_GUIDE.md](docs/VOICE_GUIDE.md) — Beat-wise Hindi TTS prosody, pause buffers, EQ/comp & SFX sync
+- [docs/VIRAL_GUIDE.md](docs/VIRAL_GUIDE.md) — Hook formulas for History, What-If & Travel reels
+- [docs/CHECKLIST.md](docs/CHECKLIST.md) — Mandatory pre-upload visual, audio, viral & technical QC checklist
+

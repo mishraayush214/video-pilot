@@ -504,6 +504,11 @@ export const LIGHTING: Record<string, LightingConf> = {
     hemiSky: '#33415e', hemiGround: '#2a2e38', hemi: 0.22,
     rim: [8, 6, 14], rimColor: '#ffd9a0', rimIntensity: 0.5,
     envIntensity: 0.12, fogNear: 16, fogFar: 70},
+  winter: {zenith: '#6b829c', mid: '#9eb3c8', horizon: '#cbd8e5',
+    sun: [12, 16, -6], sunColor: '#f2f7ff', sunIntensity: 2.9,
+    hemiSky: '#bfd2e5', hemiGround: '#dde6ef', hemi: 0.92,
+    rim: [-10, 8, 14], rimColor: '#e8f1fa', rimIntensity: 0.85,
+    envIntensity: 0.82, fogNear: 18, fogFar: 76},
 };
 
 const SkyDome: React.FC<{conf: LightingConf}> = ({conf}) => {
@@ -728,8 +733,8 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
   const snow = useSnowPbr(2, 28);
   return (
   <group>
-    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 14]}>
-      <planeGeometry args={[width, 64]} />
+    <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 36]}>
+      <planeGeometry args={[width, 130]} />
       {snowPbr && snow ? (
         <meshStandardMaterial color={color} map={map}
           normalMap={snow.nor} normalScale={[0.88, 0.88]} // v51
@@ -752,15 +757,15 @@ const Road: React.FC<{color: string; track: string; width?: number; dashes?: boo
         into the frame instead of dissolving into the snowfield. */}
     {berms ? [-1, 1].map((side) => (
       <mesh key={side} receiveShadow castShadow
-        position={[side * (width / 2 + 0.28), -0.10, 14]}
+        position={[side * (width / 2 + 0.28), -0.10, 36]}
         rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.5]}>
-        <cylinderGeometry args={[0.34, 0.34, 64, 10]} />
+        <cylinderGeometry args={[0.34, 0.34, 130, 10]} />
         <meshStandardMaterial color="#d5e2ef" map={map} roughness={0.95} envMapIntensity={0.5} />
       </mesh>
     )) : null}
     {[-0.87, 0.87].map((x) => (
-      <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.035, 14]}>
-        <planeGeometry args={[0.54, 64]} />
+      <mesh key={x} receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.035, 36]}>
+        <planeGeometry args={[0.54, 130]} />
         {/* v51 track solid ribbon tha (snow par neeli patti slab):
             noise map + halki transparency se kinari ghule. */}
         <meshStandardMaterial color={track} map={map}
@@ -2144,36 +2149,27 @@ const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
 
 const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   <>
-    <HdriGate intensity={LIGHTING.golden.envIntensity} />
+    <HdriGate intensity={LIGHTING.winter.envIntensity} />
     <Terrain palette={MOUNTAIN_PALETTE} snowPbr />
-    <Ridge z={62} baseH={9} varH={11} color="#6d87a3" seed={3} />
-    <Ridge z={88} baseH={15} varH={15} color="#93a9bd" seed={7} />
-    {/* v18 tyre-track gehra: road band snow se alag padhe. */}
-    <Road color="#7d9bb6" track="#35597e" berms snowPbr /> {/* v55 sadak band gehra, foreground slab kam */}
-    {/* v13: tall pines out of the camera corridor (|x| <= 11) — hero pines
-        at 6.4-7.9 caused the end-shot canopy wedge in v12.1. */}
-    <GlbScatter asset="snow-pine" seed={seed} count={5} minX={12.6} spreadX={4}
-      zMin={-4} zMax={40} sMin={3.0} sMax={4.2} yFactor={0.95}
+    <Ridge z={54} baseH={14} varH={16} color="#58697c" seed={3} />
+    <Ridge z={78} baseH={22} varH={20} color="#8a9db2" seed={7} />
+    <Road color="#cbd8e6" track="#9cb0c4" berms snowPbr />
+    <GlbScatter asset="snow-pine" seed={seed} count={16} minX={9.6} spreadX={6.8}
+      zMin={-8} zMax={62} sMin={3.8} sMax={5.6} yFactor={0.95}
       castShadow tintJitter />
-    <HeroPines seed={seed + 15} count={9} minX={12.4} spreadX={2.4} snow
-      barkColor="#463322" />
-    <PineForest seed={seed + 40} count={300} minX={12.6} spreadX={24}
-      zMin={-12} zMax={58} sMin={3.5} sMax={7.0} snow barkColor="#463322" />
-    <ShrubBand seed={seed + 55} count={170} minX={11.9} spreadX={2.8} snow />
-    {/* v18 exposed foreground rocks zyada + gehre (pale snow break). */}
-    <Rocks seed={seed + 80} count={155} minX={2.9} spreadX={10} color="#8ba3ba" sMax={0.42} />
-    <DryGrass seed={seed + 95} count={650} minX={2.9} spreadX={2.6}
-      palette={['#8a7f68', '#7d7460', '#968a72', '#a39a86']} />
-    <SnowSaplings seed={seed + 97} />
-    <Cabin position={[-13.5, heightAt(-13.5, 18, 1) - 0.1, 18]} rotationY={0.5} scale={1.6} />
-    <Cabin position={[14, heightAt(14, 28, 1) - 0.1, 28]} rotationY={-0.6} scale={1.9} />
+    <HeroPines seed={seed + 15} count={10} minX={11.8} spreadX={4.0} snow
+      barkColor="#3c352f" />
+    <PineForest seed={seed + 40} count={280} minX={12.4} spreadX={26}
+      zMin={-14} zMax={68} sMin={4.0} sMax={7.8} snow barkColor="#3c352f" />
+    <ShrubBand seed={seed + 55} count={140} minX={12.0} spreadX={3.0} snow />
+    <Rocks seed={seed + 80} count={120} minX={3.2} spreadX={10} color="#76899e" sMax={0.40} />
     <SnowMounds seed={seed} />
     <DriftShadows seed={seed} />
     <IcePatches seed={seed} />
     <SnowSparkle seed={seed} t={t} />
     <SnowBanks seed={seed} />
-    <FogBanks seed={seed + 31} t={t} tint="#f2e2cc" y={0.7} />
-    <Clouds seed={seed} t={t} tint="#f4e4d2" />
+    <FogBanks seed={seed + 31} t={t} tint="#dce6f0" y={0.9} />
+    <Clouds seed={seed} t={t} tint="#e3ecf4" />
     <Birds seed={seed} t={t} />
   </>
 );

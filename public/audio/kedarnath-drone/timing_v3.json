@@ -1,0 +1,79 @@
+{
+  "engine": "edge-tts-beatwise",
+  "mastering": "eq+deess+comp3:1+loudnorm(-14LUFS)",
+  "outputWav": "public/audio/kedarnath-drone/narration_v3.wav",
+  "speechEndSec": 13.269,
+  "totalDurationSec": 13.389,
+  "beats": [
+    {
+      "index": 0,
+      "type": "hook",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+14%",
+      "pitch": "+2Hz",
+      "text": "केदारनाथ? ये तीन गलती मत करना!",
+      "caption": "Ye 3 galti mat karna",
+      "cue": "bass_drop",
+      "startSec": 0.0,
+      "endSec": 2.972,
+      "durationSec": 2.972,
+      "pauseAfterMs": 220
+    },
+    {
+      "index": 1,
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+12%",
+      "pitch": "+0Hz",
+      "text": "पहली, सोनप्रयाग के आगे कार बंद।",
+      "caption": "1. Sonprayag car stop",
+      "cue": "jeep_hum",
+      "startSec": 3.192,
+      "endSec": 5.875,
+      "durationSec": 2.683,
+      "pauseAfterMs": 180
+    },
+    {
+      "index": 2,
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+12%",
+      "pitch": "+0Hz",
+      "text": "दूसरी, बिना हेलीकॉप्टर बुकिंग आना।",
+      "caption": "2. Heli booking miss",
+      "cue": "helicopter",
+      "startSec": 6.055,
+      "endSec": 8.63,
+      "durationSec": 2.575,
+      "pauseAfterMs": 180
+    },
+    {
+      "index": 3,
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+6%",
+      "pitch": "-2Hz",
+      "text": "तीसरी सबसे खतरनाक — शाम को सोलह किलोमीटर ट्रेक!",
+      "caption": "3. Late 16km trek",
+      "cue": "temple_bell",
+      "startSec": 8.81,
+      "endSec": 12.22,
+      "durationSec": 3.409,
+      "pauseAfterMs": 260
+    },
+    {
+      "index": 4,
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+12%",
+      "pitch": "+1Hz",
+      "text": "सेव कर लो!",
+      "caption": "Save kar lo!",
+      "cue": "loop_whoosh",
+      "startSec": 12.48,
+      "endSec": 13.269,
+      "durationSec": 0.79,
+      "pauseAfterMs": 120
+    }
+  ]
+}

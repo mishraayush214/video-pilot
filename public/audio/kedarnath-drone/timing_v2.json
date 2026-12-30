@@ -1,0 +1,79 @@
+{
+  "engine": "edge-tts-beatwise",
+  "mastering": "eq+deess+comp3:1+loudnorm(-14LUFS)",
+  "outputWav": "public/audio/kedarnath-drone/narration_v2.wav",
+  "speechEndSec": 27.456,
+  "totalDurationSec": 27.706,
+  "beats": [
+    {
+      "index": 0,
+      "type": "hook",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+10%",
+      "pitch": "+2Hz",
+      "text": "केदारनाथ जाना है? ये तीन गलती मत करना!",
+      "caption": "Ye 3 galti mat karna",
+      "cue": "bass_drop",
+      "startSec": 0.0,
+      "endSec": 4.992,
+      "durationSec": 4.992,
+      "pauseAfterMs": 380
+    },
+    {
+      "index": 1,
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+2%",
+      "pitch": "+0Hz",
+      "text": "पहली — सोनप्रयाग के बाद अपनी गाड़ी ले जाना मना है।",
+      "caption": "1. Sonprayag car stop",
+      "cue": "jeep_hum",
+      "startSec": 5.372,
+      "endSec": 10.364,
+      "durationSec": 4.992,
+      "pauseAfterMs": 260
+    },
+    {
+      "index": 2,
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+3%",
+      "pitch": "+0Hz",
+      "text": "दूसरी — बिना ऑनलाइन रजिस्ट्रेशन और हेलीकॉप्टर बुकिंग के निकल जाना।",
+      "caption": "2. Heli booking miss",
+      "cue": "helicopter",
+      "startSec": 10.624,
+      "endSec": 16.72,
+      "durationSec": 6.096,
+      "pauseAfterMs": 260
+    },
+    {
+      "index": 3,
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "-4%",
+      "pitch": "-2Hz",
+      "text": "और तीसरी सबसे खतरनाक — दोपहर के बाद सोलह किलोमीटर का ट्रेक शुरू करना!",
+      "caption": "3. Late 16km trek",
+      "cue": "temple_bell",
+      "startSec": 16.98,
+      "endSec": 23.892,
+      "durationSec": 6.912,
+      "pauseAfterMs": 420
+    },
+    {
+      "index": 4,
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+2%",
+      "pitch": "+1Hz",
+      "text": "सेव कर लो, वरना ट्रिप बेकार!",
+      "caption": "Save kar lo!",
+      "cue": "loop_whoosh",
+      "startSec": 24.312,
+      "endSec": 27.456,
+      "durationSec": 3.144,
+      "pauseAfterMs": 250
+    }
+  ]
+}

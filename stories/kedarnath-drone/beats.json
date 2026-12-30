@@ -1,0 +1,56 @@
+{
+  "title": "Kedarnath Viral 3-Galti Hook — 14s Tight Reel",
+  "targetDurationSec": 14.0,
+  "beats": [
+    {
+      "type": "hook",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+14%",
+      "pitch": "+2Hz",
+      "pause_ms": 220,
+      "cue": "bass_drop",
+      "tts": "केदारनाथ? ये तीन गलती मत करना!",
+      "caption": "Ye 3 galti mat karna"
+    },
+    {
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+12%",
+      "pitch": "+0Hz",
+      "pause_ms": 180,
+      "cue": "jeep_hum",
+      "tts": "पहली, सोनप्रयाग के आगे कार बंद।",
+      "caption": "1. Sonprayag car stop"
+    },
+    {
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+12%",
+      "pitch": "+0Hz",
+      "pause_ms": 180,
+      "cue": "helicopter",
+      "tts": "दूसरी, बिना हेलीकॉप्टर बुकिंग आना।",
+      "caption": "2. Heli booking miss"
+    },
+    {
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+6%",
+      "pitch": "-2Hz",
+      "pause_ms": 260,
+      "cue": "temple_bell",
+      "tts": "तीसरी सबसे खतरनाक — शाम को सोलह किलोमीटर ट्रेक!",
+      "caption": "3. Late 16km trek"
+    },
+    {
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+12%",
+      "pitch": "+1Hz",
+      "pause_ms": 120,
+      "cue": "loop_whoosh",
+      "tts": "सेव कर लो!",
+      "caption": "Save kar lo!"
+    }
+  ]
+}

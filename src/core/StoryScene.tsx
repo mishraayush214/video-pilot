@@ -96,10 +96,30 @@ const CITY_10S: CamShot[] = VEHICLE_10S.map((s, i) => {
   return {...s, fov: s.fov - 2};
 });
 
+// Sweeping Kashi aerial drone -> smooth zoom into Dashashwamedh Ghat ->
+// slight pull-back & transition into Manikarnika -> Assi Ghat sunrise glide.
+const KASHI_AERIAL_10S: CamShot[] = [
+  {until: 0.22, az: [132, 118], r: [24.0, 15.0], h: [14.5, 8.2], look: [-2.0, 1.8, 3.0], fov: 50, ease: 'inOut'},
+  {until: 0.48, az: [118, 96], r: [15.0, 7.4], h: [8.2, 2.3], look: [-1.2, 1.5, 1.2], fov: 46, ease: 'out'},
+  {until: 0.72, az: [96, 62], r: [7.4, 12.8], h: [2.3, 6.2], look: [-0.8, 1.6, 2.2], fov: 47, ease: 'inOut'},
+  {until: 1.01, az: [62, 140], r: [12.8, 7.2], h: [6.2, 1.8], look: [0.0, 1.5, 0.8], fov: 46, ease: 'inOut'},
+];
+
+// Sweeping 3D drone flight for Kedarnath route:
+// high aerial valley dive -> low dynamic chase -> sweeping side orbit -> soaring pullback reveal.
+const KEDARNATH_DRONE_10S: CamShot[] = [
+  {until: 0.25, az: [152, 142], r: [18.5, 11.8], h: [12.5, 4.4], look: [0.0, 1.4, 1.5], fov: 50, ease: 'inOut'},
+  {until: 0.50, az: [142, 140], r: [11.8, 11.4], h: [4.4, 2.2], look: [0.0, 1.25, 0.0], fov: 50, ease: 'track'},
+  {until: 0.75, az: [140, 152], r: [11.4, 14.5], h: [2.2, 9.8], look: [0.0, 1.4, 1.5], fov: 50, ease: 'inOut'},
+  {until: 1.01, az: [152, 160], r: [14.5, 16.0], h: [9.8, 11.8], look: [0.0, 1.6, 2.0], fov: 52, ease: 'inOut'},
+];
+
 const PRESETS: Record<string, CamShot[]> = {
   'hero-arc': VEHICLE_10S,
   'river-drift': RIVER_10S,
   'city-tracking': CITY_10S,
+  'kashi-aerial': KASHI_AERIAL_10S,
+  'kedarnath-drone': KEDARNATH_DRONE_10S,
 };
 
 const easeK = (ease: CamShot['ease'], x: number) => {
@@ -163,6 +183,7 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
         return (
           <Character key={i} config={c.config} animation={c.animation} t={t}
             expression={expr}
+            headScale={c.headScale}
             mouthOpen={t > (scene.voiceStartSec ?? 0) && t < (scene.voiceEndSec ?? 8)
               ? 0.16 + 0.13 * Math.abs(Math.sin(t * 7.3)) : 0}
             position={c.followLead ? [lead[0] + c.followLead[0], lead[1] + c.followLead[1], lead[2] + c.followLead[2]] : (c.position ?? [0, 0, 0])}
@@ -192,23 +213,152 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
   );
 };
 
-// Hybrid depth-parallax renderer: image layers move by depth (story data).
-// Generated images stay local; they are never pushed to the public repo.
+// Cinematic 2.5D multi-shot renderer: smooth Ken Burns camera push/pull &
+// parallax pan, silky cross-dissolve transitions, drifting golden embers/mist,
+// volumetric warm light sweep, vignette, and per-shot location badges.
+const EMBERS = Array.from({length: 28}, (_, i) => {
+  const s = (k: number) => {
+    const x = Math.sin((i * 93.7 + k * 41.3)) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  return {
+    x: s(1) * 100,
+    y0: s(2) * 110,
+    size: 4 + s(3) * 10,
+    speed: 6 + s(4) * 14,
+    swayAmp: 12 + s(5) * 28,
+    swayFreq: 0.4 + s(6) * 0.9,
+    phase: s(7) * Math.PI * 2,
+    alpha: 0.28 + s(8) * 0.45,
+    hue: s(9) > 0.35 ? '#ffd480' : '#ffaa44',
+  };
+});
+
 const DepthScene: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
 ({scene, localFrame, fps}) => {
-  const progress = Math.min(1, localFrame / fps / scene.durationSec);
-  const pan = (easeInOut(progress) - 0.5) * 2;
+  const layers = scene.layers ?? [];
+  const t = localFrame / fps;
+  const totalDur = Math.max(0.1, scene.durationSec);
+  const count = Math.max(1, layers.length);
+  const segDur = totalDur / count;
+  const fadeDur = Math.min(0.65, segDur * 0.18);
+
+  const activeIdx = Math.min(count - 1, Math.floor(t / segDur));
+  const activeLayer = layers[activeIdx];
+  const activeLocalT = t - activeIdx * segDur;
+  const badgeOpacity = Math.min(
+    1,
+    activeLocalT / 0.35,
+    Math.max(0, (segDur - activeLocalT) / 0.35),
+  );
+
+  // Warm atmospheric light ray sweep across the whole frame.
+  const rayX = -30 + (t / totalDur) * 160;
+
   return (
-    <AbsoluteFill style={{backgroundColor: '#101820', overflow: 'hidden'}}>
-      {(scene.layers ?? []).map((layer, i) => {
-        const shift = pan * 46 * layer.depth;
-        const zoom = layer.scale * (1 + progress * 0.05 * layer.depth);
+    <AbsoluteFill style={{backgroundColor: '#0b0e16', overflow: 'hidden'}}>
+      {layers.map((layer, i) => {
+        const start = i * segDur;
+        const end = start + segDur;
+        // Extend layer visibility across adjacent fade window for silky dissolves.
+        if (t < start - fadeDur || t > end + fadeDur) return null;
+        const localK = Math.min(1, Math.max(0, (t - start) / segDur));
+        const eased = easeInOut(localK);
+        const z0 = layer.zoomFrom ?? (i % 2 === 0 ? 1.04 : 1.18);
+        const z1 = layer.zoomTo ?? (i % 2 === 0 ? 1.18 : 1.04);
+        const zoom = layer.scale * (z0 + (z1 - z0) * eased);
+        const px0 = layer.panX ? layer.panX[0] : (i % 2 === 0 ? -18 : 18);
+        const px1 = layer.panX ? layer.panX[1] : (i % 2 === 0 ? 18 : -18);
+        const py0 = layer.panY ? layer.panY[0] : (i % 2 === 0 ? 10 : -12);
+        const py1 = layer.panY ? layer.panY[1] : (i % 2 === 0 ? -14 : 10);
+        const tx = px0 + (px1 - px0) * eased;
+        const ty = py0 + (py1 - py0) * eased;
+
+        let opacity = 1;
+        if (i > 0 && t < start + fadeDur) {
+          opacity = Math.min(1, Math.max(0, (t - (start - fadeDur)) / (fadeDur * 2)));
+          opacity = easeInOut(opacity);
+        }
         return (
-          <Img key={i} src={staticFile(layer.file)}
-            style={{position: 'absolute', width: '100%', height: '100%', objectFit: 'cover',
-              transform: `translateX(${shift}px) scale(${zoom})`}} />
+          <Img
+            key={i}
+            src={staticFile(layer.file)}
+            style={{
+              position: 'absolute',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              opacity,
+              transform: `translate3d(${tx}px, ${ty}px, 0) scale(${zoom})`,
+              filter: 'contrast(1.06) saturate(1.10)',
+            }}
+          />
         );
       })}
+
+      {/* Volumetric warm light sweep */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        background: `linear-gradient(125deg, transparent ${rayX - 28}%, rgba(255, 210, 130, 0.10) ${rayX}%, transparent ${rayX + 26}%)`,
+        mixBlendMode: 'screen',
+      }} />
+
+      {/* Drifting golden embers / diya bokeh particles */}
+      <div style={{position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden'}}>
+        {EMBERS.map((e, i) => {
+          const y = ((e.y0 - t * e.speed) % 115 + 115) % 115 - 8;
+          const x = e.x + Math.sin(t * e.swayFreq + e.phase) * (e.swayAmp / 10);
+          return (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: `${x}%`,
+                top: `${y}%`,
+                width: e.size,
+                height: e.size,
+                borderRadius: '50%',
+                background: `radial-gradient(circle, ${e.hue} 0%, rgba(255,180,70,0.2) 55%, rgba(255,180,70,0) 100%)`,
+                opacity: e.alpha * (0.65 + 0.35 * Math.sin(t * 2.4 + e.phase)),
+                filter: 'blur(0.8px)',
+              }}
+            />
+          );
+        })}
+      </div>
+
+      {/* Subtle cinematic top/bottom vignette for caption legibility */}
+      <div style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        background: 'linear-gradient(180deg, rgba(6,10,18,0.42) 0%, rgba(6,10,18,0) 24%, rgba(6,10,18,0) 62%, rgba(6,10,18,0.68) 100%)',
+      }} />
+
+      {/* Minimal sleek location badge for the current ghat */}
+      {activeLayer?.label ? (
+        <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'flex-start', paddingTop: 84, paddingLeft: 56}}>
+          <div style={{
+            opacity: badgeOpacity,
+            fontFamily: "'Montserrat', 'Poppins', Arial, sans-serif",
+            fontWeight: 700,
+            fontSize: 28,
+            letterSpacing: 3,
+            textTransform: 'uppercase',
+            color: '#ffe8b8',
+            backgroundColor: 'rgba(10, 14, 22, 0.56)',
+            borderLeft: '4px solid #ffd84d',
+            borderRadius: '0 10px 10px 0',
+            padding: '10px 22px',
+            backdropFilter: 'blur(6px)',
+            textShadow: '0 2px 6px rgba(0,0,0,0.8)',
+          }}>
+            {activeLayer.label}
+          </div>
+        </AbsoluteFill>
+      ) : null}
     </AbsoluteFill>
   );
 };
@@ -284,49 +434,43 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
   // Exactly one highlighted keyword per chunk (first match only).
   const kwIdx = shown.findIndex((w) => scene.captionKeywords.some(
     (k) => w.toLowerCase().replace(/[^a-z0-9]/g, '') === k.toLowerCase()));
-  // Viral Reel caption bar: 76 px bold, lower-third safe zone (~70% height,
-  // below hero subject and above bottom 20% social UI), crisp dark pill + accent keyword.
+  // Clean single-track viral caption: bold white text, strong black shadow,
+  // ZERO opaque black box and ZERO yellow border.
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1350}}>
+    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1380}}>
       <div style={{
         fontFamily: "'Montserrat', 'Poppins', 'Arial Black', Arial, sans-serif",
-        fontWeight: 900, fontSize: 74, lineHeight: 1.15, textAlign: 'center',
+        fontWeight: 900, fontSize: 80, lineHeight: 1.12, textAlign: 'center',
         color: '#ffffff', maxWidth: 940, letterSpacing: -0.5,
+        textTransform: 'uppercase',
         transform: `scale(${pop})`, opacity: fadeOut,
-        backgroundColor: 'rgba(10, 14, 22, 0.68)',
-        border: '1.5px solid rgba(255, 255, 255, 0.14)',
-        borderRadius: 22, padding: '12px 30px',
-        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
-        textShadow: '0 3px 8px rgba(0, 0, 0, 0.9)'}}>
-        {shown.map((w, i) => (
-          <span key={i} style={{color: i === kwIdx
-            ? ['#ffd84d', '#4de3ff', '#ff7ad9', '#7dff6a'][active % 4] : '#ffffff'}}>{w}{' '}</span>
+        WebkitTextStroke: '3px rgba(0, 0, 0, 0.88)',
+        textShadow: '0 6px 18px rgba(0, 0, 0, 0.95), 0 2px 4px rgba(0, 0, 0, 1.0)'}}>
+        {shown.slice(0, 3).map((w, i) => (
+          <span key={i} style={{color: i === kwIdx ? '#ffd84d' : '#ffffff'}}>{w}{' '}</span>
         ))}
       </div>
     </AbsoluteFill>
   );
 };
 
-// Frame-1 hook text: punchy upper-third badge for the first 2.5 s, pop-in, fade out 2.3-2.5 s.
+// Single text rule: only render HookText when scene has no caption narration.
 const HookText: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
 ({scene, localFrame, fps}) => {
   const t = localFrame / fps;
-  if (!scene.hookText || t >= 2.5) return null;
-  const pop = 1 + 0.22 * Math.max(0, 1 - t / 0.15);
-  const opacity = t > 2.3 ? Math.max(0, (2.5 - t) / 0.2) : 1;
+  if (!scene.hookText || scene.narration || t >= 2.2) return null;
+  const pop = 1 + 0.18 * Math.max(0, 1 - t / 0.14);
+  const opacity = t > 2.0 ? Math.max(0, (2.2 - t) / 0.2) : 1;
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 150}}>
+    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 220}}>
       <div style={{
         fontFamily: "'Montserrat', 'Poppins', 'Arial Black', Arial, sans-serif",
-        fontWeight: 900, fontSize: 76, lineHeight: 1.08, textAlign: 'center',
+        fontWeight: 900, fontSize: 82, lineHeight: 1.08, textAlign: 'center',
         color: '#ffffff', maxWidth: 920, textTransform: 'uppercase', letterSpacing: 0.5,
         transform: `scale(${pop})`, opacity,
-        backgroundColor: 'rgba(10, 14, 22, 0.80)',
-        border: '2px solid rgba(255, 216, 77, 0.72)',
-        borderRadius: 20, padding: '14px 32px',
-        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.60)',
-        textShadow: '0 4px 12px rgba(0, 0, 0, 0.9)'}}>
-        {scene.hookText}
+        WebkitTextStroke: '3px rgba(0, 0, 0, 0.88)',
+        textShadow: '0 6px 18px rgba(0, 0, 0, 0.95)'}}>
+        {scene.hookText.split(/\s+/).slice(0, 3).join(' ')}
       </div>
     </AbsoluteFill>
   );
