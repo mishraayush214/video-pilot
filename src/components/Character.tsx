@@ -372,8 +372,8 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       {/* Eyes with iris/pupil/highlight; blink scales the eye group. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.044, 0.014, 0.096]} scale={[1, eyeScaleY, 1]}>
-          <Ball pos={[0, 0, 0]} radii={[0.0195, 0.0215, 0.010]} color="#f6f1e8" roughness={0.25} />
-          <Ball pos={[0, 0.001, 0.006]} radii={[0.0118, 0.0138, 0.006]} color="#3a2417" roughness={0.2} />
+          <Ball pos={[0, 0, 0]} radii={[0.0172, 0.0192, 0.010]} color="#f6f1e8" roughness={0.25} /> // v57 aankh sankri, googly kam
+          <Ball pos={[0, 0.001, 0.006]} radii={[0.0104, 0.0122, 0.006]} color="#3a2417" roughness={0.2} />
           <Ball pos={[0, 0.001, 0.01]} radii={[0.0064, 0.0076, 0.003]} color="#120c09" roughness={0.15} />
           <Ball pos={[0.005, 0.008, 0.012]} radii={[0.004, 0.004, 0.002]} color="#ffffff" roughness={0.1} />
         </group>
@@ -415,11 +415,11 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
         // v35 brow tapered: andar mota, bahar patla nok — slab nahi.
         <group key={s}>
           <Box pos={[s * 0.028, scared ? 0.084 : smile ? 0.068 : 0.058, 0.102]}
-            size={[0.036, 0.013, 0.014]} color={hair} radius={0.005} // v53 brow patli
+            size={[0.034, 0.0105, 0.013]} color={hair} radius={0.004} // v57 brow aur patli
             rotation={[0, -s * 0.14, s * (scared ? -0.62 : smile ? -0.16 : -0.04)]}
             roughness={0.7} />
           <Box pos={[s * 0.058, scared ? 0.072 : smile ? 0.066 : 0.060, 0.098]}
-            size={[0.034, 0.011, 0.013]} color={hair} radius={0.004}
+            size={[0.032, 0.009, 0.012]} color={hair} radius={0.0035}
             rotation={[0, -s * 0.30, s * (scared ? -0.30 : smile ? -0.34 : -0.18)]}
             roughness={0.7} />
         </group>
@@ -515,7 +515,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           {/* v39 dome chapta (helmet gumbad kam) + teen strand
               ridge: smooth gola toote, baal ki lakeer padhe. */}
           {/* v45 dome patla/sankra: helmet-mass kam, top unchai lagbhag wahi. */}
-          <Ball pos={[0.006, 0.074, -0.052]} radii={[0.079, 0.054, 0.091]} color={hair} roughness={0.72} rotation={[0.10, 0, -0.07]} />
+          <Ball pos={[0.006, 0.074, -0.052]} radii={[0.074, 0.049, 0.086]} color={hair} roughness={0.72} rotation={[0.10, 0, -0.07]} /> {/* v57 dome sankra/chapta, helmet-mass kam */}
           {/* v53 dome ke upar alag-alag strand clump (gap + tone farak):
               ek smooth helmet-mass ki jagah baal ke guchhe padhen. */}
           {[[-0.058, 0.128, 0.030, 0.30], [-0.020, 0.144, 0.012, 0.10],
@@ -523,23 +523,23 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             [-0.042, 0.134, -0.058, 0.22], [0.004, 0.148, -0.052, 0.02],
             [0.048, 0.130, -0.072, -0.20]].map(([x, y, z, rz], i) => (
             <Ball key={`clump${i}`} pos={[x, y, z]}
-              radii={[0.024, 0.010, 0.044]} color={i % 2 ? hairSoft : hair}
+              radii={[0.018, 0.008, 0.038]} color={i % 2 ? hairSoft : hair} // v57 clump patla
               roughness={0.58} rotation={[0.34, x * 1.7, rz]} />
           ))}
           {/* v40 hairline tuft: seedhi band/helmet kinara toote,
               har tuft ki unchai alag, maathe par baal padhe. */}
           {[-0.062, -0.032, 0, 0.032, 0.062].map((x, i) => (
             <Ball key={`tuft${i}`} pos={[x, 0.108 - (i % 2) * 0.012 - Math.abs(i - 2) * 0.004, 0.070]}
-              radii={[0.027, 0.021, 0.030]} color={i % 2 ? hairSoft : hair}
+              radii={[0.020, 0.015, 0.025]} color={i % 2 ? hairSoft : hair} // v57 tuft chhota
               roughness={0.62} rotation={[0.35, x * 2.2, x * 1.4]} />
           ))}
           {[-0.062, -0.031, 0, 0.031, 0.062].map((x, i) => (
             <Ball key={`strand${i}`} pos={[x, 0.136 - Math.abs(i - 2) * 0.008, -0.010]}
-              radii={[0.019, 0.014, 0.088]} color={i % 2 ? hairSoft : hair}
+              radii={[0.014, 0.010, 0.082]} color={i % 2 ? hairSoft : hair} // v57 strand patli
               roughness={0.42} rotation={[0.22, x * 1.6, 0]} />
           ))}
-          <Ball pos={[-0.034, 0.158, 0.002]} radii={[0.056, 0.028, 0.086]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} />
-          <Ball pos={[0.044, 0.142, -0.040]} radii={[0.050, 0.026, 0.078]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
+          <Ball pos={[-0.034, 0.152, 0.002]} radii={[0.044, 0.020, 0.078]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} /> {/* v57 sweep slab patla */}
+          <Ball pos={[0.044, 0.138, -0.040]} radii={[0.040, 0.019, 0.070]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
           {[-1, 1].map((s) => (
             // v26 side hair peeche/chhota: profile me gaal/kaan dhake nahi.
             <Ball key={s} pos={[s * 0.090, 0.040, -0.052]} radii={[0.024, 0.038, 0.046]}
@@ -548,8 +548,8 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <Ball pos={[0, 0.048, -0.084]} radii={[0.089, 0.074, 0.040]} color={hair} roughness={0.68} />
           {/* v38 asymmetric sweep: ek taraf uncha, dusri taraf neeche
               dhalaan — helmet gumbad ki gol simetri toote. */}
-          <Ball pos={[-0.078, 0.096, 0.014]} radii={[0.028, 0.034, 0.054]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
-          <Ball pos={[0.082, 0.072, -0.010]} radii={[0.025, 0.029, 0.050]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
+          <Ball pos={[-0.076, 0.096, 0.014]} radii={[0.022, 0.028, 0.048]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
+          <Ball pos={[0.080, 0.072, -0.010]} radii={[0.020, 0.024, 0.045]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
           {/* v42 fringe Box band gaya (helmet kinara ki sabse saaf
               nishani): teen sweep clump, beech maang-gap, unchai
               alag — maathe par baal ki disha padhe, patti nahi.
@@ -558,7 +558,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             <group>
               {[[-0.052, 0.118, 0.30], [0.0, 0.128, 0.06], [0.052, 0.114, -0.22]].map(([x, y, rz], i) => (
                 <Ball key={`fr${i}`} pos={[x, y, 0.062]}
-                  radii={[0.036, 0.017, 0.034]} color={i === 1 ? hairSoft : hair}
+                  radii={[0.029, 0.013, 0.030]} color={i === 1 ? hairSoft : hair} // v57 fringe patla
                   roughness={0.72} rotation={[0.42, x * 1.8, rz]} />
               ))}
             </group>
@@ -567,7 +567,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             <group>
               {[[-0.058, 0.122, 0.38], [-0.006, 0.134, 0.10], [0.050, 0.126, -0.30]].map(([x, y, rz], i) => (
                 <Ball key={`fr${i}`} pos={[x, y, 0.058]}
-                  radii={[0.038, 0.016, 0.034]} color={i === 1 ? hairSoft : hair}
+                  radii={[0.030, 0.012, 0.030]} color={i === 1 ? hairSoft : hair}
                   roughness={0.72} rotation={[0.46, x * 1.8, rz]} />
               ))}
             </group>
@@ -576,7 +576,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             <group>
               {[-0.066, -0.033, 0, 0.033, 0.066].map((x, i) => (
                 <Ball key={x} pos={[x, 0.114 - Math.abs(i - 2) * 0.008, 0.068]}
-                  radii={[0.032, 0.026, 0.034]} color={hair} roughness={0.68} />
+                  radii={[0.025, 0.019, 0.029]} color={hair} roughness={0.68} />
               ))}
             </group>
           ) : null}

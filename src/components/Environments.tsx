@@ -145,12 +145,12 @@ const noiseTexture = (repeat: [number, number]) => canvasTexture((ctx, size) => 
   blotches(ctx, size, 61, ['rgba(126,152,186,0.07)', 'rgba(255,255,255,0.09)'], 240);
   for (let i = 0; i < 340; i++) { // wind-packed drift streak, gol patch nahi
     const x = seeded(i, 71) * size, y = seeded(i, 73) * size;
-    const len = 26 + seeded(i, 79) * 64, bend = (seeded(i, 83) - 0.5) * 9;
+    const len = 20 + seeded(i, 79) * 84, bend = (seeded(i, 83) - 0.5) * 22; // v57 drift bend irregular, sheet-band toote
     ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.10)'
       : 'rgba(132,160,194,0.07)';
     ctx.lineWidth = 2.2 + seeded(i, 89) * 3.4;
     ctx.beginPath(); ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4);
+    ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * (seeded(i, 91) - 0.5) * 1.6);
     ctx.stroke();
   }
   for (let i = 0; i < 6200; i++) { // v27 fine grain layer
@@ -352,7 +352,7 @@ const stonePbr = (): PbrSet => pbrSet([12, 0.5], 2.2, (d, hgt, rgh, size) => {
   // sabse dikhti thi), har block ka apna halka tint, kuch joint
   // gayab/halke, groove contrast kam — eent-grid ki jagah purana
   // patthar course padhe.
-  const rowW = [1.18, 0.82, 1.05, 0.74, 1.22, 0.88, 1.0, 0.96];
+  const rowW = [1.34, 0.68, 1.12, 0.60, 1.42, 0.78, 1.06, 0.86]; // v57 row unchai farak aur bada, band regular kam
   const rowSum = rowW.reduce((a, b) => a + b, 0);
   let ry = 0;
   for (let r = 0; r < rowW.length; r++) {
@@ -365,8 +365,8 @@ const stonePbr = (): PbrSet => pbrSet([12, 0.5], 2.2, (d, hgt, rgh, size) => {
       const x = off + cx * size / 2 + (seeded(r * 7 + cx, 233) - 0.5) * 44;
       const bw = size / 2;
       const bt = seeded(r * 13 + cx * 3, 235); // per-block tint farak
-      d.fillStyle = bt > 0.66 ? 'rgba(112,86,54,0.07)'
-        : bt > 0.33 ? 'rgba(255,242,216,0.05)' : 'rgba(140,110,74,0.03)';
+      d.fillStyle = bt > 0.66 ? 'rgba(104,78,48,0.11)'
+        : bt > 0.33 ? 'rgba(255,242,216,0.08)' : 'rgba(140,110,74,0.05)'; // v57 block tint farak tez
       d.fillRect(x, ry, bw, rh);
       if (seeded(r * 17 + cx, 237) < 0.18) continue; // kuch joint gayab
       const ja = 0.06 + seeded(r * 19 + cx, 239) * 0.07;
@@ -374,18 +374,23 @@ const stonePbr = (): PbrSet => pbrSet([12, 0.5], 2.2, (d, hgt, rgh, size) => {
       hgt.fillStyle = 'rgba(60,60,60,0.55)'; hgt.fillRect(x, ry, 5, rh);
       rgh.fillStyle = 'rgba(244,244,244,0.6)'; rgh.fillRect(x, ry, 5, rh);
     }
-    d.fillStyle = 'rgba(84,64,42,0.10)'; d.fillRect(0, ry, size, 3);
-    d.fillStyle = 'rgba(255,244,220,0.08)'; d.fillRect(0, ry + 3, size, 2);
+    // v57 groove seedhi poori line nahi: tukdo me, alpha har row alag.
+    const ga = 0.05 + seeded(r, 247) * 0.09;
+    for (let gx = 0; gx < size; gx += 64) {
+      if (seeded(r * 31 + gx, 249) < 0.22) continue;
+      d.fillStyle = `rgba(84,64,42,${ga})`; d.fillRect(gx, ry, 64, 3);
+      d.fillStyle = 'rgba(255,244,220,0.07)'; d.fillRect(gx, ry + 3, 64, 2);
+    }
     hgt.fillStyle = 'rgba(55,55,55,0.6)'; hgt.fillRect(0, ry, size, 5);
     rgh.fillStyle = 'rgba(246,246,246,0.6)'; rgh.fillRect(0, ry, size, 5);
     ry += rh;
   }
   // Upar se behte damp streak: grid ke upar se guzre, banding toote.
-  for (let i = 0; i < 26; i++) {
-    const x = seeded(i, 241) * size, w = 6 + seeded(i, 243) * 22;
+  for (let i = 0; i < 40; i++) { // v57 damp streak zyada/chauda, grid dhake
+    const x = seeded(i, 241) * size, w = 8 + seeded(i, 243) * 34;
     const len = size * (0.35 + seeded(i, 245) * 0.65);
     const g = d.createLinearGradient(0, 0, 0, len);
-    g.addColorStop(0, 'rgba(96,78,54,0.16)'); g.addColorStop(1, 'rgba(96,78,54,0)');
+    g.addColorStop(0, 'rgba(96,78,54,0.20)'); g.addColorStop(1, 'rgba(96,78,54,0)');
     d.fillStyle = g; d.fillRect(x, 0, w, len);
   }
   blotches(d, size, 199, ['rgba(120,94,62,0.20)', 'rgba(255,246,226,0.14)'], 100);
@@ -414,30 +419,30 @@ const shutterPbr = () => pbrFromHeight((ctx, size) => {
 // leher height se normal+rough, suraj ki chamak tooti hui padhe.
 const waterPbr = () => pbrFromHeight((ctx, size) => {
   ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 620; i++) { // v57 leher stroke kam, graphic sheet toote
     const y = seeded(i, 501) * size, x = seeded(i, 503) * size;
     const len = 26 + seeded(i, 507) * 90, bend = (seeded(i, 509) - 0.5) * 10;
     const v = 92 + Math.floor(seeded(i, 511) * 84);
-    ctx.strokeStyle = `rgba(${v},${v},${v},0.55)`;
-    ctx.lineWidth = 3 + seeded(i, 513) * 7;
+    ctx.strokeStyle = `rgba(${v},${v},${v},0.40)`;
+    ctx.lineWidth = 5 + seeded(i, 513) * 10; // v57 chauda naram, patli lakeer nahi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + len / 2, y + bend, x + len, y + bend * 0.4);
     ctx.stroke();
   }
   blotches(ctx, size, 521, ['rgba(96,96,96,0.35)', 'rgba(168,168,168,0.35)'], 160);
-}, [6, 22], {strength: 2.2, roughLo: 0.14, roughHi: 0.50}); // v55 leher fine: badi graphic band toote
+}, [4.5, 15], {strength: 1.9, roughLo: 0.18, roughHi: 0.58}); // v57 tile bada + rough zyada, mirror-sheet kam
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
   ctx.fillStyle = '#235c78'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
   blotches(ctx, size, 29, ['rgba(4,28,46,0.34)', 'rgba(120,180,200,0.06)', 'rgba(255,206,140,0.05)'], 170); // v55 pale blotch kam
   blotches(ctx, size, 53, ['rgba(6,40,62,0.28)', 'rgba(170,210,224,0.07)'], 240); // v55 graphic blotch aur kam
-  for (let i = 0; i < 2600; i++) { // v43 streak aur kam/halke, toote hue
+  for (let i = 0; i < 1450; i++) { // v57 streak aur kam, buna-hua sheet pattern toote
     // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
     const len = 14 + seeded(i, 37) * 38; // v30 lambe naram streak
     const bend = (seeded(i, 43) - 0.5) * 3;
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.10)'
-      : i % 3 === 0 ? 'rgba(255,255,255,0.065)' : 'rgba(8,40,64,0.09)'; // v50 shimmer dikhe, graphic dash nahi
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(255,226,176,0.08)'
+      : i % 3 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(8,40,64,0.07)'; // v57 shimmer halka
     ctx.lineWidth = 1.6 + seeded(i, 41) * 2.6; // v30 chauda halka, patli line nahi
     // v43 do tukdo me toota streak: ek saaf graphic line nahi padhe.
     const gap = 0.35 + seeded(i, 47) * 0.3;
@@ -450,17 +455,17 @@ const waterTexture = () => canvasTexture((ctx, size) => {
   }
   // v32 reflection column: canvas-y disha me lambe tehre streak —
   // kinare ki roshni paani par khinchi hui padhe, graphic dash nahi.
-  for (let i = 0; i < 210; i++) { // v41 reflection column halka
+  for (let i = 0; i < 125; i++) { // v57 reflection column kam, band-sheet nahi
     const x = seeded(i, 401) * size, y = seeded(i, 403) * size;
     const len = 46 + seeded(i, 407) * 120;
     const sway = (seeded(i, 409) - 0.5) * 7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.14)' // v50 kinare ki roshni ka smear padhe
-      : i % 4 === 1 ? 'rgba(190,228,240,0.11)' : 'rgba(6,34,54,0.10)';
-    ctx.lineWidth = 4 + seeded(i, 411) * 7; // tile chhota: patli line ghul jaati thi
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(255,214,156,0.11)'
+      : i % 4 === 1 ? 'rgba(190,228,240,0.085)' : 'rgba(6,34,54,0.08)'; // v57 smear halka
+    ctx.lineWidth = 7 + seeded(i, 411) * 11; // v57 chauda smear, lakeer nahi
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
-}, [6, 22]); // v55 waterPbr repeat se match, fine tile
+}, [4.5, 15]); // v57 waterPbr repeat se match, bada tile
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -629,7 +634,8 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
         ? Math.min(1, Math.max(0, (Math.abs(x) - 2.6) / 2.6))
           * (Math.sin(x * 1.35 + z * 0.7) * 0.075
             + Math.sin(z * 1.9 - x * 0.6) * 0.058
-            + Math.sin((x + z) * 3.1) * 0.030) // v55 undulation tez, flat sheet toote
+            + Math.sin((x + z) * 3.1) * 0.030
+            + (seeded(Math.round(x * 2), Math.round(z * 2)) - 0.5) * 0.055) // v57 noise term: sine-band sheet toote
         : 0;
       const y = heightAt(x, z, amp) + micro;
       pos.setY(i, y); pos.setZ(i, z);
@@ -644,13 +650,13 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       // Deterministic value breakup so facets never read as flat paper.
       // v47 facet patch: blocky seeded cell ki jagah smooth bilinear
       // value-noise — foreground me chaukor rang-tukde nahi padhenge.
-      const gx = x * 0.5, gz = z * 0.5;
+      const gx = x * (snowPbr ? 0.9 : 0.5), gz = z * (snowPbr ? 0.9 : 0.5); // v57 snow tone patch chhota/irregular
       const ix = Math.floor(gx), iz = Math.floor(gz);
       const fx = gx - ix, fz = gz - iz;
       const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
       const vn = (seeded(ix, iz) * (1 - sx) + seeded(ix + 1, iz) * sx) * (1 - sz)
         + (seeded(ix, iz + 1) * (1 - sx) + seeded(ix + 1, iz + 1) * sx) * sz;
-      const n = snowPbr ? 0.895 + vn * 0.14 : 0.972 + vn * 0.05; // v55 snow tone breakup aur tez
+      const n = snowPbr ? 0.875 + vn * 0.17 : 0.972 + vn * 0.05; // v57 snow tone breakup aur tez, icy sheet kam
       colors.set([c.r * n, c.g * n, c.b * n], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
