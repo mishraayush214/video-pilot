@@ -118,19 +118,26 @@ const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
       // gumbad + beech door halka inset — chapta dabba side toote.
       float sideK = smoothstep(0.55, 0.92, abs(vDustPos.x));
       float haunch = (exp(-pow((abs(vDustPos.z) - 1.46) * 1.9, 2.0))
-        * exp(-pow((vDustPos.y - 0.86) * 3.4, 2.0))) * 0.13 * sideK;
+        * exp(-pow((vDustPos.y - 0.86) * 3.4, 2.0))) * 0.18 * sideK;
       float doorInset = exp(-pow(vDustPos.z * 1.15, 2.0))
-        * exp(-pow((vDustPos.y - 0.66) * 3.0, 2.0)) * 0.07 * sideK;
+        * exp(-pow((vDustPos.y - 0.66) * 3.0, 2.0)) * 0.11 * sideK;
+      // v56 ek-rang plastic slab toote: bareek panel mottling
+      // (orange-peel/dust tone), chamakdaar khilona paint kam.
+      float mottle = (sin(vDustPos.z * 23.0 + sin(vDustPos.y * 31.0) * 2.0)
+        * sin(vDustPos.y * 27.0 + sin(vDustPos.x * 19.0) * 2.0)) * 0.028;
       diffuseColor.rgb *= 1.0 + belt + shoulder - crease - lowerGrad
-        - rocker + panelTone + haunch - doorInset;`)
+        - rocker + panelTone + haunch - doorInset + mottle;`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor
         + smoothstep(0.85, 0.18, vDustPos.y) * 0.28, 0.0, 1.0);`);
 };
-const paintMat = (paint: string, rough = 0.36) => ( // v22 paint reflection saaf
-  <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
-    clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05}
-    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v53-dust'} />
+const paintMat = (paint: string, rough = 0.44) => ( // v56 rang halka desaturate/gehra: saturated plastic khilona kam, asli gaadi paint
+  <meshPhysicalMaterial
+    color={new THREE.Color(paint).lerp(new THREE.Color('#5d646c'), 0.20)
+      .multiplyScalar(0.94).getStyle()}
+    roughness={rough} metalness={0.08}
+    clearcoat={0.38} clearcoatRoughness={0.32} envMapIntensity={0.82}
+    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v56-dust'} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />

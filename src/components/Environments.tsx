@@ -849,7 +849,7 @@ const GlbScatter: React.FC<ScatterSpec> = (spec) => {
 // olive/khaki under the warm sun), darker undersides, and snow dusting on
 // tier tops for the mountain variant (dry pines in a snow scene was a
 // top fault). Instance colour is now only a brightness/distance multiplier.
-const PINE_GREENS = ['#1c4d34', '#225c3e', '#173f2c', '#266544']; // v50 halke: sunset ke saamne kaala shard kam, pale cone nahi
+const PINE_GREENS = ['#214f38', '#285a40', '#1a4230', '#2d6247']; // v56 halka desaturate: ek-rang hara blob kam
 const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   tierT: number) => {
   const pos = g.attributes.position;
@@ -894,10 +894,10 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   const tierCount = 7;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.40 * Math.pow(1 - t * 0.68, 1.05) * // v46 upar sankra, neeche skirt chauda: seedha triangle kam
+    const r = 0.388 * Math.pow(1 - t * 0.68, 1.05) * // v56 skirt sankra: tehniyon ke beech hawa/sky, solid blob kam
       (0.66 + seeded(variant * 31 + i, 5) * 0.66) * // v48 variance aur
       (i % 2 === 0 ? 1.07 : 0.86); // v48 stepped silhouette: seedhi triangle kinari toote
-    const h = 0.32 - t * 0.08; // v48 tier patla: beech gap, solid cone kam
+    const h = 0.29 - t * 0.07; // v56 tier aur patla: beech gap saaf, broccoli mass kam
     // v42 curved tier profile: 2 height segment, beech ring bahar
     // phoola — seedhi cone diwaar (nokila triangle) ki jagah gol
     // tehni-mass padhe. Radial 13->11, tri lagbhag wahi.
@@ -907,13 +907,13 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
       const tY = (y + h / 2) / h; // 0 rim, 1 nok
-      const bulge = 1 + Math.sin(tY * Math.PI) * 0.21; // v46 gol tehni-mass zyada
+      const bulge = 1 + Math.sin(tY * Math.PI) * 0.15; // v56 bulge kam: phoola gola pad nahi, tehni skirt
       // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
       const sj = seeded(variant * 101 + i * 17, sector * 3 + 1);
       // v46 kuch sector andar kheenche (gap/notch): cone diwaar
       // ki jagah tehniyon ke beech khaali jagah padhe.
-      const j = (sj < 0.34 ? 0.60 + sj * 0.55 : 0.88 + (sj - 0.34) * 0.30) * bulge; // v48 notch gehre/zyada
+      const j = (sj < 0.36 ? 0.57 + sj * 0.55 : 0.87 + (sj - 0.36) * 0.30) * bulge; // v56 notch gehre/zyada: cone diwaar toote
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
       if (rim) pos.setY(v, y - 0.01 -
@@ -939,8 +939,8 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       // v54 tehni = chapta gola pad (sphere), nokila cone spike nahi:
       // kinare par patti-mass padhe, shard silhouette toote.
       const branch = new THREE.SphereGeometry(1, 6, 4);
-      branch.scale(bl * 0.72, 0.030 + seeded(variant + i, b + 940) * 0.02,
-        0.065 * (1 - t * 0.25)); // still-judge pad patla
+      branch.scale(bl * 0.80, 0.026 + seeded(variant + i, b + 940) * 0.014,
+        0.052 * (1 - t * 0.25)); // v56 tehni pad lamba-patla: gola blob nahi
       branch.rotateZ(-0.28 - seeded(variant + i, b + 950) * 0.35); // halka droop
       branch.rotateY(-a);
       paintPine(branch, variant, snow, i + b);
@@ -2408,7 +2408,7 @@ const facadeTextures = (variant: number) => {
   for (let ry = 0; ry < rows; ry++) {
     const top = rowEdges[ry] * h, bandH = (rowEdges[ry + 1] - rowEdges[ry]) * h;
     d.fillStyle = seeded(variant, ry + 501) < 0.5
-      ? 'rgba(52,64,80,0.10)' : 'rgba(214,220,228,0.07)';
+      ? 'rgba(52,64,80,0.17)' : 'rgba(214,220,228,0.11)'; // v56 floor band farak tez: ek flat deewar kam
     d.fillRect(0, top, w, bandH);
     d.fillStyle = 'rgba(40,44,52,0.16)'; d.fillRect(0, top, w, 3);
     hg.fillStyle = 'rgba(70,70,70,0.8)'; hg.fillRect(0, top, w, 4);
@@ -2417,7 +2417,7 @@ const facadeTextures = (variant: number) => {
     d.fillStyle = fg; d.fillRect(0, top + 3, w, 13);
   }
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
-  blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.12)', 'rgba(255,255,255,0.07)'], 40);
+  blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.20)', 'rgba(255,255,255,0.10)'], 56); // v56 deewar gandagi/tone breakup zyada
   blotches(hg, w, variant * 37 + 5, ['rgba(120,120,120,0.25)', 'rgba(210,210,210,0.2)'], 40);
   blotches(rg, w, variant * 41 + 9, ['rgba(245,245,245,0.4)', 'rgba(190,190,190,0.35)'], 40);
   const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18, 0.38, 0.25][variant % 7];
@@ -2461,8 +2461,18 @@ const facadeTextures = (variant: number) => {
       const lit = isCore
         ? seeded(variant * 101 + cx * 13, ry * 7 + 3) < 0.10
         : seeded(variant * 101 + cx * 13, ry * 7 + 3) < litRatio * litK;
-      d.fillStyle = lit ? '#c8a06a' : (jr < 0.4 ? '#333e4c' : '#465262');
+      // v56 khidki recess frame: gehra kinara + upar saaya, khidki
+      // deewar par chipki patti nahi, andar dhansi padhe.
+      d.fillStyle = 'rgba(18,22,30,0.55)'; d.fillRect(x - 4, y - 4, ww + 8, hh + 8);
+      d.fillStyle = lit ? '#c8a06a' : (jr < 0.4 ? '#2b3542' : '#3d4a5a');
       d.fillRect(x, y, ww, hh);
+      if (!lit) { // band khidki par halki glass dhalaan, flat dabba nahi
+        const gg = d.createLinearGradient(x, y, x + ww, y + hh);
+        gg.addColorStop(0, 'rgba(190,210,230,0.20)');
+        gg.addColorStop(0.45, 'rgba(190,210,230,0)');
+        gg.addColorStop(1, 'rgba(10,14,20,0.22)');
+        d.fillStyle = gg; d.fillRect(x, y, ww, hh);
+      }
       hg.fillStyle = '#383838'; hg.fillRect(x, y, ww, hh); // khidki recess
       hg.fillStyle = '#d8d8d8'; hg.fillRect(x - 3, y - 3, ww + 6, 4); // lintel
       rg.fillStyle = lit ? '#3d3d3d' : '#262626'; rg.fillRect(x, y, ww, hh); // glass
@@ -3028,7 +3038,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
           const jr = seeded(b.variant * 131 + cx * 17, ry * 11 + 31);
           if (jr < 0.07) continue; // texture me khidki hi nahi hai
           const r = seeded(seed + b.i * 31, ry * 37 + cx * 13 + 400);
-          if (r < 0.55) continue;
+          if (r < 0.40) continue; // v56 balcony/AC zyada: facade par asli gehrai, flat dabba kam
           const cellW = (colEdges[cx + 1] - colEdges[cx]) * b.dep;
           const dz = -b.dep / 2
             + (colEdges[cx] + colEdges[cx + 1]) / 2 * b.dep;
@@ -3056,8 +3066,8 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
           <mesh receiveShadow position={[0, b.hgt / 2, 0]}>
             <boxGeometry args={[b.wid, b.hgt, b.dep]} />
             <meshStandardMaterial map={b.tex.map} color="#ccd9e6" emissive="#ffffff"
-              emissiveMap={b.tex.emissiveMap} emissiveIntensity={0.92} // v45 lit khidki cream slab kam
-              normalMap={b.tex.normalMap} normalScale={[0.85, 0.85]} // v52 recess/pier normal tez
+              emissiveMap={b.tex.emissiveMap} emissiveIntensity={0.80} // v56 lit khidki aur mand, cream dabba-grid kam
+              normalMap={b.tex.normalMap} normalScale={[1.15, 1.15]} // v56 recess/pier normal aur tez: chapti deewar kam
               roughnessMap={b.tex.roughnessMap} roughness={1}
               envMapIntensity={0.45} />
           </mesh>
