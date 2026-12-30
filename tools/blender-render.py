@@ -52,8 +52,8 @@ def parse_args():
     ap.add_argument("--save-blend", default="blender/kedarnath_master.blend")
     ap.add_argument("--out-dir", default="out/blender-kedarnath")
     ap.add_argument("--engine", default="cycles", choices=["cycles", "eevee"])
-    ap.add_argument("--samples", type=int, default=48)
-    ap.add_argument("--res-scale", type=int, default=100, help="Percentage of 1080x1920")
+    ap.add_argument("--samples", type=int, default=24, help="Cycles max samples (24 CPU default / 64 GPU)")
+    ap.add_argument("--res-scale", type=int, default=60, help="Percentage of 1080x1920 (60 CI default / 100 GPU)")
     ap.add_argument("--use-volume", action="store_true", help="Enable full raymarched World VolumeScatter (recommended on GPU)")
     ap.add_argument("--stills", default="", help="Comma-separated frame numbers (1-indexed)")
     ap.add_argument("--total-frames", type=int, default=0, help="Override total animation frames (0 = fps * durationSec)")
@@ -92,6 +92,7 @@ def configure_render(scene, engine: str, samples: int, res_scale: int, fps: int,
     scene.frame_end = total_frames
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
+    scene.render.use_overwrite = False  # Resume-safe idempotent local chunking
 
     # Mandatory AgX color management — never Standard sRGB!
     scene.view_settings.view_transform = "AgX"
@@ -111,17 +112,24 @@ def configure_render(scene, engine: str, samples: int, res_scale: int, fps: int,
         scene.cycles.device = "CPU"
         scene.cycles.samples = samples
         scene.cycles.use_adaptive_sampling = True
-        scene.cycles.adaptive_threshold = 0.04
+        scene.cycles.adaptive_threshold = 0.05
+        scene.cycles.use_animated_seed = True
         scene.cycles.use_denoising = True
         scene.cycles.denoiser = "OPENIMAGEDENOISE"
         scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+        if hasattr(scene.cycles, "denoising_prefilter"):
+            scene.cycles.denoising_prefilter = "ACCURATE"
+        scene.cycles.caustics_reflective = False
+        scene.cycles.caustics_refractive = False
+        scene.cycles.filter_glossy = 0.5
         scene.cycles.max_bounces = 8 if use_volume else 4
         scene.cycles.diffuse_bounces = 4 if use_volume else 2
         scene.cycles.glossy_bounces = 4 if use_volume else 2
         scene.cycles.transmission_bounces = 6 if use_volume else 4
         scene.cycles.transparent_max_bounces = 8 if use_volume else 4
         scene.cycles.volume_bounces = 1 if use_volume else 0
-        scene.cycles.sample_clamp_indirect = 8.0
+        scene.cycles.sample_clamp_indirect = 6.0
+        scene.render.use_persistent_data = True
     else:
         # Blender 4.2 Eevee Next
         try:
@@ -174,6 +182,9 @@ def setup_world_and_sun(scene, use_volume: bool = False):
     world = bpy.data.worlds.new("HimalayanWorld")
     scene.world = world
     world.use_nodes = True
+    if hasattr(world, "cycles"):
+        world.cycles.sampling_method = "MANUAL"
+        world.cycles.sample_map_resolution = 512
     nt = world.node_tree
     nt.nodes.clear()
 

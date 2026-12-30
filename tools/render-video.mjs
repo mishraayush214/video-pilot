@@ -22,8 +22,8 @@ const storyPath = getFlag('--story', 'stories/kedarnath-drone/story.json');
 const engine = getFlag('--engine', 'blender'); // DEFAULT = blender
 const blenderBin = fs.existsSync('/usr/local/bin/blender') ? '/usr/local/bin/blender' : 'blender';
 const blueprint = getFlag('--blueprint', '');
-const samples = getFlag('--samples', '32');
-const resScale = getFlag('--res-scale', '100');
+const samples = getFlag('--samples', '24');
+const resScale = getFlag('--res-scale', '60');
 const blenderEngine = getFlag('--blender-engine', 'cycles');
 const stills = getFlag('--stills', '');
 const outDir = getFlag('--out-dir', '');
