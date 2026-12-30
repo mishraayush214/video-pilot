@@ -425,12 +425,12 @@ const waterPbr = () => pbrFromHeight((ctx, size) => {
     ctx.stroke();
   }
   blotches(ctx, size, 521, ['rgba(96,96,96,0.35)', 'rgba(168,168,168,0.35)'], 160);
-}, [4, 15], {strength: 1.9, roughLo: 0.16, roughHi: 0.52}); // v52 tile bada: leher foreground me padhe
+}, [6, 22], {strength: 2.2, roughLo: 0.14, roughHi: 0.50}); // v55 leher fine: badi graphic band toote
 const waterTexture = () => canvasTexture((ctx, size) => {
   // v18 gehra teal base: front shot pale washed kam.
-  ctx.fillStyle = '#2a6582'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
-  blotches(ctx, size, 29, ['rgba(6,36,58,0.28)', 'rgba(150,205,222,0.10)', 'rgba(255,206,140,0.08)'], 170); // v30 contrast halka
-  blotches(ctx, size, 53, ['rgba(8,52,78,0.22)', 'rgba(195,230,240,0.13)'], 240); // v30 graphic blotch kam
+  ctx.fillStyle = '#235c78'; ctx.fillRect(0, 0, size, size); // v27 bugfix: fillRect comment me swallow tha, base transparent tha
+  blotches(ctx, size, 29, ['rgba(4,28,46,0.34)', 'rgba(120,180,200,0.06)', 'rgba(255,206,140,0.05)'], 170); // v55 pale blotch kam
+  blotches(ctx, size, 53, ['rgba(6,40,62,0.28)', 'rgba(170,210,224,0.07)'], 240); // v55 graphic blotch aur kam
   for (let i = 0; i < 2600; i++) { // v43 streak aur kam/halke, toote hue
     // v26 lambe patle leher-daar streak: chhote dash graphic lagte the.
     const y = seeded(i, 29) * size, x = seeded(i, 31) * size;
@@ -460,7 +460,7 @@ const waterTexture = () => canvasTexture((ctx, size) => {
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.quadraticCurveTo(x + sway, y + len / 2, x + sway * 0.4, y + len); ctx.stroke();
   }
-}, [4, 15]); // v52 waterPbr repeat se match, tile bada
+}, [6, 22]); // v55 waterPbr repeat se match, fine tile
 
 export interface LightingConf {
   zenith: string; mid: string; horizon: string;
@@ -626,10 +626,10 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       // v53 snow micro-undulation: sadak kinare se door chhoti
       // leher-daar satah — foreground pale slab ek flat sheet na lage.
       const micro = snowPbr
-        ? Math.min(1, Math.max(0, (Math.abs(x) - 3.2) / 3))
-          * (Math.sin(x * 1.35 + z * 0.7) * 0.045
-            + Math.sin(z * 1.9 - x * 0.6) * 0.035
-            + Math.sin((x + z) * 3.1) * 0.018)
+        ? Math.min(1, Math.max(0, (Math.abs(x) - 2.6) / 2.6))
+          * (Math.sin(x * 1.35 + z * 0.7) * 0.075
+            + Math.sin(z * 1.9 - x * 0.6) * 0.058
+            + Math.sin((x + z) * 3.1) * 0.030) // v55 undulation tez, flat sheet toote
         : 0;
       const y = heightAt(x, z, amp) + micro;
       pos.setY(i, y); pos.setZ(i, z);
@@ -650,7 +650,7 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
       const vn = (seeded(ix, iz) * (1 - sx) + seeded(ix + 1, iz) * sx) * (1 - sz)
         + (seeded(ix, iz + 1) * (1 - sx) + seeded(ix + 1, iz + 1) * sx) * sz;
-      const n = snowPbr ? 0.945 + vn * 0.095 : 0.972 + vn * 0.05; // v53 snow tone breakup tez
+      const n = snowPbr ? 0.895 + vn * 0.14 : 0.972 + vn * 0.05; // v55 snow tone breakup aur tez
       colors.set([c.r * n, c.g * n, c.b * n], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -673,7 +673,7 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
     <mesh receiveShadow geometry={geo}>
       {snowPbr && snow ? (
         <meshStandardMaterial vertexColors map={map}
-          normalMap={snow.nor} normalScale={[0.72, 0.72]} // v51 snow slab tode: normal tez
+          normalMap={snow.nor} normalScale={[0.95, 0.95]} // v55 snow slab tode: normal aur tez
           roughnessMap={snow.rough} roughness={1} metalness={0}
           envMapIntensity={0.5} />
       ) : (
@@ -2008,18 +2008,18 @@ const SnowSaplings: React.FC<{seed: number}> = ({seed}) => {
 // so no camera wipe is possible however close the lens passes.
 const DriftShadows: React.FC<{seed: number}> = ({seed}) => (
   // v18 blue shadow drifts gehre + bade: foreground snow pale plain kam.
-  <>{Array.from({length: 80}, (_, i) => { // v25 drift patch kam
+  <>{Array.from({length: 115}, (_, i) => { // v55 drift patch zyada, pale slab toote
     const sign = seeded(seed, i + 2000) < 0.5 ? -1 : 1;
     const x = sign * (2.6 + seeded(seed, i + 2010) * 5.8);
     const z = -8 + seeded(seed, i + 2020) * 54;
     const w = 0.45 + seeded(seed, i + 2030) * 0.95; // v21 disc patch chhota
     return (
       <mesh key={i} rotation={[-Math.PI / 2, 0, (seeded(seed, i + 2040) - 0.5) * 0.9]}
-        position={[x, 0.012, z]} scale={[w * 0.8, w * 0.18, 1]}> // v22 total ~1.6w, disc na padhe
+        position={[x, 0.012, z]} scale={[w * 0.85, w * 0.27, 1]}>
         <planeGeometry args={[2, 2]} />
         <meshBasicMaterial color="#41648e" transparent depthWrite={false}
           map={softDotTexture()}
-          opacity={0.038 + seeded(seed, i + 2050) * 0.04} /> {/* v49: pale plain snow toote, pehle dikhta hi nahi tha */}
+          opacity={0.075 + seeded(seed, i + 2050) * 0.065} /> {/* v55 drift saaf dikhe, pale slab toote */}
       </mesh>
     );
   })}</>
@@ -2144,7 +2144,7 @@ const Petals: React.FC<{seed: number; t: number}> = ({seed, t}) => (
   })}</>
 );
 
-const MOUNTAIN_PALETTE = {low: '#eef4fb', rock: '#64788e', high: '#f4f8ff'}; // v47 garam high/gehra rock patch kam
+const MOUNTAIN_PALETTE = {low: '#dbe7f4', rock: '#5c7189', high: '#e9f1fa'}; // v55 low gehra: foreground pale slab kam
 const RIVER_PALETTE = {low: '#8a7f63', rock: '#6d6455', high: '#7d8a7a'};
 
 const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
@@ -2154,7 +2154,7 @@ const Mountain: React.FC<{seed: number; t: number}> = ({seed, t}) => (
     <Ridge z={62} baseH={9} varH={11} color="#6d87a3" seed={3} />
     <Ridge z={88} baseH={15} varH={15} color="#93a9bd" seed={7} />
     {/* v18 tyre-track gehra: road band snow se alag padhe. */}
-    <Road color="#93aec9" track="#3f648c" berms snowPbr />
+    <Road color="#7d9bb6" track="#35597e" berms snowPbr /> {/* v55 sadak band gehra, foreground slab kam */}
     {/* v13: tall pines out of the camera corridor (|x| <= 11) — hero pines
         at 6.4-7.9 caused the end-shot canopy wedge in v12.1. */}
     <GlbScatter asset="snow-pine" seed={seed} count={5} minX={12.6} spreadX={4}
@@ -2207,10 +2207,10 @@ const River: React.FC<{seed: number; t: number; lead: [number, number, number]}>
       <planeGeometry args={[10, 64]} />
       {/* v18: gehra teal, env/clearcoat kam — front shot sky-wash pale
           band kam, paani paani lage. */}
-      <meshPhysicalMaterial color="#7ba3b4" map={waterMap} // v52 gehra tint roughness={1} metalness={0}
-        normalMap={waterSurf.normalMap} normalScale={[1.15, 1.15]} // v52 leher normal aur tez
+      <meshPhysicalMaterial color="#6d96a8" map={waterMap} roughness={1} metalness={0}
+        normalMap={waterSurf.normalMap} normalScale={[1.35, 1.35]} // v55 leher normal tez, satah tooti padhe
         roughnessMap={waterSurf.roughnessMap}
-        clearcoat={0.4} clearcoatRoughness={0.42} envMapIntensity={0.26} // v52 sky-wash pale kam, chamak leher se
+        clearcoat={0.22} clearcoatRoughness={0.5} envMapIntensity={0.16} // v55 sky-wash pale band kam
         emissive="#0a2c40" emissiveIntensity={0.08} /> {/* v37 map x color double-dark tha, tint halka */}
     </mesh>
     {[-5.6, 5.6].map((x) => (

@@ -334,7 +334,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
   const skinShade = new THREE.Color(cfg.skin).multiplyScalar(0.80).getStyle();
   const skinDeep = new THREE.Color(cfg.skin).multiplyScalar(0.66).getStyle();
   const hair = cfg.hairColor;
-  const hairSoft = new THREE.Color(hair).multiplyScalar(2.0).getStyle(); // v50 strand highlight dikhe: helmet-mass toote
+  const hairSoft = new THREE.Color(hair).lerp(new THREE.Color('#6b4a33'), 0.40).getStyle(); // v55 strand tone saaf alag: kala helmet-mass toote
   const headwear = cfg.headwearColor ?? cfg.outfitAccent ?? '#8a4a2a';
   return (
     <group position={[0, 0.13, 0]} scale={2.04}>{/* v25: chehra aur bada, side/wide me saaf padhe */}
@@ -365,16 +365,16 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <mesh position={[s * 0.062, smile ? -0.042 : -0.052, 0.078]} scale={[0.022, 0.013, 0.010]}>
             <sphereGeometry args={[1, 14, 10]} />
             <meshStandardMaterial color="#c96a4a" roughness={0.7} transparent
-              opacity={smile ? 0.34 : 0.20} />
+              opacity={smile ? 0.24 : 0.12} />{/* v55 blush halka */}
           </mesh>
         </group>
       ))}
       {/* Eyes with iris/pupil/highlight; blink scales the eye group. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.044, 0.014, 0.096]} scale={[1, eyeScaleY, 1]}>
-          <Ball pos={[0, 0, 0]} radii={[0.0235, 0.026, 0.011]} color="#f6f1e8" roughness={0.25} />
-          <Ball pos={[0, 0.001, 0.006]} radii={[0.0145, 0.017, 0.007]} color="#3a2417" roughness={0.2} />
-          <Ball pos={[0, 0.001, 0.01]} radii={[0.008, 0.0095, 0.003]} color="#120c09" roughness={0.15} />
+          <Ball pos={[0, 0, 0]} radii={[0.0195, 0.0215, 0.010]} color="#f6f1e8" roughness={0.25} />
+          <Ball pos={[0, 0.001, 0.006]} radii={[0.0118, 0.0138, 0.006]} color="#3a2417" roughness={0.2} />
+          <Ball pos={[0, 0.001, 0.01]} radii={[0.0064, 0.0076, 0.003]} color="#120c09" roughness={0.15} />
           <Ball pos={[0.005, 0.008, 0.012]} radii={[0.004, 0.004, 0.002]} color="#ffffff" roughness={0.1} />
         </group>
       ))}
@@ -515,7 +515,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           {/* v39 dome chapta (helmet gumbad kam) + teen strand
               ridge: smooth gola toote, baal ki lakeer padhe. */}
           {/* v45 dome patla/sankra: helmet-mass kam, top unchai lagbhag wahi. */}
-          <Ball pos={[0.006, 0.070, -0.048]} radii={[0.088, 0.066, 0.100]} color={hair} roughness={0.72} rotation={[0.10, 0, -0.07]} />
+          <Ball pos={[0.006, 0.074, -0.052]} radii={[0.079, 0.054, 0.091]} color={hair} roughness={0.72} rotation={[0.10, 0, -0.07]} />
           {/* v53 dome ke upar alag-alag strand clump (gap + tone farak):
               ek smooth helmet-mass ki jagah baal ke guchhe padhen. */}
           {[[-0.058, 0.128, 0.030, 0.30], [-0.020, 0.144, 0.012, 0.10],
@@ -545,11 +545,11 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
             <Ball key={s} pos={[s * 0.090, 0.040, -0.052]} radii={[0.024, 0.038, 0.046]}
               color={hair} roughness={0.68} />
           ))}
-          <Ball pos={[0, 0.045, -0.082]} radii={[0.1, 0.085, 0.045]} color={hair} roughness={0.68} />
+          <Ball pos={[0, 0.048, -0.084]} radii={[0.089, 0.074, 0.040]} color={hair} roughness={0.68} />
           {/* v38 asymmetric sweep: ek taraf uncha, dusri taraf neeche
               dhalaan — helmet gumbad ki gol simetri toote. */}
-          <Ball pos={[-0.082, 0.096, 0.018]} radii={[0.034, 0.040, 0.062]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
-          <Ball pos={[0.086, 0.072, -0.006]} radii={[0.030, 0.034, 0.058]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
+          <Ball pos={[-0.078, 0.096, 0.014]} radii={[0.028, 0.034, 0.054]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
+          <Ball pos={[0.082, 0.072, -0.010]} radii={[0.025, 0.029, 0.050]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
           {/* v42 fringe Box band gaya (helmet kinara ki sabse saaf
               nishani): teen sweep clump, beech maang-gap, unchai
               alag — maathe par baal ki disha padhe, patti nahi.
