@@ -121,7 +121,7 @@ def configure_render(scene, engine: str, samples: int, res_scale: int, fps: int,
             scene.cycles.denoising_prefilter = "ACCURATE"
         scene.cycles.caustics_reflective = False
         scene.cycles.caustics_refractive = False
-        scene.cycles.filter_glossy = 0.5
+        scene.cycles.blur_glossy = 0.5
         scene.cycles.max_bounces = 8 if use_volume else 4
         scene.cycles.diffuse_bounces = 4 if use_volume else 2
         scene.cycles.glossy_bounces = 4 if use_volume else 2
