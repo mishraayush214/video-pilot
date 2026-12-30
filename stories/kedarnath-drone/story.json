@@ -24,7 +24,7 @@
   "scenes": [
     {
       "id": "kedarnath-drone-main",
-      "durationSec": 14,
+      "durationSec": 15,
       "narration": "Ruko! Kedarnath kaise jaayein? Haridwar se Sonprayag, phir jeep se Gaurikund. Aage 16 km ka trek, ya seedha helicopter! Save kar lo yeh route!",
       "narrationTts": "रुको! केदारनाथ कैसे जाएँ? हरिद्वार से सोनप्रयाग, फिर जीप से गौरीकुंड। आगे सोलह किलोमीटर का ट्रेक, या सीधा हेलीकॉप्टर! सेव कर लो यह रूट!",
       "hookText": "KEDARNATH ROUTE IN 3D",

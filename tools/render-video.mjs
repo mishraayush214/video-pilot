@@ -62,8 +62,9 @@ const blenderArgs = [
 ];
 if (blueprint) blenderArgs.push('--blueprint', blueprint);
 if (stills) blenderArgs.push('--stills', stills);
+if (hasFlag('--total-frames')) blenderArgs.push('--total-frames', getFlag('--total-frames', '450'));
 if (hasFlag('--start')) blenderArgs.push('--start', getFlag('--start', '1'));
-if (hasFlag('--end')) blenderArgs.push('--end', getFlag('--end', '420'));
+if (hasFlag('--end')) blenderArgs.push('--end', getFlag('--end', '450'));
 
 execFileSync(blenderBin, blenderArgs, {stdio: 'inherit'});
 console.log(`[render-video] Done -> ${path.join(workDir, 'frames')}`);

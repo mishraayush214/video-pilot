@@ -27,12 +27,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--timing", required=True, help="Beat timing JSON from tools/tts-indian.py")
     ap.add_argument("--out", required=True, help="Output .ass subtitle file")
+    ap.add_argument("--margin-v", type=int, default=260, help="Bottom vertical margin on 1080x1920 canvas")
     args = ap.parse_args()
 
     with open(args.timing, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    header = """[Script Info]
+    header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -40,7 +41,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: ViralClean,DejaVu Sans,76,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,6,2,60,60,260,1
+Style: ViralClean,DejaVu Sans,76,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,6,2,60,60,{args.margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

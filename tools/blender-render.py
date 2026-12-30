@@ -56,8 +56,10 @@ def parse_args():
     ap.add_argument("--res-scale", type=int, default=100, help="Percentage of 1080x1920")
     ap.add_argument("--use-volume", action="store_true", help="Enable full raymarched World VolumeScatter (recommended on GPU)")
     ap.add_argument("--stills", default="", help="Comma-separated frame numbers (1-indexed)")
+    ap.add_argument("--total-frames", type=int, default=0, help="Override total animation frames (0 = fps * durationSec)")
+    ap.add_argument("--shutter", type=float, default=0.35, help="Motion blur shutter (0.35 keeps drone cinematic without whip smear)")
     ap.add_argument("--start", type=int, default=1)
-    ap.add_argument("--end", type=int, default=420)
+    ap.add_argument("--end", type=int, default=450)
     return ap.parse_args(argv)
 
 
@@ -81,7 +83,7 @@ def load_image(path: str, non_color: bool = False):
     return img
 
 
-def configure_render(scene, engine: str, samples: int, res_scale: int, fps: int, total_frames: int, use_volume: bool = False):
+def configure_render(scene, engine: str, samples: int, res_scale: int, fps: int, total_frames: int, use_volume: bool = False, shutter: float = 0.35):
     scene.render.resolution_x = 1080
     scene.render.resolution_y = 1920
     scene.render.resolution_percentage = res_scale
@@ -100,9 +102,9 @@ def configure_render(scene, engine: str, samples: int, res_scale: int, fps: int,
     scene.view_settings.exposure = -0.25
     scene.view_settings.gamma = 1.0
 
-    # Motion blur for true cinematic drone momentum
+    # Motion blur for true cinematic drone momentum (0.35 avoids whip smear)
     scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.5
+    scene.render.motion_blur_shutter = shutter
 
     if engine == "cycles":
         scene.render.engine = "CYCLES"
@@ -226,6 +228,7 @@ def setup_world_and_sun(scene, use_volume: bool = False):
 
 
 def make_snow_material():
+    """Slope-aware Himalayan snow: subtle compacted snow on road, windswept drift on steep banks (no tiling!)."""
     mat = bpy.data.materials.new("PBR_HimalayanSnow")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -234,13 +237,38 @@ def make_snow_material():
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Subsurface Weight"].default_value = 0.0
-    bsdf.inputs["Coat Weight"].default_value = 0.18
-    bsdf.inputs["Coat Roughness"].default_value = 0.22
+    bsdf.inputs["Coat Weight"].default_value = 0.16
+    bsdf.inputs["Coat Roughness"].default_value = 0.24
 
     coord = nt.nodes.new("ShaderNodeTexCoord")
     mapping = nt.nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value = (48.0, 48.0, 1.0)
+    mapping.inputs["Scale"].default_value = (28.0, 28.0, 1.0)
     nt.links.new(coord.outputs["UV"], mapping.inputs["Vector"])
+
+    # Slope mask: 0 on flat road (Normal.Z >= 0.92), 1 on steep banks (Normal.Z <= 0.74)
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geom.outputs["Normal"], sep_n.inputs["Vector"])
+    slope_map = nt.nodes.new("ShaderNodeMapRange")
+    slope_map.clamp = True
+    slope_map.inputs["From Min"].default_value = 0.74
+    slope_map.inputs["From Max"].default_value = 0.92
+    slope_map.inputs["To Min"].default_value = 1.0
+    slope_map.inputs["To Max"].default_value = 0.0
+    nt.links.new(sep_n.outputs["Z"], slope_map.inputs["Value"])
+
+    # Macro drift variation (world-space) breaks up any repeating UV pattern
+    macro = nt.nodes.new("ShaderNodeTexNoise")
+    macro.inputs["Scale"].default_value = 0.22
+    macro.inputs["Detail"].default_value = 5.0
+    macro.inputs["Roughness"].default_value = 0.55
+    nt.links.new(geom.outputs["Position"], macro.inputs["Vector"])
+    macro_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    macro_ramp.color_ramp.elements[0].position = 0.28
+    macro_ramp.color_ramp.elements[0].color = (0.76, 0.82, 0.90, 1.0)
+    macro_ramp.color_ramp.elements[1].position = 0.75
+    macro_ramp.color_ramp.elements[1].color = (0.94, 0.96, 1.0, 1.0)
+    nt.links.new(macro.outputs["Fac"], macro_ramp.inputs["Fac"])
 
     diff = load_image("public/assets/blender/snow_01_diff.png", False)
     nor = load_image("public/assets/blender/snow_01_nor_gl.png", True)
@@ -250,14 +278,7 @@ def make_snow_material():
     mix_ao = nt.nodes.new("ShaderNodeMix")
     mix_ao.data_type = "RGBA"
     mix_ao.blend_type = "MULTIPLY"
-    mix_ao.inputs["Factor"].default_value = 0.65
-
-    # Slight crisp alpine tint
-    tint = nt.nodes.new("ShaderNodeMix")
-    tint.data_type = "RGBA"
-    tint.blend_type = "MULTIPLY"
-    tint.inputs["Factor"].default_value = 0.18
-    tint.inputs["B"].default_value = (0.86, 0.92, 1.0, 1.0)
+    mix_ao.inputs["Factor"].default_value = 0.42
 
     if diff:
         t_d = nt.nodes.new("ShaderNodeTexImage")
@@ -265,7 +286,7 @@ def make_snow_material():
         nt.links.new(mapping.outputs["Vector"], t_d.inputs["Vector"])
         nt.links.new(t_d.outputs["Color"], mix_ao.inputs["A"])
     else:
-        mix_ao.inputs["A"].default_value = (0.82, 0.86, 0.92, 1.0)
+        mix_ao.inputs["A"].default_value = (0.84, 0.88, 0.94, 1.0)
 
     if ao:
         t_ao = nt.nodes.new("ShaderNodeTexImage")
@@ -275,7 +296,26 @@ def make_snow_material():
     else:
         mix_ao.inputs["B"].default_value = (1.0, 1.0, 1.0, 1.0)
 
-    nt.links.new(mix_ao.outputs["Result"], tint.inputs["A"])
+    # Blend road snow_01 softly with macro powder so footprints never dominate
+    road_mix = nt.nodes.new("ShaderNodeMix")
+    road_mix.data_type = "RGBA"
+    road_mix.inputs["Factor"].default_value = 0.45
+    nt.links.new(mix_ao.outputs["Result"], road_mix.inputs["A"])
+    nt.links.new(macro_ramp.outputs["Color"], road_mix.inputs["B"])
+
+    # Steep banks transition fully to smooth wind-drifted snow
+    slope_col = nt.nodes.new("ShaderNodeMix")
+    slope_col.data_type = "RGBA"
+    nt.links.new(slope_map.outputs["Result"], slope_col.inputs["Factor"])
+    nt.links.new(road_mix.outputs["Result"], slope_col.inputs["A"])
+    nt.links.new(macro_ramp.outputs["Color"], slope_col.inputs["B"])
+
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 0.16
+    tint.inputs["B"].default_value = (0.84, 0.91, 1.0, 1.0)
+    nt.links.new(slope_col.outputs["Result"], tint.inputs["A"])
     nt.links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
 
     # Never flat roughness: Noise -> ColorRamp (0.55 - 0.88) blended with snow_01 rough map
@@ -296,30 +336,45 @@ def make_snow_material():
         nt.links.new(mapping.outputs["Vector"], t_r.inputs["Vector"])
         mix_r = nt.nodes.new("ShaderNodeMix")
         mix_r.data_type = "FLOAT"
-        mix_r.inputs["Factor"].default_value = 0.45
+        mix_r.inputs["Factor"].default_value = 0.50
         nt.links.new(t_r.outputs["Color"], mix_r.inputs["A"])
         nt.links.new(ramp.outputs["Color"], mix_r.inputs["B"])
         nt.links.new(mix_r.outputs["Result"], bsdf.inputs["Roughness"])
     else:
         nt.links.new(ramp.outputs["Color"], bsdf.inputs["Roughness"])
 
-    # Normal + micro sparkle bump
+    # Normal strength fades out on steep banks (kills stretched/tiled bank footprints!)
+    n_strength = nt.nodes.new("ShaderNodeMapRange")
+    n_strength.clamp = True
+    n_strength.inputs["From Min"].default_value = 0.0
+    n_strength.inputs["From Max"].default_value = 1.0
+    n_strength.inputs["To Min"].default_value = 0.52
+    n_strength.inputs["To Max"].default_value = 0.06
+    nt.links.new(slope_map.outputs["Result"], n_strength.inputs["Value"])
+
     nmap = nt.nodes.new("ShaderNodeNormalMap")
-    nmap.inputs["Strength"].default_value = 1.15
+    nt.links.new(n_strength.outputs["Result"], nmap.inputs["Strength"])
     if nor:
         t_n = nt.nodes.new("ShaderNodeTexImage")
         t_n.image = nor
         nt.links.new(mapping.outputs["Vector"], t_n.inputs["Vector"])
         nt.links.new(t_n.outputs["Color"], nmap.inputs["Color"])
 
+    # Subtle wind-ripple + micro crystal sparkle bump
+    drift_bump = nt.nodes.new("ShaderNodeBump")
+    drift_bump.inputs["Strength"].default_value = 0.16
+    drift_bump.inputs["Distance"].default_value = 0.08
+    nt.links.new(macro.outputs["Fac"], drift_bump.inputs["Height"])
+    nt.links.new(nmap.outputs["Normal"], drift_bump.inputs["Normal"])
+
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.14
+    bump.inputs["Strength"].default_value = 0.12
     bump.inputs["Distance"].default_value = 0.02
     sparkle = nt.nodes.new("ShaderNodeTexVoronoi")
     sparkle.inputs["Scale"].default_value = 420.0
     nt.links.new(coord.outputs["Object"], sparkle.inputs["Vector"])
     nt.links.new(sparkle.outputs["Distance"], bump.inputs["Height"])
-    nt.links.new(nmap.outputs["Normal"], bump.inputs["Normal"])
+    nt.links.new(drift_bump.outputs["Normal"], bump.inputs["Normal"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
@@ -327,7 +382,7 @@ def make_snow_material():
 
 
 def make_rock_snow_material():
-    """Slope-blended Himalayan granite + snowcap PBR shader (never unlit flat Ridge!)."""
+    """Slope + altitude + noise snowcapped Himalayan slate granite (fixes Scale=14 brown blur!)."""
     mat = bpy.data.materials.new("PBR_HimalayanPeak")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -338,7 +393,8 @@ def make_rock_snow_material():
 
     coord = nt.nodes.new("ShaderNodeTexCoord")
     mapping = nt.nodes.new("ShaderNodeMapping")
-    mapping.inputs["Scale"].default_value = (14.0, 14.0, 14.0)
+    # Object coords span ~±47m, so Scale=0.08 tiles every ~12.5m (NOT 14 tiles/meter!)
+    mapping.inputs["Scale"].default_value = (0.08, 0.08, 0.08)
     nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
 
     diff = load_image("public/assets/blender/rock_diff.jpg", False)
@@ -346,19 +402,54 @@ def make_rock_snow_material():
     rough = load_image("public/assets/blender/rock_rough.jpg", True)
 
     geom = nt.nodes.new("ShaderNodeNewGeometry")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(geom.outputs["Normal"], sep.inputs["Vector"])
+    sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geom.outputs["Normal"], sep_n.inputs["Vector"])
+    sep_p = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coord.outputs["Object"], sep_p.inputs["Vector"])
+
+    # Combine slope (Normal.Z) + altitude snowline bonus + 3D noise breakup
+    alt_bonus = nt.nodes.new("ShaderNodeMapRange")
+    alt_bonus.clamp = True
+    alt_bonus.inputs["From Min"].default_value = 6.0
+    alt_bonus.inputs["From Max"].default_value = 24.0
+    alt_bonus.inputs["To Min"].default_value = 0.0
+    alt_bonus.inputs["To Max"].default_value = 0.45
+    nt.links.new(sep_p.outputs["Z"], alt_bonus.inputs["Value"])
+
+    p_noise = nt.nodes.new("ShaderNodeTexNoise")
+    p_noise.inputs["Scale"].default_value = 0.16
+    p_noise.inputs["Detail"].default_value = 6.0
+    nt.links.new(coord.outputs["Object"], p_noise.inputs["Vector"])
+    n_bias = nt.nodes.new("ShaderNodeMapRange")
+    n_bias.inputs["From Min"].default_value = 0.0
+    n_bias.inputs["From Max"].default_value = 1.0
+    n_bias.inputs["To Min"].default_value = -0.18
+    n_bias.inputs["To Max"].default_value = 0.24
+    nt.links.new(p_noise.outputs["Fac"], n_bias.inputs["Value"])
+
+    add1 = nt.nodes.new("ShaderNodeMath")
+    add1.operation = "ADD"
+    nt.links.new(sep_n.outputs["Z"], add1.inputs[0])
+    nt.links.new(alt_bonus.outputs["Result"], add1.inputs[1])
+
+    add2 = nt.nodes.new("ShaderNodeMath")
+    add2.operation = "ADD"
+    add2.use_clamp = True
+    nt.links.new(add1.outputs["Value"], add2.inputs[0])
+    nt.links.new(n_bias.outputs["Result"], add2.inputs[1])
+
     snow_mask = nt.nodes.new("ShaderNodeValToRGB")
     snow_mask.color_ramp.elements[0].position = 0.56
     snow_mask.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
     snow_mask.color_ramp.elements[1].position = 0.72
     snow_mask.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
-    nt.links.new(sep.outputs["Z"], snow_mask.inputs["Fac"])
+    nt.links.new(add2.outputs["Value"], snow_mask.inputs["Fac"])
 
-    mix_col = nt.nodes.new("ShaderNodeMix")
-    mix_col.data_type = "RGBA"
-    mix_col.inputs["B"].default_value = (0.86, 0.90, 0.95, 1.0)
-    nt.links.new(snow_mask.outputs["Color"], mix_col.inputs["Factor"])
+    cool_rock = nt.nodes.new("ShaderNodeMix")
+    cool_rock.data_type = "RGBA"
+    cool_rock.blend_type = "MULTIPLY"
+    cool_rock.inputs["Factor"].default_value = 0.65
+    cool_rock.inputs["B"].default_value = (0.58, 0.66, 0.78, 1.0)  # cold Himalayan slate
 
     if diff:
         t_d = nt.nodes.new("ShaderNodeTexImage")
@@ -366,15 +457,22 @@ def make_rock_snow_material():
         t_d.projection = "BOX"
         t_d.projection_blend = 0.25
         nt.links.new(mapping.outputs["Vector"], t_d.inputs["Vector"])
-        nt.links.new(t_d.outputs["Color"], mix_col.inputs["A"])
+        nt.links.new(t_d.outputs["Color"], cool_rock.inputs["A"])
     else:
-        mix_col.inputs["A"].default_value = (0.16, 0.19, 0.23, 1.0)
+        cool_rock.inputs["A"].default_value = (0.18, 0.22, 0.28, 1.0)
+
+    mix_col = nt.nodes.new("ShaderNodeMix")
+    mix_col.data_type = "RGBA"
+    mix_col.inputs["B"].default_value = (0.89, 0.93, 0.98, 1.0)
+    nt.links.new(snow_mask.outputs["Color"], mix_col.inputs["Factor"])
+    nt.links.new(cool_rock.outputs["Result"], mix_col.inputs["A"])
     nt.links.new(mix_col.outputs["Result"], bsdf.inputs["Base Color"])
 
     if rough:
         t_r = nt.nodes.new("ShaderNodeTexImage")
         t_r.image = rough
         t_r.projection = "BOX"
+        t_r.projection_blend = 0.25
         nt.links.new(mapping.outputs["Vector"], t_r.inputs["Vector"])
         nt.links.new(t_r.outputs["Color"], bsdf.inputs["Roughness"])
     else:
@@ -384,8 +482,9 @@ def make_rock_snow_material():
         t_n = nt.nodes.new("ShaderNodeTexImage")
         t_n.image = nor
         t_n.projection = "BOX"
+        t_n.projection_blend = 0.25
         nmap = nt.nodes.new("ShaderNodeNormalMap")
-        nmap.inputs["Strength"].default_value = 1.4
+        nmap.inputs["Strength"].default_value = 1.65
         nt.links.new(mapping.outputs["Vector"], t_n.inputs["Vector"])
         nt.links.new(t_n.outputs["Color"], nmap.inputs["Color"])
         nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
@@ -433,15 +532,18 @@ def build_valley_terrain(scene):
 
 
 def build_himalayan_peaks(scene):
-    """True 3D jagged granite + snowcap mountain backdrop (replaces unlit Ridge)."""
+    """True 3D jagged granite + snowcap mountain backdrop on BOTH +Y and -Y horizons."""
     mat = make_rock_snow_material()
     specs = [
-        ("Peak_Center", (0.0, 92.0, -2.0), 95.0, 55.0, 36.0, 1.1),
-        ("Peak_Left", (-52.0, 74.0, -2.0), 74.0, 48.0, 29.0, 2.7),
-        ("Peak_Right", (54.0, 78.0, -2.0), 78.0, 50.0, 31.0, 4.3),
+        ("Peak_Center", (0.0, 92.0, -2.0), 98.0, 56.0, 38.0, 1.1),
+        ("Peak_Left", (-52.0, 74.0, -2.0), 76.0, 48.0, 31.0, 2.7),
+        ("Peak_Right", (54.0, 78.0, -2.0), 80.0, 52.0, 33.0, 4.3),
+        ("Peak_Rear", (0.0, -68.0, -2.0), 112.0, 56.0, 36.0, 6.1),
+        ("Peak_Rear_L", (-48.0, -56.0, -2.0), 72.0, 46.0, 29.0, 7.9),
+        ("Peak_Rear_R", (48.0, -56.0, -2.0), 74.0, 46.0, 30.0, 9.3),
     ]
     for name, loc, sx, sy, h, seed in specs:
-        bpy.ops.mesh.primitive_grid_add(x_subdivisions=46, y_subdivisions=32, size=1.0, location=loc)
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=34, size=1.0, location=loc)
         obj = bpy.context.active_object
         obj.name = name
         for v in obj.data.vertices:
@@ -450,11 +552,11 @@ def build_himalayan_peaks(scene):
             crag = (
                 abs(math.sin(px * 6.5 + seed)) * 0.5
                 + abs(math.cos(py * 5.2 - seed * 1.4)) * 0.35
-                + 0.2 * math.sin((px + py) * 14.0 + seed)
+                + 0.25 * math.sin((px + py) * 14.0 + seed)
             )
             v.co.x *= sx
             v.co.y *= sy
-            v.co.z = (env ** 1.15) * h * (0.65 + 0.55 * crag)
+            v.co.z = (env ** 1.1) * h * (0.65 + 0.58 * crag)
         bpy.ops.object.shade_smooth()
         obj.data.materials.append(mat)
 
@@ -516,7 +618,8 @@ def upgrade_hero_materials(root_obj):
 
 def import_hero_suv(scene, total_frames: int):
     glb_path = abs_path("public/assets/rally-suv.glb")
-    if not os.path.exists(glb_path):
+    is_rally = os.path.exists(glb_path)
+    if not is_rally:
         glb_path = abs_path("public/assets/suv-four-door.glb")
 
     before = set(bpy.data.objects)
@@ -525,9 +628,16 @@ def import_hero_suv(scene, total_frames: int):
 
     root = bpy.data.objects.new("HeroSUV_Root", None)
     scene.collection.objects.link(root)
+
+    # Rotate rally-suv.glb 180 deg around Z so its front faces +Y (driving forward up-valley!)
+    model_pivot = bpy.data.objects.new("HeroSUV_ModelPivot", None)
+    scene.collection.objects.link(model_pivot)
+    model_pivot.parent = root
+    if is_rally:
+        model_pivot.rotation_euler = (0.0, 0.0, math.pi)
     for o in imported:
         if o.parent is None:
-            o.parent = root
+            o.parent = model_pivot
 
     # Normalize scale to real-world ~4.4m SUV length & rest wheels on snow road
     bpy.context.view_layer.update()
@@ -538,7 +648,6 @@ def import_hero_suv(scene, total_frames: int):
     if corners:
         xs = [c.x for c in corners]
         ys = [c.y for c in corners]
-        zs = [c.z for c in corners]
         span = max(max(xs) - min(xs), max(ys) - min(ys), 1e-4)
         sc = 4.4 / span
         root.scale = (sc, sc, sc)
@@ -559,24 +668,33 @@ def import_hero_suv(scene, total_frames: int):
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
 
-    # Subtle twin headlights
-    for sx in (-0.72, 0.72):
+    # Unscaled tracking rig (scale ALWAYS 1,1,1) so camera, focus & headlights NEVER inherit hero_root.scale!
+    hero_rig = bpy.data.objects.new("HeroRig_NoScale", None)
+    scene.collection.objects.link(hero_rig)
+    copy_loc = hero_rig.constraints.new(type="COPY_LOCATION")
+    copy_loc.target = root
+    copy_loc.use_x = True
+    copy_loc.use_y = True
+    copy_loc.use_z = False
+
+    # Subtle twin headlights positioned in TRUE world meters on the +Y front bumper
+    for sx in (-0.68, 0.68):
         ldata = bpy.data.lights.new(f"Headlight_{sx}", type="SPOT")
-        ldata.energy = 160.0
+        ldata.energy = 210.0
         ldata.color = (1.0, 0.92, 0.78)
         ldata.spot_size = math.radians(52)
         ldata.spot_blend = 0.55
         lobj = bpy.data.objects.new(f"Headlight_{sx}", ldata)
         scene.collection.objects.link(lobj)
-        lobj.parent = root
-        lobj.location = (sx, 2.15, 0.78)
+        lobj.parent = hero_rig
+        lobj.location = (sx, 2.10, 0.88)
         lobj.rotation_euler = (math.radians(82), 0.0, 0.0)
 
-    return root
+    return root, hero_rig
 
 
 def scatter_snow_pines(scene):
-    """Scatter textured snow-pine.glb organically on valley banks (zero cone trees!)."""
+    """Scatter textured snow-pine.glb organically on valley banks strictly outside |x| >= 9.6m."""
     glb_path = abs_path("public/assets/snow-pine.glb")
     if not os.path.exists(glb_path):
         return
@@ -595,10 +713,10 @@ def scatter_snow_pines(scene):
     min_z = min(zs)
 
     rng = random.Random(108)
-    for i in range(54):
+    for i in range(68):
         side = -1 if i % 2 == 0 else 1
-        x = side * rng.uniform(9.2, 26.0)
-        y = rng.uniform(-6.0, 66.0)
+        x = side * rng.uniform(9.6, 26.0)
+        y = rng.uniform(-20.0, 74.0)
         t = min(1.0, max(0.0, (abs(x) - 3.6) / 16.0))
         base_z = (t ** 1.6) * (
             10.5
@@ -614,15 +732,17 @@ def scatter_snow_pines(scene):
         inst.location = (x, y, base_z - min_z * h_scale - 0.15)
 
 
-def setup_camera(scene, hero_root, total_frames: int):
+def setup_camera(scene, hero_rig, total_frames: int):
+    # Parented to unscaled hero_rig (scale 1,1,1): true SUV center height ~0.95m (NOT 0.92 * 2.33 = 2.14m!)
     focus = bpy.data.objects.new("FocusEmpty", None)
     scene.collection.objects.link(focus)
-    focus.parent = hero_root
-    focus.location = (0.0, 0.0, 0.92)
+    focus.parent = hero_rig
+    focus.location = (0.0, 0.0, 0.95)
 
     cam_data = bpy.data.cameras.new("DroneCamera")
-    cam_data.lens = 32.0
+    cam_data.lens = 22.0
     cam_data.sensor_fit = "VERTICAL"
+    cam_data.sensor_height = 24.0
     cam_data.sensor_width = 36.0
     cam_data.dof.use_dof = True
     cam_data.dof.focus_object = focus
@@ -638,14 +758,28 @@ def setup_camera(scene, hero_root, total_frames: int):
     track.track_axis = "TRACK_NEGATIVE_Z"
     track.up_axis = "UP_Y"
 
-    # Keyframed 4-beat drone path in local space relative to hero (parented to hero_root)
-    cam_obj.parent = hero_root
+    # Hard corridor clamp: camera X strictly inside [-4.2m, +4.2m] (5.4m+ clear of pine banks!)
+    lim = cam_obj.constraints.new(type="LIMIT_LOCATION")
+    lim.owner_space = "LOCAL"
+    lim.use_min_x = True
+    lim.min_x = -4.2
+    lim.use_max_x = True
+    lim.max_x = 4.2
+    lim.use_min_z = True
+    lim.min_z = 1.65
+    lim.use_transform_limit = True
+
+    # Parented strictly to unscaled hero_rig (fixes frame_0150 tree block & frame_0195/0375 framing bugs!)
+    # Vertical 9:16 DJI Mavic-style arc: front-3/4 -> close hero -> overhead flyover -> rear-3/4 valley reveal -> loop
+    cam_obj.parent = hero_rig
     shots = [
-        (1, (-3.4, -8.2, 2.5), 34.0, 3.6),                           # Low dynamic 3/4 hook dive
-        (int(total_frames * 0.28), (-4.4, -3.2, 1.85), 38.0, 2.8),   # Tight side tracking chase (SUV centered!)
-        (int(total_frames * 0.56), (-4.0, 4.4, 1.75), 42.0, 2.4),    # Low front-3/4 power shot (DoF!)
-        (int(total_frames * 0.80), (4.2, 6.2, 2.8), 36.0, 3.2),      # Whip-around mountain peak reveal
-        (total_frames, (3.6, -8.6, 3.2), 32.0, 4.0),                 # Seamless pullback loop
+        (1, (-3.4, 9.6, 2.75), 24.0, 4.0),                            # Hero front-3/4 hook (Peak_Rear snow backdrop!)
+        (int(total_frames * 0.22), (-3.6, 8.0, 2.35), 22.0, 3.2),     # Closer dramatic front-3/4 chase
+        (int(total_frames * 0.44), (-1.4, 0.4, 9.80), 19.0, 4.0),     # Soaring overhead pass -> reveals valley ahead!
+        (int(total_frames * 0.64), (-3.4, -9.2, 2.75), 23.0, 3.4),    # Rear-3/4 reveal of Peak_Center massif!
+        (int(total_frames * 0.78), (3.4, -8.8, 3.20), 22.0, 3.6),     # Opposite rear-3/4 sweep
+        (int(total_frames * 0.90), (1.4, 0.4, 9.80), 19.0, 4.0),      # Elevated overhead return pass (zero side crop!)
+        (total_frames, (3.4, 9.6, 2.85), 24.0, 4.0),                  # Seamless front-3/4 loop return
     ]
     for f, loc, lens, fstop in shots:
         cam_obj.location = loc
@@ -655,13 +789,13 @@ def setup_camera(scene, hero_root, total_frames: int):
         cam_data.dof.aperture_fstop = fstop
         cam_data.dof.keyframe_insert(data_path="aperture_fstop", frame=f)
 
-    # Subtle handheld/drone wind drift via Noise modifier on location (Track-To overrides rotation!)
+    # Subtle drone wind drift via Noise modifier on location (clamped inside |x| <= 4.2m!)
     if cam_obj.animation_data and cam_obj.animation_data.action:
         for fc in cam_obj.animation_data.action.fcurves:
             if fc.data_path == "location" and fc.array_index in (0, 2):
                 mod = fc.modifiers.new(type="NOISE")
                 mod.scale = 52.0
-                mod.strength = 0.045
+                mod.strength = 0.035
     return cam_obj
 
 
@@ -674,17 +808,18 @@ def main():
 
     fps = int(story["meta"]["fps"])
     dur = float(story["scenes"][0]["durationSec"])
-    total_frames = int(round(fps * dur))
+    total_frames = args.total_frames if args.total_frames > 0 else int(round(fps * dur))
+    print(f"[blender-render] fps={fps} total_frames={total_frames} shutter={args.shutter}")
 
     clear_scene()
     scene = bpy.context.scene
-    configure_render(scene, args.engine, args.samples, args.res_scale, fps, total_frames, args.use_volume)
+    configure_render(scene, args.engine, args.samples, args.res_scale, fps, total_frames, args.use_volume, args.shutter)
     setup_world_and_sun(scene, args.use_volume)
     build_valley_terrain(scene)
     build_himalayan_peaks(scene)
-    hero = import_hero_suv(scene, total_frames)
+    _hero_root, hero_rig = import_hero_suv(scene, total_frames)
     scatter_snow_pines(scene)
-    setup_camera(scene, hero, total_frames)
+    setup_camera(scene, hero_rig, total_frames)
 
     if args.save_blend:
         os.makedirs(os.path.dirname(abs_path(args.save_blend)), exist_ok=True)
