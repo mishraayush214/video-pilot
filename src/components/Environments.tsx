@@ -855,7 +855,7 @@ const GlbScatter: React.FC<ScatterSpec> = (spec) => {
 // olive/khaki under the warm sun), darker undersides, and snow dusting on
 // tier tops for the mountain variant (dry pines in a snow scene was a
 // top fault). Instance colour is now only a brightness/distance multiplier.
-const PINE_GREENS = ['#214f38', '#285a40', '#1a4230', '#2d6247']; // v56 halka desaturate: ek-rang hara blob kam
+const PINE_GREENS = ['#2a5a40', '#31634a', '#224c36', '#386b4f']; // v58 halka hara, kaala blob kam // v56 halka desaturate: ek-rang hara blob kam
 const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
   tierT: number) => {
   const pos = g.attributes.position;
@@ -873,13 +873,13 @@ const paintPine = (g: THREE.BufferGeometry, variant: number, snow: boolean,
     // patch ki jagah tehni-hisse jaisa naram farak.
     const sector = Math.floor(((Math.atan2(pos.getZ(v), pos.getX(v)) + Math.PI) /
       (Math.PI * 2)) * 7);
-    const jitter = 0.70 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.52; // v50 floor upar: tehni kaali silhouette na bane
-    c.copy(base).multiplyScalar(jitter * (0.72 + yK * 0.38));
+    const jitter = 0.80 + seeded(variant * 57 + tierT * 13, sector * 7 + 3) * 0.45; // v58 floor upar // v50 floor upar: tehni kaali silhouette na bane
+    c.copy(base).multiplyScalar(jitter * (0.78 + yK * 0.34));
     if (snow) {
       // Snow settles on upper tier surfaces, patchy per vertex.
       const patch = seeded(variant * 91 + tierT * 17, sector * 11 + 5); // v52 barf sector-wise, speckle shard nahi
       const snowK = Math.min(1, Math.max(0, (yK - 0.62) * 2.8)) *
-        (patch > 0.58 ? 0.34 : 0.05); // v54 barf halki: pad patthar na lage
+        (patch > 0.58 ? 0.42 : 0.08); // v58 barf halki zyada // v54 barf halki: pad patthar na lage
       c.lerp(snowC, snowK);
     }
     colors.set([c.r, c.g, c.b], v * 3);
@@ -900,10 +900,10 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   const tierCount = 7;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.388 * Math.pow(1 - t * 0.68, 1.05) * // v56 skirt sankra: tehniyon ke beech hawa/sky, solid blob kam
-      (0.66 + seeded(variant * 31 + i, 5) * 0.66) * // v48 variance aur
+    const r = 0.372 * Math.pow(1 - t * 0.68, 1.05) * // v58 skirt aur sankra // v56 skirt sankra: tehniyon ke beech hawa/sky, solid blob kam
+      (0.60 + seeded(variant * 31 + i, 5) * 0.74) * // v58 tier chaudaai variance zyada // v48 variance aur
       (i % 2 === 0 ? 1.07 : 0.86); // v48 stepped silhouette: seedhi triangle kinari toote
-    const h = 0.29 - t * 0.07; // v56 tier aur patla: beech gap saaf, broccoli mass kam
+    const h = 0.25 - t * 0.06; // v58 tier patla, beech hawa // v56 tier aur patla: beech gap saaf, broccoli mass kam
     // v42 curved tier profile: 2 height segment, beech ring bahar
     // phoola — seedhi cone diwaar (nokila triangle) ki jagah gol
     // tehni-mass padhe. Radial 13->11, tri lagbhag wahi.
@@ -945,8 +945,8 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       // v54 tehni = chapta gola pad (sphere), nokila cone spike nahi:
       // kinare par patti-mass padhe, shard silhouette toote.
       const branch = new THREE.SphereGeometry(1, 6, 4);
-      branch.scale(bl * 0.80, 0.026 + seeded(variant + i, b + 940) * 0.014,
-        0.052 * (1 - t * 0.25)); // v56 tehni pad lamba-patla: gola blob nahi
+      branch.scale(bl * 0.95, 0.020 + seeded(variant + i, b + 940) * 0.012, // v58 tehni lambi-patli
+        0.046 * (1 - t * 0.25)); // v56 tehni pad lamba-patla: gola blob nahi
       branch.rotateZ(-0.28 - seeded(variant + i, b + 950) * 0.35); // halka droop
       branch.rotateY(-a);
       paintPine(branch, variant, snow, i + b);
@@ -956,7 +956,7 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
       tiers.push(branch);
     }
   }
-  const core = new THREE.CylinderGeometry(0.035, 0.10, 1.66, 6, 1, true); // v54 core kata: beech nokila triangle nahi
+  const core = new THREE.CylinderGeometry(0.028, 0.085, 1.66, 6, 1, true); // v58 core patla // v54 core kata: beech nokila triangle nahi
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
@@ -2423,7 +2423,7 @@ const facadeTextures = (variant: number) => {
     d.fillStyle = fg; d.fillRect(0, top + 3, w, 13);
   }
   e.fillStyle = '#000000'; e.fillRect(0, 0, w, h);
-  blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.20)', 'rgba(255,255,255,0.10)'], 56); // v56 deewar gandagi/tone breakup zyada
+  blotches(d, w, variant * 37 + 5, ['rgba(70,64,58,0.24)', 'rgba(255,255,255,0.13)'], 80); // v58 tone breakup zyada // v56 deewar gandagi/tone breakup zyada
   blotches(hg, w, variant * 37 + 5, ['rgba(120,120,120,0.25)', 'rgba(210,210,210,0.2)'], 40);
   blotches(rg, w, variant * 41 + 9, ['rgba(245,245,245,0.4)', 'rgba(190,190,190,0.35)'], 40);
   const litRatio = [0.34, 0.22, 0.42, 0.28, 0.18, 0.38, 0.25][variant % 7];
@@ -2441,10 +2441,18 @@ const facadeTextures = (variant: number) => {
     hg.fillStyle = 'rgba(225,225,225,0.9)'; hg.fillRect(px, 0, pw, h); // pier raised
     rg.fillStyle = 'rgba(200,200,200,0.8)'; rg.fillRect(px, 0, pw, h);
   }
+  // v58 bay tone strip: kuch bay poori unchai me gehre/halke —
+  // ek flat deewar par barabar grid ka rhythm toote.
+  for (let cx = 0; cx < cols; cx++) {
+    const bt = seeded(variant * 43 + cx, 881);
+    if (bt < 0.38) continue;
+    d.fillStyle = bt < 0.69 ? 'rgba(30,38,50,0.15)' : 'rgba(220,228,238,0.10)';
+    d.fillRect(colEdges[cx] * w, 0, (colEdges[cx + 1] - colEdges[cx]) * w, h);
+  }
   for (let cx = 0; cx < cols; cx++) {
     for (let ry = 0; ry < rows; ry++) {
       // v26 kuch floor band khaali (deewar band): ek-jaisi grid toote.
-      if (seeded(variant * 17 + 3, ry * 7 + 77) < 0.13) continue;
+      if (seeded(variant * 17 + 3, ry * 7 + 77) < 0.17) continue; // v58 band floor zyada
       // v25 har khidki alag: size/offset jitter, kuch band (deewar),
       // kuch aadha parda, lit rang 3 tone — repetition kam.
       const jr = seeded(variant * 131 + cx * 17, ry * 11 + 31);
@@ -2455,7 +2463,7 @@ const facadeTextures = (variant: number) => {
       const rowH = (rowEdges[ry + 1] - rowEdges[ry]) * h;
       const isCore = cx === core;
       const ww = isCore ? bayW * 0.30
-        : Math.max(12, (bayW - 24) * (0.60 + jr * 0.56));
+        : Math.max(11, (bayW - 24) * (0.52 + jr * 0.62)); // v58 khidki chaudaai variance zyada
       const hh = Math.max(14, (rowH - 16)
         * (0.68 + seeded(cx + variant, ry * 3 + 41) * 0.48));
       const x = bayX + (bayW - ww) / 2 + (isCore ? 0 : (jr - 0.5) * 11);
@@ -2990,11 +2998,11 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
         + Math.floor(seeded(seed, i + 99) * 3)) % 7;
       return {
         i, variant,
-        hgt: 13 + seeded(seed + side, i + 40) * 8,
+        hgt: 11.5 + seeded(seed + side, i + 40) * 10.5, // v58 skyline unchai farak zyada
         dep: 9 + seeded(seed + side, i + 50) * 2.5,
         x: side * (15 + seeded(seed + side, i + 60) * 2.5),
         z: -10 + i * 11.5 + seeded(seed + side, i + 70) * 2,
-        wid: 6.7 + seeded(seed + side, i + 55) * 1.7, // v26 chaudaai alag
+        wid: 6.2 + seeded(seed + side, i + 55) * 2.6, // v58 chaudaai farak zyada // v26 chaudaai alag
         tex: variants[variant],
       };
     });
@@ -3034,7 +3042,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
       // wale skip (band floor / band khidki) bhi replicate kiye.
       const {cols, rows, core, colEdges, rowEdges} = facadeGrid(b.variant);
       for (let ry = 0; ry < rows; ry++) {
-        if (seeded(b.variant * 17 + 3, ry * 7 + 77) < 0.13) continue;
+        if (seeded(b.variant * 17 + 3, ry * 7 + 77) < 0.17) continue; // v58 texture skip match
         // Sill world-Y v47 rowEdges se: canvas row upar se, flipY baad neeche.
         const sillY = b.hgt * (1 - (rowEdges[ry + 1]
           - 0.14 * (rowEdges[ry + 1] - rowEdges[ry])));
@@ -3072,7 +3080,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
           <mesh receiveShadow position={[0, b.hgt / 2, 0]}>
             <boxGeometry args={[b.wid, b.hgt, b.dep]} />
             <meshStandardMaterial map={b.tex.map} color="#ccd9e6" emissive="#ffffff"
-              emissiveMap={b.tex.emissiveMap} emissiveIntensity={0.80} // v56 lit khidki aur mand, cream dabba-grid kam
+              emissiveMap={b.tex.emissiveMap} emissiveIntensity={0.70} // v58 lit aur mand // v56 lit khidki aur mand, cream dabba-grid kam
               normalMap={b.tex.normalMap} normalScale={[1.15, 1.15]} // v56 recess/pier normal aur tez: chapti deewar kam
               roughnessMap={b.tex.roughnessMap} roughness={1}
               envMapIntensity={0.45} />
@@ -3091,7 +3099,7 @@ const FacadeBuildings: React.FC<{seed: number}> = ({seed}) => {
         </group>
       ))}
       <mesh receiveShadow geometry={partsGeo}>
-        <meshStandardMaterial color="#5f6873" roughness={0.88} envMapIntensity={0.45} />{/* v45 parts andhere: garam roshni me beige cube nahi */}
+        <meshStandardMaterial color="#6b7480" roughness={0.88} envMapIntensity={0.45} />{/* v58 parts halke, balcony gehrai padhe */}{/* v45 parts andhere: garam roshni me beige cube nahi */}
       </mesh>
     </group>
   ))}</>;
