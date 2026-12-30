@@ -8,7 +8,10 @@
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts MountainJeep out/mountain-jeep.mp4 --gl=swangle",
-    "render:gpu": "remotion render src/index.ts MountainJeep out/mountain-jeep.mp4 --gl=angle"
+    "render:gpu": "remotion render src/index.ts MountainJeep out/mountain-jeep.mp4 --gl=angle",
+    "pilot:build": "tsc -p tsconfig.pilot.json",
+    "pilot": "node dist-pilot/src/pipeline/cli.js",
+    "pilot:test": "tsc -p tsconfig.pilot.json && node --test dist-pilot/tests/idempotency.test.js"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",

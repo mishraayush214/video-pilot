@@ -1,3 +1,5 @@
 node_modules/
+dist-pilot/
+runs/
 out/
 .DS_Store
