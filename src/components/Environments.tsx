@@ -623,7 +623,15 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       high = new THREE.Color(palette.high), c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i) + 16;
-      const y = heightAt(x, z, amp);
+      // v53 snow micro-undulation: sadak kinare se door chhoti
+      // leher-daar satah — foreground pale slab ek flat sheet na lage.
+      const micro = snowPbr
+        ? Math.min(1, Math.max(0, (Math.abs(x) - 3.2) / 3))
+          * (Math.sin(x * 1.35 + z * 0.7) * 0.045
+            + Math.sin(z * 1.9 - x * 0.6) * 0.035
+            + Math.sin((x + z) * 3.1) * 0.018)
+        : 0;
+      const y = heightAt(x, z, amp) + micro;
       pos.setY(i, y); pos.setZ(i, z);
       const dx = heightAt(x + 0.8, z, amp) - heightAt(x - 0.8, z, amp);
       const dz = heightAt(x, z + 0.8, amp) - heightAt(x, z - 0.8, amp);
@@ -642,13 +650,13 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
       const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
       const vn = (seeded(ix, iz) * (1 - sx) + seeded(ix + 1, iz) * sx) * (1 - sz)
         + (seeded(ix, iz + 1) * (1 - sx) + seeded(ix + 1, iz + 1) * sx) * sz;
-      const n = 0.972 + vn * 0.05;
+      const n = snowPbr ? 0.945 + vn * 0.095 : 0.972 + vn * 0.05; // v53 snow tone breakup tez
       colors.set([c.r * n, c.g * n, c.b * n], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
-  }, [palette, amp]);
+  }, [palette, amp, snowPbr]);
   const map = useMemo(() => noiseTexture([26, 26]), []);
   const snow = useSnowPbr(30, 30);
   // v28 river bank/mud normal+rough (snow branch ke paas PBR tha, ye nahi).

@@ -114,8 +114,15 @@ const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
       float lowerGrad = smoothstep(0.95, 0.35, vDustPos.y) * 0.10;
       float rocker = smoothstep(0.62, 0.30, vDustPos.y) * 0.15;
       float panelTone = sin(vDustPos.z * 1.7 + sin(vDustPos.x * 3.1) * 1.3) * 0.022;
+      // v53 pahiya-haunch sculpt: side par arch ke upar highlight
+      // gumbad + beech door halka inset — chapta dabba side toote.
+      float sideK = smoothstep(0.55, 0.92, abs(vDustPos.x));
+      float haunch = (exp(-pow((abs(vDustPos.z) - 1.46) * 1.9, 2.0))
+        * exp(-pow((vDustPos.y - 0.86) * 3.4, 2.0))) * 0.13 * sideK;
+      float doorInset = exp(-pow(vDustPos.z * 1.15, 2.0))
+        * exp(-pow((vDustPos.y - 0.66) * 3.0, 2.0)) * 0.07 * sideK;
       diffuseColor.rgb *= 1.0 + belt + shoulder - crease - lowerGrad
-        - rocker + panelTone;`)
+        - rocker + panelTone + haunch - doorInset;`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = clamp(roughnessFactor
         + smoothstep(0.85, 0.18, vDustPos.y) * 0.28, 0.0, 1.0);`);
@@ -123,7 +130,7 @@ const dustPatch = (shader: {vertexShader: string; fragmentShader: string}) => {
 const paintMat = (paint: string, rough = 0.36) => ( // v22 paint reflection saaf
   <meshPhysicalMaterial color={paint} roughness={rough} metalness={0}
     clearcoat={0.65} clearcoatRoughness={0.18} envMapIntensity={1.05}
-    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v51-dust'} />
+    onBeforeCompile={dustPatch} customProgramCacheKey={() => 'v53-dust'} />
 );
 const darkMat = (color = '#22262b', rough = 0.8) => (
   <meshStandardMaterial color={color} roughness={rough} metalness={0.15} envMapIntensity={0.4} />
@@ -591,10 +598,10 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     <Headlight pos={[-0.72, 0.82, -2.06]} r={0.085} rear />
     <Headlight pos={[0.72, 0.82, -2.06]} r={0.085} rear />
     {/* v33 wheel bade (r .45): chhote pahiye toy ki sabse badi nishani the */}
-    <Wheel pos={[-0.93, 0.45, 1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
-    <Wheel pos={[0.93, 0.45, 1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
-    <Wheel pos={[-0.93, 0.45, -1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
-    <Wheel pos={[0.93, 0.45, -1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
+    <Wheel pos={[-0.905, 0.45, 1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
+    <Wheel pos={[0.905, 0.45, 1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
+    <Wheel pos={[-0.905, 0.45, -1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
+    <Wheel pos={[0.905, 0.45, -1.42]} r={0.45} w={0.30} spin={spin} hub="#767d84" />
   </group>
   );
 };
@@ -610,17 +617,21 @@ const loftGeometry = (secs: CarSection[], crown = 0): THREE.BufferGeometry => { 
   const ring = (sc: CarSection): [number, number][] => {
     const hgt = sc.y1 - sc.y0;
     const ym = sc.y0 + hgt * 0.38;
-    const sh = sc.topW + (sc.w - sc.topW) * 0.55;
-    return [[-sc.w * 0.78, sc.y0], [-sc.w * 0.97, sc.y0 + hgt * 0.16],
-      [-sc.w, ym], [-sc.w * 0.995, sc.y1 - hgt * 0.30],
-      [-sh, sc.y1 - hgt * 0.10], [-sc.topW, sc.y1],
-      [0, sc.y1 + crown], [sc.topW, sc.y1], [sh, sc.y1 - hgt * 0.10],
-      [sc.w * 0.995, sc.y1 - hgt * 0.30], [sc.w, ym],
-      [sc.w * 0.97, sc.y0 + hgt * 0.16], [sc.w * 0.78, sc.y0]];
+    // v53 ring 17pt: neeche tuck zyada, beech bulge, kandha 3-step
+    // curve — dabba side/tez kinara aur kam, panel muda padhe.
+    const sh1 = sc.topW + (sc.w - sc.topW) * 0.78;
+    const sh2 = sc.topW + (sc.w - sc.topW) * 0.42;
+    const half: [number, number][] = [
+      [sc.w * 0.66, sc.y0], [sc.w * 0.88, sc.y0 + hgt * 0.07],
+      [sc.w * 0.985, sc.y0 + hgt * 0.22], [sc.w, ym],
+      [sc.w * 0.99, sc.y1 - hgt * 0.34], [sh1, sc.y1 - hgt * 0.17],
+      [sh2, sc.y1 - hgt * 0.06], [sc.topW, sc.y1]];
+    return [...half.slice().reverse().map(([x, y]): [number, number] => [-x, y]),
+      [0, sc.y1 + crown], ...half];
   };
   const positions: number[] = [], indices: number[] = [];
   secs.forEach((sc) => ring(sc).forEach(([x, y]) => positions.push(x, y, sc.z)));
-  const n = 13; // v34 ring points (crown centre)
+  const n = 17; // v53 ring points (crown centre)
   for (let i = 0; i < secs.length - 1; i++) {
     for (let j = 0; j < n; j++) {
       const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n;
@@ -956,10 +967,10 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
       </group>
     ))}
     {/* v33 wheel bade (r .39) + arch bhara: toy feeling kam */}
-    <Wheel pos={[-0.90, 0.40, 1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
-    <Wheel pos={[0.90, 0.40, 1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
-    <Wheel pos={[-0.90, 0.40, -1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
-    <Wheel pos={[0.90, 0.40, -1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
+    <Wheel pos={[-0.875, 0.40, 1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
+    <Wheel pos={[0.875, 0.40, 1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
+    <Wheel pos={[-0.875, 0.40, -1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
+    <Wheel pos={[0.875, 0.40, -1.48]} r={0.40} w={0.27} spin={spin} hub="#7c838a" />
   </group>
   );
 };
