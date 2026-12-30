@@ -1,0 +1,117 @@
+{
+  "title": "Kedarnath Viral 3-Galti Hook — V4 Performance Reel",
+  "targetDurationSec": 0,
+  "balanceRmsDb": -20.0,
+  "gentleComp": true,
+  "notes": "V4 addresses every vocal note: 400ms hook pause after 'Kedarnath?', -5% slower hook with TEEN stress, 350ms pauses after every beat, active-speech RMS leveling so Swara & Madhur match equally (Swara natively -5.8 dB quieter out of edge-tts), stronger SFX (+3dB bell, +2dB heli, punchier bass_drop), -10% slower & -2Hz punch line with SABSE KHATARNAK stress, slow loud CTA with 500ms end hold.",
+  "beats": [
+    {
+      "type": "hook",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+9%",
+      "pitch": "+2Hz",
+      "volume": "+0%",
+      "gain_db": 0.0,
+      "pause_ms": 400,
+      "cue": "bass_drop",
+      "tts": "केदारनाथ?",
+      "caption": "Kedarnath?"
+    },
+    {
+      "type": "hook",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+3%",
+      "pitch": "+4Hz",
+      "volume": "+0%",
+      "gain_db": 1.8,
+      "pause_ms": 0,
+      "cue": "",
+      "tts": "ये तीन!",
+      "caption": "Ye TEEN"
+    },
+    {
+      "type": "hook",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "+9%",
+      "pitch": "+1Hz",
+      "volume": "+0%",
+      "gain_db": 0.0,
+      "pause_ms": 350,
+      "cue": "",
+      "tts": "गलती मत करना!",
+      "caption": "galti mat karna!"
+    },
+    {
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+12%",
+      "pitch": "+0Hz",
+      "volume": "+0%",
+      "gain_db": 0.7,
+      "pause_ms": 350,
+      "cue": "jeep_hum",
+      "tts": "पहली, सोनप्रयाग के आगे कार बंद।",
+      "caption": "1. Sonprayag car stop"
+    },
+    {
+      "type": "story",
+      "voice": "hi-IN-SwaraNeural",
+      "rate": "+12%",
+      "pitch": "+0Hz",
+      "volume": "+0%",
+      "gain_db": 0.7,
+      "pause_ms": 350,
+      "cue": "helicopter",
+      "tts": "दूसरी, बिना हेलीकॉप्टर बुकिंग आना।",
+      "caption": "2. Heli booking miss"
+    },
+    {
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "-4%",
+      "pitch": "-2Hz",
+      "volume": "+0%",
+      "gain_db": -0.3,
+      "pause_ms": 0,
+      "cue": "temple_bell",
+      "tts": "तीसरी,",
+      "caption": "3. Teesri"
+    },
+    {
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "-12%",
+      "pitch": "-2Hz",
+      "volume": "+0%",
+      "gain_db": 2.4,
+      "pause_ms": 140,
+      "cue": "",
+      "tts": "सबसे खतरनाक!",
+      "caption": "SABSE KHATARNAK"
+    },
+    {
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "-4%",
+      "pitch": "-2Hz",
+      "volume": "+0%",
+      "gain_db": 0.0,
+      "pause_ms": 350,
+      "cue": "",
+      "tts": "शाम को सोलह किलोमीटर ट्रेक!",
+      "caption": "Late 16km trek!"
+    },
+    {
+      "type": "punch",
+      "voice": "hi-IN-MadhurNeural",
+      "rate": "-15%",
+      "pitch": "+0Hz",
+      "volume": "+0%",
+      "gain_db": 2.6,
+      "pause_ms": 500,
+      "cue": "loop_whoosh",
+      "tts": "सेव कर लो!",
+      "caption": "Save kar lo!"
+    }
+  ]
+}

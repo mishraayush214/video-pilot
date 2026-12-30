@@ -68,7 +68,14 @@ def main() -> int:
     ap.add_argument("--sfx-out", required=True)
     ap.add_argument("--music-out", required=True)
     ap.add_argument("--dur", type=float, default=14.0)
+    ap.add_argument("--bell-db", type=float, default=0.0)
+    ap.add_argument("--heli-db", type=float, default=0.0)
+    ap.add_argument("--drop-gain", type=float, default=0.55)
+    ap.add_argument("--soft-limit", action="store_true")
     args = ap.parse_args()
+
+    bell_mul = 10.0 ** (args.bell_db / 20.0)
+    heli_mul = 10.0 ** (args.heli_db / 20.0)
 
     with open(args.timing, "r", encoding="utf-8") as f:
         timing = json.load(f)
@@ -102,19 +109,23 @@ def main() -> int:
         st = float(b.get("startSec", 0.0))
 
         if cue == "bass_drop":
-            d = 0.85
+            d = 0.95 if args.drop_gain > 0.6 else 0.85
             tt = np.linspace(0.0, d, int(d * SR), endpoint=False)
-            freq = 115.0 * np.exp(-3.4 * tt) + 34.0
+            freq = 128.0 * np.exp(-3.4 * tt) + 32.0
             phase = 2.0 * np.pi * np.cumsum(freq) / SR
-            drop = np.sin(phase) * np.exp(-3.2 * tt)
-            add_at(sfx, max(0.0, st), drop, 0.55)
+            if args.drop_gain > 0.6:
+                # Extra punchy harmonic so phone speakers FEEL the hook drop!
+                drop = (np.sin(phase) + 0.38 * np.sin(2.0 * phase)) * np.exp(-2.8 * tt)
+            else:
+                drop = np.sin(phase) * np.exp(-3.2 * tt)
+            add_at(sfx, max(0.0, st), drop, args.drop_gain)
 
         elif cue == "jeep_hum":
             d = 1.6
             tt = np.linspace(0.0, d, int(d * SR), endpoint=False)
             env = np.sin(np.pi * tt / d) ** 1.4
             rev = np.sin(2.0 * np.pi * np.cumsum(68.0 + 38.0 * np.sin(np.pi * tt / d)) / SR)
-            add_at(sfx, st, lowpass_simple(rev * env, 220.0), 0.18)
+            add_at(sfx, st, lowpass_simple(rev * env, 220.0), 0.20)
 
         elif cue == "helicopter":
             d = 2.4
@@ -124,28 +135,32 @@ def main() -> int:
             wash = bandpass_simple(rng.standard_normal(len(tt)), 120.0, 950.0)
             env = np.sin(np.pi * tt / d) ** 1.5
             heli = (wash * 0.7 + np.sin(2.0 * np.pi * 52.0 * tt) * 0.35) * blade * env
-            add_at(sfx, max(0.0, st - 0.15), heli, 0.42)
+            add_at(sfx, max(0.0, st - 0.15), heli, 0.42 * heli_mul)
 
         elif cue == "temple_bell":
-            d = 2.8
+            d = 3.0
             tt = np.linspace(0.0, d, int(d * SR), endpoint=False)
             # Sacred brass ghanti inharmonic partials
             bell = (
-                0.55 * np.sin(2.0 * np.pi * 528.0 * tt) * np.exp(-1.2 * tt)
-                + 0.32 * np.sin(2.0 * np.pi * 1058.0 * tt) * np.exp(-1.9 * tt)
-                + 0.22 * np.sin(2.0 * np.pi * 1584.0 * tt) * np.exp(-2.8 * tt)
-                + 0.14 * np.sin(2.0 * np.pi * 2240.0 * tt) * np.exp(-4.0 * tt)
+                0.55 * np.sin(2.0 * np.pi * 528.0 * tt) * np.exp(-1.15 * tt)
+                + 0.32 * np.sin(2.0 * np.pi * 1058.0 * tt) * np.exp(-1.8 * tt)
+                + 0.22 * np.sin(2.0 * np.pi * 1584.0 * tt) * np.exp(-2.6 * tt)
+                + 0.14 * np.sin(2.0 * np.pi * 2240.0 * tt) * np.exp(-3.8 * tt)
             )
-            add_at(sfx, st, bell, 0.28)
+            add_at(sfx, st, bell, 0.28 * bell_mul)
 
         elif cue == "loop_whoosh":
             d = 0.65
             tt = np.linspace(0.0, d, int(d * SR), endpoint=False)
             env = np.sin(np.pi * tt / d) ** 1.8
             whoosh = bandpass_simple(rng.standard_normal(len(tt)), 260.0, 2600.0) * env
-            add_at(sfx, max(0.0, st - 0.1), whoosh, 0.34)
+            add_at(sfx, max(0.0, st - 0.1), whoosh, 0.38)
 
-    sfx = sfx / max(1.0, float(np.max(np.abs(sfx))) / 0.88)
+    if args.soft_limit:
+        # Preserve perceived loudness of bell & helicopter even when bass_drop peaks strong
+        sfx = np.tanh(sfx * 1.1) / np.tanh(1.1) * 0.92
+    else:
+        sfx = sfx / max(1.0, float(np.max(np.abs(sfx))) / 0.88)
     write_wav(args.sfx_out, sfx)
 
     # 5. Cinematic low alpine music pad (deep harmonic bed avoiding 200-4000 Hz vocal clutter)
