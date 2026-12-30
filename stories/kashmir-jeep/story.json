@@ -9,84 +9,74 @@
     "seed": 7
   },
   "voice": {
-    "engine": "kokoro",
-    "voice": "hm_omega",
-    "speed": 1.0,
-    "overrideFile": null
+    "engine": "chatterbox-multilingual-v3",
+    "voice": "default-hi",
+    "exaggeration": 0.6,
+    "licence": "MIT, PerTh watermark"
   },
-  "music": {
-    "preset": null,
-    "duckDb": -18
+  "audio": {
+    "narration": "audio/mountain-jeep/narration.wav",
+    "sfx": "audio/mountain-jeep/sfx.wav",
+    "music": "audio/mountain-jeep/music.wav",
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
   },
   "scenes": [
     {
       "id": "jeep-drive",
       "durationSec": 10,
-      "narration": "Barf gir rahi thi, aur jeep pahadon ke beech aage badh rahi thi. Thandi hawa chal rahi thi, lekin safar rukne wala nahi tha.",
-      "environment": "snow-mountains",
-      "hdri": "snowy-hillside-hdri",
+      "narration": "Ruko! Gulmarg, subah 6 baje, barf par jeep achanak phisal gayi! Tyre ghumte rahe, jeep aage badhi hi nahi. Steering ulta ghumaya... jeep nikal gayi!",
+      "narrationTts": "रुको! गुलमर्ग, सुबह छह बजे — बर्फ़ पर जीप अचानक फिसल गयी! टायर घूमते रहे, जीप आगे बढ़ी ही नहीं। स्टीयरिंग उल्टा घुमाया... जीप निकल गयी!",
+      "hookText": "RUKO! JEEP PHISLI!",
+      "renderer": "3d",
+      "environment": "mountain",
       "lighting": "golden",
       "camera": {
-        "type": "tracking",
-        "from": [
-          3.4,
-          1.65,
-          -7.6
-        ],
-        "to": [
-          2.3,
-          1.95,
-          5.2
-        ],
-        "lookAt": [
-          0,
-          1.05,
-          1.2
-        ],
-        "lens": 40
+        "preset": "hero-arc",
+        "distance": 1.0
       },
       "actors": [
         {
-          "asset": "jeep-cc0",
-          "start": [
-            0,
-            0,
-            0
-          ],
+          "asset": "jeep-proc",
           "path": [
-            [
-              0,
-              0,
-              0
-            ],
-            [
-              0.3,
-              0,
-              14
-            ]
+            [0, 0, -4],
+            [0.2, 0, 26]
           ],
           "animation": "drive",
-          "scale": 1.55
+          "scale": 1.0,
+          "paint": "#0e7a72",
+          "rotationY": 0
         }
       ],
       "effects": {
         "particles": "snow",
-        "reflection": null,
-        "fog": 0.018,
-        "motionBlur": false,
-        "grade": "cinematic-warm",
-        "ao": true,
-        "bloom": 0.42
+        "fog": 0.014,
+        "bloom": 0.32
       },
-      "captionKeywords": [
-        "jeep",
-        "pahadon"
-      ],
-      "sfx": [
+      "captionKeywords": ["phisal", "nahi", "ulta", "nikal"],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 7.45,
+      "characters": [
         {
-          "id": "engine",
-          "atSec": 0.5,
-          "gainDb": -12
+          "config": {
+            "skin": "#b07a52",
+            "hairStyle": "short",
+            "hairColor": "#1c1512",
+            "outfit": "jacket",
+            "outfitColor": "#e06a1e",
+            "outfitAccent": "#f0e2c8",
+            "innerColor": "#e8ddc8",
+            "bottom": "pant",
+            "bottomColor": "#3a3f4a",
+            "headwear": "cap",
+            "headwearColor": "#14524e",
+            "shoeColor": "#4a3423",
+            "height": 1.08,
+            "build": 1.18
+          },
+          "animation": "steer",
+          "followLead": [-0.45, 0.1, -0.18],
+          "scale": 1.2
         }
       ]
     }

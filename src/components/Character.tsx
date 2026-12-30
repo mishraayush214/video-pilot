@@ -372,7 +372,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
       {/* Eyes with iris/pupil/highlight; blink scales the eye group. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 0.044, 0.014, 0.096]} scale={[1, eyeScaleY, 1]}>
-          <Ball pos={[0, 0, 0]} radii={[0.0172, 0.0192, 0.010]} color="#f6f1e8" roughness={0.25} /> // v57 aankh sankri, googly kam
+          <Ball pos={[0, 0, 0]} radii={[0.0172, 0.0192, 0.010]} color="#f6f1e8" roughness={0.25} /> {/* v57 aankh sankri, googly kam */}
           <Ball pos={[0, 0.001, 0.006]} radii={[0.0104, 0.0122, 0.006]} color="#3a2417" roughness={0.2} />
           <Ball pos={[0, 0.001, 0.01]} radii={[0.0064, 0.0076, 0.003]} color="#120c09" roughness={0.15} />
           <Ball pos={[0.005, 0.008, 0.012]} radii={[0.004, 0.004, 0.002]} color="#ffffff" roughness={0.1} />
@@ -452,7 +452,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
         </group>
       ) : (
         <mesh castShadow position={[0, -0.078, 0.096]} rotation={[0.12, 0, Math.PI]}
-          scale={[1.12, expression === 'smile' ? 1.7 : 0.85, 1]}> // v22 smile chauda/gehra
+          scale={[1.12, expression === 'smile' ? 1.7 : 0.85, 1]}> {/* v22 smile chauda/gehra */}
           <torusGeometry args={[expression === 'smile' ? 0.042 : 0.035, 0.0062, 10, 24, Math.PI]} />
           <Mat color="#7a3b2e" roughness={0.55} />
         </mesh>
@@ -507,59 +507,39 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
           <Box pos={[0, 0.026, 0.112]} size={[0.022, 0.005, 0.005]} color="#2b2320" />
         </group>
       ) : null}
-      {/* Hair: dome + side panels + fringe, shaped per style. */}
+      {/* Hair: sculpted cap + integrated locks + fringe, shaped per style. */}
       {cfg.hairStyle !== 'bald' && cfg.headwear === 'none' ? (
         <group>
-          {/* v37 baal volume: dome uncha + do sweep ridge — flat
-              cap-jaisa kam, baal ki disha padhe. */}
-          {/* v39 dome chapta (helmet gumbad kam) + teen strand
-              ridge: smooth gola toote, baal ki lakeer padhe. */}
-          {/* v45 dome patla/sankra: helmet-mass kam, top unchai lagbhag wahi. */}
-          <Ball pos={[0.006, 0.074, -0.052]} radii={[0.074, 0.049, 0.086]} color={hair} roughness={0.72} rotation={[0.10, 0, -0.07]} /> {/* v57 dome sankra/chapta, helmet-mass kam */}
-          {/* v53 dome ke upar alag-alag strand clump (gap + tone farak):
-              ek smooth helmet-mass ki jagah baal ke guchhe padhen. */}
-          {[[-0.058, 0.128, 0.030, 0.30], [-0.020, 0.144, 0.012, 0.10],
-            [0.022, 0.140, -0.006, -0.12], [0.060, 0.122, -0.028, -0.32],
-            [-0.042, 0.134, -0.058, 0.22], [0.004, 0.148, -0.052, 0.02],
-            [0.048, 0.130, -0.072, -0.20]].map(([x, y, z, rz], i) => (
+          {/* Main sculpted hair cap hugging the skull */}
+          <Ball pos={[0, 0.068, -0.022]} radii={[0.096, 0.072, 0.104]} color={hair} roughness={0.68} rotation={[0.12, 0, 0]} />
+          <Ball pos={[0, 0.098, -0.014]} radii={[0.082, 0.038, 0.092]} color={hair} roughness={0.66} rotation={[0.16, 0, -0.04]} />
+          {/* Soft layered waves integrated into the cap (no floating pebbles) */}
+          {[[-0.044, 0.118, 0.018, 0.22], [-0.012, 0.126, 0.008, 0.08],
+            [0.024, 0.124, -0.004, -0.10], [0.052, 0.112, -0.020, -0.24],
+            [-0.032, 0.120, -0.044, 0.16], [0.016, 0.124, -0.048, -0.08]].map(([x, y, z, rz], i) => (
             <Ball key={`clump${i}`} pos={[x, y, z]}
-              radii={[0.018, 0.008, 0.038]} color={i % 2 ? hairSoft : hair} // v57 clump patla
-              roughness={0.58} rotation={[0.34, x * 1.7, rz]} />
+              radii={[0.028, 0.016, 0.046]} color={i % 2 ? hairSoft : hair}
+              roughness={0.64} rotation={[0.26, x * 1.4, rz]} />
           ))}
-          {/* v40 hairline tuft: seedhi band/helmet kinara toote,
-              har tuft ki unchai alag, maathe par baal padhe. */}
-          {[-0.062, -0.032, 0, 0.032, 0.062].map((x, i) => (
-            <Ball key={`tuft${i}`} pos={[x, 0.108 - (i % 2) * 0.012 - Math.abs(i - 2) * 0.004, 0.070]}
-              radii={[0.020, 0.015, 0.025]} color={i % 2 ? hairSoft : hair} // v57 tuft chhota
-              roughness={0.62} rotation={[0.35, x * 2.2, x * 1.4]} />
+          {/* Smooth hairline locks */}
+          {[-0.054, -0.026, 0.004, 0.032, 0.058].map((x, i) => (
+            <Ball key={`tuft${i}`} pos={[x, 0.104 - (i % 2) * 0.006 - Math.abs(i - 2) * 0.004, 0.054]}
+              radii={[0.024, 0.016, 0.032]} color={i % 2 ? hairSoft : hair}
+              roughness={0.66} rotation={[0.32, x * 1.6, x * 0.8]} />
           ))}
-          {[-0.062, -0.031, 0, 0.031, 0.062].map((x, i) => (
-            <Ball key={`strand${i}`} pos={[x, 0.136 - Math.abs(i - 2) * 0.008, -0.010]}
-              radii={[0.014, 0.010, 0.082]} color={i % 2 ? hairSoft : hair} // v57 strand patli
-              roughness={0.42} rotation={[0.22, x * 1.6, 0]} />
-          ))}
-          <Ball pos={[-0.034, 0.152, 0.002]} radii={[0.044, 0.020, 0.078]} color={hairSoft} roughness={0.68} rotation={[0.30, 0.32, 0.14]} /> {/* v57 sweep slab patla */}
-          <Ball pos={[0.044, 0.138, -0.040]} radii={[0.040, 0.019, 0.070]} color={hair} roughness={0.68} rotation={[0.34, -0.26, -0.12]} />
+          <Ball pos={[-0.026, 0.126, -0.004]} radii={[0.050, 0.024, 0.072]} color={hairSoft} roughness={0.68} rotation={[0.24, 0.22, 0.10]} />
+          <Ball pos={[0.036, 0.118, -0.032]} radii={[0.044, 0.022, 0.066]} color={hair} roughness={0.68} rotation={[0.28, -0.20, -0.10]} />
           {[-1, 1].map((s) => (
-            // v26 side hair peeche/chhota: profile me gaal/kaan dhake nahi.
-            <Ball key={s} pos={[s * 0.090, 0.040, -0.052]} radii={[0.024, 0.038, 0.046]}
+            <Ball key={s} pos={[s * 0.088, 0.042, -0.042]} radii={[0.028, 0.042, 0.052]}
               color={hair} roughness={0.68} />
           ))}
-          <Ball pos={[0, 0.048, -0.084]} radii={[0.089, 0.074, 0.040]} color={hair} roughness={0.68} />
-          {/* v38 asymmetric sweep: ek taraf uncha, dusri taraf neeche
-              dhalaan — helmet gumbad ki gol simetri toote. */}
-          <Ball pos={[-0.076, 0.096, 0.014]} radii={[0.022, 0.028, 0.048]} color={hair} roughness={0.68} rotation={[0.18, 0.15, 0.22]} />
-          <Ball pos={[0.080, 0.072, -0.010]} radii={[0.020, 0.024, 0.045]} color={hair} roughness={0.68} rotation={[0.24, -0.12, -0.18]} />
-          {/* v42 fringe Box band gaya (helmet kinara ki sabse saaf
-              nishani): teen sweep clump, beech maang-gap, unchai
-              alag — maathe par baal ki disha padhe, patti nahi.
-              Brow y 0.058-0.079 se upar hi rahe. */}
+          <Ball pos={[0, 0.044, -0.078]} radii={[0.092, 0.076, 0.046]} color={hair} roughness={0.68} />
           {cfg.hairStyle === 'short' ? (
             <group>
-              {[[-0.052, 0.118, 0.30], [0.0, 0.128, 0.06], [0.052, 0.114, -0.22]].map(([x, y, rz], i) => (
-                <Ball key={`fr${i}`} pos={[x, y, 0.062]}
-                  radii={[0.029, 0.013, 0.030]} color={i === 1 ? hairSoft : hair} // v57 fringe patla
-                  roughness={0.72} rotation={[0.42, x * 1.8, rz]} />
+              {[[-0.046, 0.110, 0.24], [0.0, 0.118, 0.05], [0.046, 0.108, -0.18]].map(([x, y, rz], i) => (
+                <Ball key={`fr${i}`} pos={[x, y, 0.056]}
+                  radii={[0.032, 0.015, 0.032]} color={i === 1 ? hairSoft : hair}
+                  roughness={0.70} rotation={[0.36, x * 1.4, rz]} />
               ))}
             </group>
           ) : null}
@@ -601,7 +581,7 @@ const Head: React.FC<{cfg: CharacterConfig; blink: number; expression: string;
         </group>
       )}
       {cfg.headwear === 'cap' ? (
-        <group>
+        <group position={[0, 0.032, -0.004]} rotation={[-0.08, 0, 0]}>
           <mesh castShadow position={[0, 0.052, -0.008]} scale={[1, 0.92, 1.04]}>
             <sphereGeometry args={[0.12, 28, 16, 0, Math.PI * 2, 0, 1.62]} />
             <Mat color={headwear} roughness={0.75} />

@@ -7,19 +7,36 @@ wrong size/fps/duration, missing audio.
 Square-particle check: code-level (radial sprite in particles.ts) + still review;
 reported, not faked as a pixel test.
 """
-import hashlib, json, statistics, subprocess, sys, tempfile, os
+import hashlib, json, shutil, statistics, subprocess, sys, tempfile, os
 from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+
+
+def find_bin(name):
+    if shutil.which(name):
+        return name
+    for sub in ('@remotion/compositor-linux-x64-gnu', '@remotion/compositor-linux-x64-musl'):
+        p = os.path.join(ROOT, 'node_modules', sub, name)
+        if os.path.isfile(p):
+            return p
+    return name
+
+
+FFMPEG = find_bin('ffmpeg')
+FFPROBE = find_bin('ffprobe')
+
 
 def frames(path):
     with tempfile.TemporaryDirectory() as td:
-        subprocess.run(['ffmpeg','-v','error','-i',path,'-vf','scale=270:480',os.path.join(td,'f%04d.png')],check=True)
+        subprocess.run([FFMPEG, '-v', 'error', '-i', path, '-vf', 'scale=270:480', os.path.join(td, 'f%04d.png')], check=True)
         for name in sorted(os.listdir(td)):
-            yield Image.open(os.path.join(td,name)).convert('RGB')
+            yield Image.open(os.path.join(td, name)).convert('RGB')
 
 def main():
     path = sys.argv[1]
-    probe = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries',
-        'stream=codec_type,width,height,r_frame_rate','-show_entries','format=duration,size','-of','json',path]))
+    probe = json.loads(subprocess.check_output([FFPROBE, '-v', 'error', '-show_entries',
+        'stream=codec_type,width,height,r_frame_rate', '-show_entries', 'format=duration,size', '-of', 'json', path]))
     v = [s for s in probe['streams'] if s['codec_type']=='video'][0]
     has_audio = any(s['codec_type']=='audio' for s in probe['streams'])
     blank = washed = crop = total = 0
@@ -44,8 +61,8 @@ def main():
     # final mix must stay in a sane band with no clipping.
     loud = {}
     if has_audio:
-        p = subprocess.run(['ffmpeg','-v','info','-i',path,'-vn','-af',
-            'loudnorm=I=-14:TP=-1:LRA=7:print_format=json','-f','null','-'],
+        p = subprocess.run([FFMPEG, '-v', 'info', '-i', path, '-vn', '-af',
+            'loudnorm=I=-14:TP=-1:LRA=7:print_format=json', '-f', 'null', '-'],
             capture_output=True, text=True)
         import re
         m = re.search(r'\{\s*"input_i".*?\}', p.stderr, re.S)

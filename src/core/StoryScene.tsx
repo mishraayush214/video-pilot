@@ -152,17 +152,23 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
       <Environment kind={scene.environment} seed={story.meta.seed} t={t} lead={lead} />
       {scene.actors.map((a, i) => (
         <Actor key={i} spec={a} t={t} progress={progress} durationSec={scene.durationSec}
-          sprayColor={scene.environment === 'mountain' ? '#ffffff' : undefined} />
+          sprayColor={scene.environment === 'mountain' ? '#ffffff' : undefined}
+          headlightBeams={scene.lighting === 'night' || scene.lighting === 'dusk' || scene.lighting === 'dawn'} />
       ))}
-      {(scene.characters ?? []).map((c, i) => (
-        <Character key={i} config={c.config} animation={c.animation} t={t}
-          expression={t >= 6.6 ? 'smile'
-            : scene.environment === 'mountain' && t >= 1.4 ? 'scared' : 'neutral'}
-          mouthOpen={t > (scene.voiceStartSec ?? 0) && t < (scene.voiceEndSec ?? 8)
-            ? 0.16 + 0.13 * Math.abs(Math.sin(t * 7.3)) : 0}
-          position={c.followLead ? [lead[0] + c.followLead[0], lead[1] + c.followLead[1], lead[2] + c.followLead[2]] : (c.position ?? [0, 0, 0])}
-          rotationY={c.rotationY ?? 0} scale={c.scale ?? 1} />
-      ))}
+      {(scene.characters ?? []).map((c, i) => {
+        const expr = c.expressions?.reduce<'neutral' | 'smile' | 'scared'>(
+          (acc, e) => (t >= e.atSec ? e.expression : acc), 'neutral')
+          ?? (t >= 6.6 ? 'smile'
+            : scene.environment === 'mountain' && t >= 1.4 ? 'scared' : 'neutral');
+        return (
+          <Character key={i} config={c.config} animation={c.animation} t={t}
+            expression={expr}
+            mouthOpen={t > (scene.voiceStartSec ?? 0) && t < (scene.voiceEndSec ?? 8)
+              ? 0.16 + 0.13 * Math.abs(Math.sin(t * 7.3)) : 0}
+            position={c.followLead ? [lead[0] + c.followLead[0], lead[1] + c.followLead[1], lead[2] + c.followLead[2]] : (c.position ?? [0, 0, 0])}
+            rotationY={c.rotationY ?? 0} scale={c.scale ?? 1} />
+        );
+      })}
       <Particles kind={scene.effects.particles} seed={story.meta.seed} t={t} />
       {/* v16 post chain (research/EFFECTS_PBR_GLOW_RESEARCH.md plan 1):
           HDR HalfFloat buffer, bloom threshold 1 so only emissive>1
@@ -278,26 +284,30 @@ const Captions: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
   // Exactly one highlighted keyword per chunk (first match only).
   const kwIdx = shown.findIndex((w) => scene.captionKeywords.some(
     (k) => w.toLowerCase().replace(/[^a-z0-9]/g, '') === k.toLowerCase()));
-  // v6 caption bar (research section 4): 80 px, middle-lower ~58% height
-  // (above bottom UI), thick outline, no heavy box.
+  // Viral Reel caption bar: 76 px bold, lower-third safe zone (~70% height,
+  // below hero subject and above bottom 20% social UI), crisp dark pill + accent keyword.
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1180}}>
-      <div style={{fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 900, fontSize: 80,
-        lineHeight: 1.15, textAlign: 'center', color: '#fff', maxWidth: 960,
+    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 1350}}>
+      <div style={{
+        fontFamily: "'Montserrat', 'Poppins', 'Arial Black', Arial, sans-serif",
+        fontWeight: 900, fontSize: 74, lineHeight: 1.15, textAlign: 'center',
+        color: '#ffffff', maxWidth: 940, letterSpacing: -0.5,
         transform: `scale(${pop})`, opacity: fadeOut,
-        WebkitTextStroke: '3px rgba(0,0,0,0.92)',
-        textShadow: '0 4px 10px rgba(0,0,0,0.85), 0 0 22px rgba(0,0,0,0.55)'}}>
+        backgroundColor: 'rgba(10, 14, 22, 0.68)',
+        border: '1.5px solid rgba(255, 255, 255, 0.14)',
+        borderRadius: 22, padding: '12px 30px',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
+        textShadow: '0 3px 8px rgba(0, 0, 0, 0.9)'}}>
         {shown.map((w, i) => (
           <span key={i} style={{color: i === kwIdx
-            ? ['#ffd84d', '#4de3ff', '#ff7ad9', '#7dff6a'][active % 4] : '#fff'}}>{w}{' '}</span>
+            ? ['#ffd84d', '#4de3ff', '#ff7ad9', '#7dff6a'][active % 4] : '#ffffff'}}>{w}{' '}</span>
         ))}
       </div>
     </AbsoluteFill>
   );
 };
 
-// Frame-1 hook text (research section 1): big promise in the upper third
-// for the first 2.5 s, pop-in, fade out 2.3-2.5 s. Story data: hookText.
+// Frame-1 hook text: punchy upper-third badge for the first 2.5 s, pop-in, fade out 2.3-2.5 s.
 const HookText: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
 ({scene, localFrame, fps}) => {
   const t = localFrame / fps;
@@ -305,14 +315,17 @@ const HookText: React.FC<{scene: SceneSpec; localFrame: number; fps: number}> =
   const pop = 1 + 0.22 * Math.max(0, 1 - t / 0.15);
   const opacity = t > 2.3 ? Math.max(0, (2.5 - t) / 0.2) : 1;
   return (
-    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 170}}>
-      <div style={{fontFamily: 'Arial, Helvetica, sans-serif', fontWeight: 900, fontSize: 92,
-        lineHeight: 1.08, textAlign: 'center', color: '#fff', maxWidth: 950,
-        textTransform: 'uppercase', letterSpacing: 0.5,
+    <AbsoluteFill style={{justifyContent: 'flex-start', alignItems: 'center', paddingTop: 150}}>
+      <div style={{
+        fontFamily: "'Montserrat', 'Poppins', 'Arial Black', Arial, sans-serif",
+        fontWeight: 900, fontSize: 76, lineHeight: 1.08, textAlign: 'center',
+        color: '#ffffff', maxWidth: 920, textTransform: 'uppercase', letterSpacing: 0.5,
         transform: `scale(${pop})`, opacity,
-        backgroundColor: 'rgba(8,12,18,0.18)', borderRadius: 26, padding: '18px 34px',
-        WebkitTextStroke: '2px rgba(0,0,0,0.85)',
-        textShadow: '0 5px 14px rgba(0,0,0,0.9)'}}>
+        backgroundColor: 'rgba(10, 14, 22, 0.80)',
+        border: '2px solid rgba(255, 216, 77, 0.72)',
+        borderRadius: 20, padding: '14px 32px',
+        boxShadow: '0 14px 36px rgba(0, 0, 0, 0.60)',
+        textShadow: '0 4px 12px rgba(0, 0, 0, 0.9)'}}>
         {scene.hookText}
       </div>
     </AbsoluteFill>

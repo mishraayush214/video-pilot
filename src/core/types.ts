@@ -31,6 +31,7 @@ export interface CharacterSpec {
   position?: Vec3;
   rotationY?: number;
   scale?: number;
+  expressions?: {atSec: number; expression: 'neutral' | 'smile' | 'scared'}[];
 }
 export interface ActorSpec {
   asset: string;

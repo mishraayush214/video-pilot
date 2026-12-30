@@ -19,8 +19,9 @@ import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const mode = process.argv[2];
+const comp = process.argv[3] || 'MountainJeep';
 if (mode !== 'still' && mode !== 'motion3s' && mode !== 'video10s') {
-  console.error('Usage: node scripts/local-render.mjs still|motion3s|video10s');
+  console.error('Usage: node scripts/local-render.mjs still|motion3s|video10s [CompositionId]');
   process.exit(2);
 }
 
@@ -29,22 +30,23 @@ const npx = isWindows ? 'npx.cmd' : 'npx';
 
 mkdirSync('out', {recursive: true});
 
+const slug = comp.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 const output =
   mode === 'still'
-    ? 'out/gate-still-local.png'
+    ? `out/gate-still-${slug}-local.png`
     : mode === 'motion3s'
-      ? 'out/kashmir-jeep-3s-local.mp4'
-      : 'out/kashmir-jeep-10s-local.mp4';
+      ? `out/${slug}-3s-local.mp4`
+      : `out/${slug}-10s-local.mp4`;
 
 const remotionArgs =
   mode === 'still'
     ? [
-        'remotion', 'still', 'src/index.ts', 'KashmirJeep', output,
+        'remotion', 'still', 'src/index.ts', comp, output,
         '--frame=150', '--gl=angle', '--concurrency=1',
         '--timeout=180000', '--overwrite',
       ]
     : [
-        'remotion', 'render', 'src/index.ts', 'KashmirJeep', output,
+        'remotion', 'render', 'src/index.ts', comp, output,
         mode === 'motion3s' ? '--frames=0-89' : '--frames=0-299',
         '--gl=angle', '--concurrency=1',
         '--codec=h264', '--crf=16', '--x264-preset=medium', '--overwrite',

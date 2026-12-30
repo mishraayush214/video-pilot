@@ -7,8 +7,23 @@ Usage:
 A frame is blank/blue when it has almost no luminance variation, or is
 dominated by a flat blue (the old background colour) with low variation.
 """
-import json, statistics, subprocess, sys, tempfile, os
+import json, shutil, statistics, subprocess, sys, tempfile, os
 from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+
+
+def find_ffmpeg():
+    if shutil.which('ffmpeg'):
+        return 'ffmpeg'
+    for sub in ('@remotion/compositor-linux-x64-gnu/ffmpeg', '@remotion/compositor-linux-x64-musl/ffmpeg'):
+        p = os.path.join(ROOT, 'node_modules', sub)
+        if os.path.isfile(p):
+            return p
+    return 'ffmpeg'
+
+
+FFMPEG = find_ffmpeg()
 
 def frame_stats(im):
     small = im.convert('RGB').resize((108, 192))
@@ -49,7 +64,7 @@ def scan_image(path):
 
 def scan_video(path):
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', path,
+        subprocess.run([FFMPEG, '-y', '-v', 'error', '-i', path,
                         os.path.join(tmp, 'f%05d.png')], check=True)
         files = sorted(os.listdir(tmp))
         bad = []

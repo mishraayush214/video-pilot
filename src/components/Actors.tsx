@@ -154,7 +154,7 @@ const RBox: React.FC<{pos: [number, number, number]; size: [number, number, numb
 );
 
 const Wheel: React.FC<{pos: [number, number, number]; r: number; w: number;
-  spin: number; hub: string}> = ({pos, r, w, spin, hub}) => (
+  spin: number; hub: string; tread?: 'offroad' | 'street'}> = ({pos, r, w, spin, hub, tread = 'offroad'}) => (
   <group position={pos}>
     {/* Arch shadow disc behind the tyre. */}
     <mesh position={[pos[0] > 0 ? -0.035 : 0.035, 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
@@ -163,17 +163,26 @@ const Wheel: React.FC<{pos: [number, number, number]; r: number; w: number;
     </mesh>
     <group rotation={[spin, 0, 0]}>
       <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[r, r, w, 28]} />
-        {darkMat('#1d1f22', 0.92)}
+        <cylinderGeometry args={[r, r, w, 32]} />
+        {darkMat('#1d1f22', tread === 'street' ? 0.78 : 0.92)}
       </mesh>
-      {/* Tread blocks so rotation reads at 30 fps. */}
-      {Array.from({length: 12}, (_, i) => {
+      {/* Tread blocks so rotation reads at 30 fps (offroad lugs vs subtle street ribs). */}
+      {tread === 'offroad' ? Array.from({length: 12}, (_, i) => {
         const a = (i / 12) * Math.PI * 2;
         return (
           <mesh key={i} position={[0, Math.sin(a) * r * 0.99, Math.cos(a) * r * 0.99]}
             rotation={[a, 0, 0]}>
             <boxGeometry args={[w * 1.02, r * 0.11, r * 0.26]} />
             {darkMat('#26292d', 0.95)}
+          </mesh>
+        );
+      }) : Array.from({length: 10}, (_, i) => {
+        const a = (i / 10) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[0, Math.sin(a) * r * 0.995, Math.cos(a) * r * 0.995]}
+            rotation={[a, 0, 0]}>
+            <boxGeometry args={[w * 0.94, r * 0.025, r * 0.18]} />
+            {darkMat('#26292d', 0.85)}
           </mesh>
         );
       })}
@@ -257,7 +266,7 @@ const Seat: React.FC<{pos: [number, number, number]; color: string; bench?: bool
       {/* v18: back pads chhote + gaps zyada — rear shot me brown slab
           mass kam, pads ke beech dark interior dikhe. */}
       {[-0.50, 0, 0.50].map((x) => (
-        <RBox key={x} pos={[x, 0.28, -0.30]} size={[0.40, 0.48, 0.12]} rot={[-0.14, 0, 0]}>{mat}</RBox> // v34 bench pad chhota
+        <RBox key={x} pos={[x, 0.28, -0.30]} size={[0.40, 0.48, 0.12]} rot={[-0.14, 0, 0]}>{mat}</RBox>
       ))}
       {[-0.25, 0.25].map((x) => (
         <mesh key={x} position={[x, 0.30, -0.215]} rotation={[-0.14, 0, 0]}>
@@ -356,7 +365,7 @@ const HeadlightBeam: React.FC<{pos: [number, number, number]; len?: number}> =
   </group>
 );
 
-const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
+const Jeep: React.FC<{paint: string; spin: number; headlightBeams?: boolean}> = ({paint, spin, headlightBeams = false}) => {
   const cage = new THREE.Color(paint).multiplyScalar(0.42).getStyle(); // v39 cage body-rang, kala pinjra nahi
   // v26 lofted tub: RBox slab boxy tha; rounded shoulder + aage/peeche
   // taper se side profile gaadi jaisa padhe, dabba nahi.
@@ -404,8 +413,12 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     ))}
     <Headlight pos={[-0.60, 0.92, 2.00]} r={0.125} />
     <Headlight pos={[0.60, 0.92, 2.00]} r={0.125} />
-    <HeadlightBeam pos={[-0.60, 0.92, 2.08]} />
-    <HeadlightBeam pos={[0.60, 0.92, 2.08]} />
+    {headlightBeams ? (
+      <>
+        <HeadlightBeam pos={[-0.60, 0.92, 2.08]} />
+        <HeadlightBeam pos={[0.60, 0.92, 2.08]} />
+      </>
+    ) : null}
     {[-0.60, 0.60].map((x) => (
       <mesh key={x} position={[x, 0.66, 2.04]}>
         <boxGeometry args={[0.20, 0.09, 0.03]} />
@@ -497,7 +510,7 @@ const Jeep: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     ))}
     {/* Interior: floor, seats, dashboard, steering wheel. */}
     <RBox pos={[0, 1.04, -0.55]} size={[1.62, 0.10, 2.5]}>{darkMat('#33302c', 0.95)}</RBox>
-    <Seat pos={[-0.45, 0.85, -0.18]} color="#5d4034" /> // v34 laal block kam
+    <Seat pos={[-0.45, 0.85, -0.18]} color="#5d4034" /> {/* v34 laal block kam */}
     <Seat pos={[0.45, 0.85, -0.18]} color="#5d4034" />
     <Seat pos={[0, 0.85, -1.42]} color="#54403a" bench />
     <RBox pos={[0, 1.16, 0.48]} size={[1.66, 0.24, 0.34]}>{darkMat('#2a2d31', 0.8)}</RBox>
@@ -783,7 +796,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
             alag slab lagta tha. A chauda (z .13), C hatch-pillar aur
             chauda (z .24, asli hatchback jaisa), upar painted cant
             rail A se C tak glass top edge ko bandhe. */}
-        <RBox pos={[s * 0.65, 1.30, 0.44]} size={[0.08, 0.92, 0.145]} rot={[-0.78, 0, s * 0.13]}> // v54 still-judge: .20 slab chehra dhakta tha{paintMat(paint, 0.5)}</RBox>
+        <RBox pos={[s * 0.65, 1.30, 0.44]} size={[0.08, 0.92, 0.145]} rot={[-0.78, 0, s * 0.13]}>{paintMat(paint, 0.5)}</RBox>
         <RBox pos={[s * 0.62, 1.26, -1.19]} size={[0.09, 0.92, 0.27]} rot={[0.84, 0, -s * 0.11]}>{paintMat(paint, 0.5)}</RBox>
         <RBox pos={[s * 0.555, 1.60, -0.40]} size={[0.11, 0.11, 1.24]}>{paintMat(paint, 0.5)}</RBox>
         {/* Patla black B-pillar, taper ke saath jhuka. */}
@@ -897,7 +910,7 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
     <Headlight pos={[0.58, 0.70, 2.12]} r={0.11} />
     <HeadlightBeam pos={[-0.63, 0.74, 2.22]} len={4.6} />
     <HeadlightBeam pos={[0.63, 0.74, 2.22]} len={4.6} />
-    <RBox pos={[0, 0.38, 2.14]} size={[1.60, 0.20, 0.14]}>{paintMat(paint)}</RBox> // v25 bumper patla
+    <RBox pos={[0, 0.38, 2.14]} size={[1.60, 0.20, 0.14]}>{paintMat(paint)}</RBox> {/* v25 bumper patla */}
     <RBox pos={[0, 0.38, -2.14]} size={[1.58, 0.20, 0.14]}>{paintMat(paint)}</RBox>
     {[-0.62, 0.62].map((x) => (
       <group key={x} position={[x, 0.86, -2.13]}>
@@ -978,11 +991,11 @@ const Car: React.FC<{paint: string; spin: number}> = ({paint, spin}) => {
         </mesh>
       </group>
     ))}
-    {/* v33 wheel bade (r .39) + arch bhara: toy feeling kam */}
-    <Wheel pos={[-0.875, 0.43, 1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" />
-    <Wheel pos={[0.875, 0.43, 1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" />
-    <Wheel pos={[-0.875, 0.43, -1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" />
-    <Wheel pos={[0.875, 0.43, -1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" />
+    {/* v33 wheel bade (r .43) + street tyre tread */}
+    <Wheel pos={[-0.875, 0.43, 1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" tread="street" />
+    <Wheel pos={[0.875, 0.43, 1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" tread="street" />
+    <Wheel pos={[-0.875, 0.43, -1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" tread="street" />
+    <Wheel pos={[0.875, 0.43, -1.48]} r={0.43} w={0.29} spin={spin} hub="#98a1a9" tread="street" />
   </group>
   );
 };
@@ -1196,8 +1209,8 @@ const RowBoat: React.FC<{paint: string; t: number}> = ({paint, t}) => {
 const PROCEDURAL = new Set(['jeep-proc', 'car-proc', 'row-boat']);
 
 export const Actor: React.FC<{spec: ActorSpec; t: number; progress: number;
-  durationSec: number; sprayColor?: string}> =
-({spec, t, progress, durationSec, sprayColor}) => {
+  durationSec: number; sprayColor?: string; headlightBeams?: boolean}> =
+({spec, t, progress, durationSec, sprayColor, headlightBeams = true}) => {
   const procedural = PROCEDURAL.has(spec.asset);
   const loaded = useGlb(procedural ? null : assetFile(spec.asset));
   const scene = useMemo(() => {
@@ -1225,7 +1238,7 @@ export const Actor: React.FC<{spec: ActorSpec; t: number; progress: number;
     <group position={[pos[0], pos[1] + bounce + bob, pos[2]]} scale={spec.scale}
       rotation={[floating ? Math.sin(t * 1.1) * 0.012 : 0, spec.rotationY ?? 0, roll]}>
       {procedural
-        ? (spec.asset === 'jeep-proc' ? <Jeep paint={spec.paint ?? '#0e7a72'} spin={spin} />
+        ? (spec.asset === 'jeep-proc' ? <Jeep paint={spec.paint ?? '#0e7a72'} spin={spin} headlightBeams={headlightBeams} />
           : spec.asset === 'car-proc' ? <Car paint={spec.paint ?? '#1f5fa8'} spin={spin} />
           : <RowBoat paint={spec.paint ?? '#14666e'} t={t} />)
         : scene ? <primitive object={scene} /> : null}

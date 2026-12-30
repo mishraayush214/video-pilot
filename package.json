@@ -7,8 +7,8 @@
     "qc": "node tools/qc-report.mjs",
     "typecheck": "tsc --noEmit",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts KashmirJeep out/kashmir-jeep.mp4 --gl=swangle",
-    "render:gpu": "remotion render src/index.ts KashmirJeep out/kashmir-jeep.mp4 --gl=angle"
+    "render": "remotion render src/index.ts MountainJeep out/mountain-jeep.mp4 --gl=swangle",
+    "render:gpu": "remotion render src/index.ts MountainJeep out/mountain-jeep.mp4 --gl=angle"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",

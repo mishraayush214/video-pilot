@@ -20,15 +20,28 @@ Narration rules (research/NARRATION_RESEARCH.md):
   ducked 6 dB; hook hit at 0.0 s, payoff hit at voice end, light whoosh
   on every camera cut (baked into the wavs). Sound from frame 1.
 """
-import json, os, re, subprocess, sys, tempfile, wave
+import json, os, re, shutil, subprocess, sys, tempfile, wave
 import numpy as np
 
 SR = 24000
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 HEAD_SEC = 0.05          # voice starts here (sound from frame 1); captions sync to it
 SENTENCE_PAUSE = 0.24    # < 0.30 s dead-air ceiling
-CUT_TIMES = [1.4, 3.4, 5.2, 6.6, 8.4]  # camera hard cuts (StoryScene shots)
+CUT_FRACS = [0.14, 0.34, 0.52, 0.66, 0.84]  # camera hard cuts (StoryScene shots)
 TAIL_MIN_SEC = 0.35      # minimum silence after voice inside the scene
+
+
+def find_ffmpeg():
+    if shutil.which('ffmpeg'):
+        return 'ffmpeg'
+    for sub in ('@remotion/compositor-linux-x64-gnu/ffmpeg', '@remotion/compositor-linux-x64-musl/ffmpeg'):
+        p = os.path.join(ROOT, 'node_modules', sub)
+        if os.path.isfile(p):
+            return p
+    return 'ffmpeg'
+
+
+FFMPEG = find_ffmpeg()
 
 
 def write_wav(path, audio):
@@ -108,7 +121,7 @@ def master_narration(audio):
         raw, out = os.path.join(td, 'raw.wav'), os.path.join(td, 'out.wav')
         write_wav(raw, audio)
         # Pass 1: measure.
-        p = subprocess.run(['ffmpeg', '-v', 'info', '-i', raw, '-af',
+        p = subprocess.run([FFMPEG, '-v', 'info', '-i', raw, '-af',
                             chain + ':print_format=json', '-f', 'null', '-'],
                            capture_output=True, text=True)
         m = re.search(r'\{\s*"input_i".*?\}', p.stderr, re.S)
@@ -119,7 +132,7 @@ def master_narration(audio):
         chain2 = chain + (f":measured_I={meas['input_i']}:measured_TP={meas['input_tp']}"
                           f":measured_LRA={meas['input_lra']}:measured_thresh={meas['input_thresh']}"
                           f":offset={meas['target_offset']}:linear=true")
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', chain2,
+        subprocess.run([FFMPEG, '-v', 'error', '-y', '-i', raw, '-af', chain2,
                         '-ar', str(SR), out], check=True)
         mastered = read_wav(out)
     # Loudnorm may pad/trim a few ms; restore exact length.
@@ -139,6 +152,11 @@ def voice(story, out):
     buf = np.zeros(total, dtype=np.float32)
     cursor = int(HEAD_SEC * SR)
     info = []
+    vconf = story.get('voice', {})
+    voice_name = vconf.get('voice', 'hm_omega')
+    if voice_name == 'default-hi':
+        voice_name = 'hm_omega'
+    speed = float(vconf.get('speed', 1.05))
     for scene in story['scenes']:
         text = scene.get('narrationTts')
         if not text:
@@ -148,8 +166,8 @@ def voice(story, out):
         # Whole-text synthesis measured faster/more natural than per-sentence
         # (v6 loop: per-sentence added ~0.7 s final-lengthening). Dead air
         # >0.30 s is trimmed after synthesis instead.
-        audio, sr = k.create(text, voice=story['voice']['voice'],
-                             speed=story['voice']['speed'], lang='hi',
+        audio, sr = k.create(text, voice=voice_name,
+                             speed=speed, lang='hi',
                              sentence_pause=0.24, clause_pause=0.10)
         if sr != SR:
             raise SystemExit(f'unexpected Kokoro sample rate {sr}')
@@ -236,7 +254,7 @@ def normalise_peak(audio, db):
     return audio * (10 ** (db / 20) / peak)
 
 
-def add_hits(sfxa, payoff_sec):
+def add_hits(sfxa, payoff_sec, dur=10.0, cut_times=None):
     """Hook hit at 0.0 s, payoff hit at voice end, light whoosh per cut.
     Synthesised (free, no samples): low thump + filtered-noise sweep."""
     out = sfxa.astype(np.float64).copy()
@@ -253,7 +271,8 @@ def add_hits(sfxa, payoff_sec):
         i = max(0, int(at * SR) - n // 2); out[i:i + n] += sig[:max(0, len(out) - i)]
     thump(0.0, 0.20)                       # hook hit, frame 1
     whoosh(0.05, 0.06)
-    for c in CUT_TIMES:
+    cuts = cut_times if cut_times is not None else [f * dur for f in CUT_FRACS]
+    for c in cuts:
         whoosh(c, 0.045)                   # light cut whoosh
     thump(max(0.0, payoff_sec - 0.05), 0.16, freq=74.0)  # payoff hit
     return np.clip(out, -0.95, 0.95).astype(np.float32)
@@ -269,7 +288,13 @@ def main():
     # while speaking. SFX peak -19 dBFS, ducked -8 dB. Renderer volumes = 1.
     mus = normalise_peak(music(dur), -19) * duck_envelope(narration, -16)
     sfxa = normalise_peak(sfx(env, dur), -19) * duck_envelope(narration, -6)
-    sfxa = add_hits(sfxa, info[0]['voiceEndSec'])
+    cut_times = []
+    offset = 0.0
+    for s in story['scenes']:
+        sd = s['durationSec']
+        cut_times.extend(offset + f * sd for f in CUT_FRACS)
+        offset += sd
+    sfxa = add_hits(sfxa, info[-1]['voiceEndSec'] + (dur - story['scenes'][-1]['durationSec']), dur, cut_times)
     write_wav(os.path.join(base, 'music.wav'), mus)
     write_wav(os.path.join(base, 'sfx.wav'), sfxa)
     print(json.dumps({'story': sid, 'scenes': info, 'rawLufs': raw_lufs,

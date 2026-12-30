@@ -662,7 +662,7 @@ const Terrain: React.FC<{palette: {low: string; rock: string; high: string};
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
     return g;
-  }, [palette, amp, snowPbr]);
+  }, [palette.low, palette.rock, palette.high, amp, snowPbr]);
   const map = useMemo(() => noiseTexture([26, 26]), []);
   const snow = useSnowPbr(30, 30);
   // v28 river bank/mud normal+rough (snow branch ke paas PBR tha, ye nahi).
@@ -900,71 +900,60 @@ const pineLeafGeometry = (variant: number, snow = false): THREE.BufferGeometry =
   const tierCount = 7;
   for (let i = 0; i < tierCount; i++) {
     const t = i / (tierCount - 1);
-    const r = 0.372 * Math.pow(1 - t * 0.68, 1.05) * // v58 skirt aur sankra // v56 skirt sankra: tehniyon ke beech hawa/sky, solid blob kam
-      (0.60 + seeded(variant * 31 + i, 5) * 0.74) * // v58 tier chaudaai variance zyada // v48 variance aur
-      (i % 2 === 0 ? 1.07 : 0.86); // v48 stepped silhouette: seedhi triangle kinari toote
-    const h = 0.25 - t * 0.06; // v58 tier patla, beech hawa // v56 tier aur patla: beech gap saaf, broccoli mass kam
-    // v42 curved tier profile: 2 height segment, beech ring bahar
-    // phoola — seedhi cone diwaar (nokila triangle) ki jagah gol
-    // tehni-mass padhe. Radial 13->11, tri lagbhag wahi.
-    const g = new THREE.CylinderGeometry(r * 0.34, r, h, 11, 2, true) // still-judge: .52 broccoli-blob tha; // v54 kata tier: nokila cone shard nahi, tehni-pad skirt
+    const r = 0.50 * Math.pow(1 - t * 0.72, 0.95) *
+      (0.76 + seeded(variant * 31 + i, 5) * 0.44) *
+      (i % 2 === 0 ? 1.06 : 0.90);
+    const h = 0.34 - t * 0.09;
+    const g = new THREE.CylinderGeometry(r * 0.18, r, h, 12, 2, true);
     const pos = g.attributes.position;
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
       const rim = y < -h / 2 + 0.01;
-      const tY = (y + h / 2) / h; // 0 rim, 1 nok
-      const bulge = 1 + Math.sin(tY * Math.PI) * 0.15; // v56 bulge kam: phoola gola pad nahi, tehni skirt
-      // Sector clump: 7 hisso me ek jaisa kheench, beech-beech gap.
+      const tY = (y + h / 2) / h; // 0 rim, 1 top
+      const bulge = 1 + Math.sin(tY * Math.PI) * 0.10;
       const sector = Math.floor(((Math.atan2(z, x) + Math.PI) / (Math.PI * 2)) * 7);
       const sj = seeded(variant * 101 + i * 17, sector * 3 + 1);
-      // v46 kuch sector andar kheenche (gap/notch): cone diwaar
-      // ki jagah tehniyon ke beech khaali jagah padhe.
-      const j = (sj < 0.36 ? 0.57 + sj * 0.55 : 0.87 + (sj - 0.36) * 0.30) * bulge; // v56 notch gehre/zyada: cone diwaar toote
+      const j = (sj < 0.36 ? 0.68 + sj * 0.45 : 0.90 + (sj - 0.36) * 0.24) * bulge;
       pos.setX(v, x * j + (seeded(variant + i, v + 40) - 0.5) * 0.02);
       pos.setZ(v, z * j + (seeded(variant + i, v + 80) - 0.5) * 0.02);
-      if (rim) pos.setY(v, y - 0.01 -
-        seeded(variant + i, sector + 120) * 0.085
-        - seeded(variant + i, v + 160) * 0.035); // v52 rim per-vertex toote, seedhi kinari nahi
+      if (rim) pos.setY(v, y - 0.015 -
+        seeded(variant + i, sector + 120) * 0.075
+        - seeded(variant + i, v + 160) * 0.03);
     }
     g.computeVertexNormals();
     paintPine(g, variant, snow, i);
-    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.24); // v44 tier tilt zyada
-    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.24); // v44
-    const ox = (seeded(variant, i + 200) - 0.5) * 0.24; // v44 tier centre bhatka, seedha stack nahi
-    const oz = (seeded(variant, i + 300) - 0.5) * 0.24; // v44
-    const ty = 0.34 + Math.pow(t, 0.94) * 1.58 +
-      (seeded(variant, i + 600) - 0.5) * 0.13; // v44 tier faasla irregular
+    g.rotateX((seeded(variant, i + 400) - 0.5) * 0.16);
+    g.rotateZ((seeded(variant, i + 500) - 0.5) * 0.16);
+    const ox = (seeded(variant, i + 200) - 0.5) * 0.14;
+    const oz = (seeded(variant, i + 300) - 0.5) * 0.14;
+    const ty = 0.36 + Math.pow(t, 0.92) * 1.56 +
+      (seeded(variant, i + 600) - 0.5) * 0.08;
     g.translate(ox, ty, oz);
     tiers.push(g);
-    // Branch cluster har tier par: lambai/droop alag-alag tehniyaan.
-    const branches = 5; // v54 pad tehni bhari hai, 6->5 (tri budget)
+    // Sleek overlapping bough tips tucked into the skirt rim (no round baubles).
+    const branches = 5;
     for (let b = 0; b < branches; b++) {
       const a = seeded(variant * 7 + i, b * 13 + 900) * Math.PI * 2;
-      const br = r * (0.72 + seeded(variant + i, b + 910) * 0.48); // v48 tehni rim se bahar
-      const bl = 0.17 + seeded(variant + i, b + 930) * 0.10; // v48 tehni lambi, cone kinara toote
-      // v54 tehni = chapta gola pad (sphere), nokila cone spike nahi:
-      // kinare par patti-mass padhe, shard silhouette toote.
-      const branch = new THREE.SphereGeometry(1, 6, 4);
-      branch.scale(bl * 0.95, 0.020 + seeded(variant + i, b + 940) * 0.012, // v58 tehni lambi-patli
-        0.046 * (1 - t * 0.25)); // v56 tehni pad lamba-patla: gola blob nahi
-      branch.rotateZ(-0.28 - seeded(variant + i, b + 950) * 0.35); // halka droop
+      const br = r * (0.48 + seeded(variant + i, b + 910) * 0.22);
+      const branch = new THREE.ConeGeometry(0.11 * (1 - t * 0.35), 0.16 * (1 - t * 0.3), 6);
+      branch.scale(1.15, 0.55, 0.8);
+      branch.rotateZ(-1.12 - seeded(variant + i, b + 950) * 0.18);
       branch.rotateY(-a);
       paintPine(branch, variant, snow, i + b);
       branch.translate(ox + Math.cos(a) * br,
-        ty - 0.03 - seeded(variant + i, b + 920) * 0.08,
+        ty - 0.08 - seeded(variant + i, b + 920) * 0.04,
         oz + Math.sin(a) * br);
       tiers.push(branch);
     }
   }
-  const core = new THREE.CylinderGeometry(0.028, 0.085, 1.66, 6, 1, true); // v58 core patla // v54 core kata: beech nokila triangle nahi
+  const core = new THREE.CylinderGeometry(0.03, 0.09, 1.66, 6, 1, true);
   paintPine(core, variant, snow, 3);
   core.translate(0, 1.26, 0);
   tiers.push(core);
-  const tip = new THREE.SphereGeometry(0.075, 6, 4); // v54 nok = gola pad, spike nahi
-  tip.scale(1, 1.5, 1);
+  const tip = new THREE.ConeGeometry(0.13, 0.34, 8);
   paintPine(tip, variant, snow, 6);
-  tip.translate((seeded(variant, 700) - 0.5) * 0.10, 1.98,
-    (seeded(variant, 800) - 0.5) * 0.10);
+  tip.translate((seeded(variant, 700) - 0.5) * 0.06, 2.04,
+    (seeded(variant, 800) - 0.5) * 0.06);
   tiers.push(tip);
   const merged = mergeGeometries(tiers)!;
   // Halka lean: seedha khada cone na lage.
@@ -1037,7 +1026,7 @@ const PineForest: React.FC<{seed: number; count: number; minX: number; spreadX: 
       out.push(leaf, bark);
     });
     return out;
-  }, [spec]);
+  }, [spec.seed, spec.count, spec.minX, spec.spreadX, spec.zMin, spec.zMax, spec.sMin, spec.sMax, spec.amp, spec.snow, spec.barkColor, spec.fixedX]);
   return <>{meshes.map((m, i) => <primitive key={i} object={m} />)}</>;
 };
 
@@ -1120,7 +1109,7 @@ const Rocks: React.FC<{seed: number; count: number; minX: number; spreadX: numbe
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false;
     return inst;
-  }, [spec]);
+  }, [spec.seed, spec.count, spec.minX, spec.spreadX, spec.amp, spec.color, spec.sMax]);
   return <primitive object={mesh} />;
 };
 
@@ -1158,7 +1147,7 @@ const ShrubBand: React.FC<{seed: number; count: number; minX: number; spreadX: n
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false;
     return inst;
-  }, [spec]);
+  }, [spec.seed, spec.count, spec.minX, spec.spreadX, spec.amp, spec.snow, spec.yBase]);
   return <primitive object={mesh} />;
 };
 
@@ -1195,7 +1184,7 @@ const DryGrass: React.FC<{seed: number; count: number; minX: number; spreadX: nu
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.receiveShadow = true; inst.frustumCulled = false;
     return inst;
-  }, [spec]);
+  }, [spec.seed, spec.count, spec.minX, spec.spreadX, spec.amp, spec.palette.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
   return <primitive object={mesh} />;
 };
 
