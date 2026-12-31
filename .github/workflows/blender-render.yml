@@ -202,7 +202,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out/release
-          ls -1 out/dl/chunk-*/chunk_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > out/list.txt
+          find out/dl -path 'out/dl/chunk-*/chunk_*.mp4' | sort | sed "s|^out/|file '|;s|$|'|" > out/list.txt
           cat out/list.txt
           ffmpeg -y -f concat -safe 0 -i out/list.txt -c copy "out/release/${STORY}-raw.mp4"
 
