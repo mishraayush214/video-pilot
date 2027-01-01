@@ -43,6 +43,22 @@ export interface ActorSpec {
   paint?: string;
   keepMap?: boolean; // keep source texture under paint tint (boat wood)
 }
+// Director layer (engine-v59): a scene may carry an explicit director
+// shot plan (tools/director.py builds it from director.json, cuts timed
+// to measured narration lines). When present it overrides the camera
+// preset table; expression/animation follow the shot, not hard-coded t.
+export interface DirectorShot {
+  until: number;              // fraction of scene duration (cut point)
+  label: string;              // director intent, for plan-vs-build audit
+  lineIndex: number;          // narration line spoken during this shot
+  expression: 'neutral' | 'smile' | 'scared';
+  leadAnimation: CharacterAnimation;
+  sideAnimation: CharacterAnimation;
+  az: [number, number]; r: [number, number]; h: [number, number];
+  look: [number, number, number]; fov: number;
+  ease: 'out' | 'inOut' | 'track';
+  off?: [[number, number, number], [number, number, number]];
+}
 export interface SceneSpec {
   id: string;
   durationSec: number;
@@ -60,6 +76,7 @@ export interface SceneSpec {
   characters?: (CharacterSpec & {followLead?: Vec3})[]; // offset from lead actor
   effects: {particles: 'snow' | 'dust' | null; fog: number; bloom: number};
   captionKeywords: string[];
+  directorShots?: DirectorShot[]; // v59 director plan, overrides camera preset
   layers?: {
     file: string;
     depth: number;

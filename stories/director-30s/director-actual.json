@@ -1,0 +1,394 @@
+{
+  "scenes": [
+    {
+      "id": "director-river",
+      "beat": "hook+setup",
+      "lines": [
+        {
+          "text": "Ruko! Chitthi pachaas saal purani hai!",
+          "devanagari": "रुको! चिट्ठी पचास साल पुरानी है!",
+          "emotion": "shock, tez hook",
+          "speed": 1.1,
+          "pauseAfterSec": 0.22,
+          "plannedSec": 2.4,
+          "measuredStartSec": 0.09,
+          "measuredEndSec": 2.45,
+          "measuredSec": 2.36
+        },
+        {
+          "text": "Subah paanch baje, Varanasi se naav chali.",
+          "devanagari": "सुबह पाँच बजे, वाराणसी से नाव चली.",
+          "emotion": "shaant subah, dheere",
+          "speed": 1.02,
+          "pauseAfterSec": 0.18,
+          "plannedSec": 2.6,
+          "measuredStartSec": 2.67,
+          "measuredEndSec": 5.559,
+          "measuredSec": 2.889
+        },
+        {
+          "text": "Naavik bola, pata kab ka gaya!",
+          "devanagari": "नाविक बोला, पता कब का गया!",
+          "emotion": "shak, sawaal",
+          "speed": 1.06,
+          "pauseAfterSec": 0.24,
+          "plannedSec": 2.2,
+          "measuredStartSec": 5.739,
+          "measuredEndSec": 7.855,
+          "measuredSec": 2.116
+        },
+        {
+          "text": "Phir bhi hum rukey nahi.",
+          "devanagari": "फिर भी हम रुके नहीं.",
+          "emotion": "zid, pakka iraada",
+          "speed": 1.03,
+          "pauseAfterSec": 0.0,
+          "plannedSec": 1.8,
+          "measuredStartSec": 8.095,
+          "measuredEndSec": 9.623,
+          "measuredSec": 1.528
+        }
+      ],
+      "shots": [
+        {
+          "label": "hook close: naavik+Meena front, chitthi wali baat",
+          "line": 0,
+          "startSec": 0.0,
+          "endSec": 1.27,
+          "type": "close"
+        },
+        {
+          "label": "hook close: naavik+Meena front, chitthi wali baat -> wide reveal",
+          "line": 0,
+          "startSec": 1.27,
+          "endSec": 2.67,
+          "type": "wide"
+        },
+        {
+          "label": "wide reveal Varanasi ghat",
+          "line": 1,
+          "startSec": 2.67,
+          "endSec": 4.114,
+          "type": "track"
+        },
+        {
+          "label": "side tracking naav",
+          "line": 1,
+          "startSec": 4.114,
+          "endSec": 5.739,
+          "type": "close"
+        },
+        {
+          "label": "detail: naavik reaction",
+          "line": 2,
+          "startSec": 5.739,
+          "endSec": 6.797,
+          "type": "detail"
+        },
+        {
+          "label": "detail: naavik reaction -> reaction track",
+          "line": 2,
+          "startSec": 6.797,
+          "endSec": 8.095,
+          "type": "track"
+        },
+        {
+          "label": "low front power, iraada",
+          "line": 3,
+          "startSec": 8.095,
+          "endSec": 8.859,
+          "type": "power"
+        },
+        {
+          "label": "payoff front 3/4, agla safar hook",
+          "line": 3,
+          "startSec": 8.859,
+          "endSec": 10.0,
+          "type": "payoff"
+        }
+      ],
+      "captionChunks": [
+        "Ruko!",
+        "Chitthi pachaas",
+        "saal purani hai!",
+        "Subah paanch",
+        "baje, Varanasi se",
+        "naav chali.",
+        "Naavik bola, pata",
+        "kab ka gaya!",
+        "Phir bhi hum",
+        "rukey nahi."
+      ],
+      "captionChunkStarts": [
+        0.09,
+        0.483,
+        1.27,
+        2.67,
+        3.495,
+        4.733,
+        5.739,
+        6.797,
+        8.095,
+        9.012
+      ]
+    },
+    {
+      "id": "director-city",
+      "beat": "tension+surprise",
+      "lines": [
+        {
+          "text": "Delhi shaam saat baje, gaadi ruki!",
+          "devanagari": "दिल्ली शाम सात बजे, गाड़ी रुकी!",
+          "emotion": "tension, rukawat",
+          "speed": 1.12,
+          "pauseAfterSec": 0.18,
+          "plannedSec": 2.5,
+          "measuredStartSec": 0.09,
+          "measuredEndSec": 2.485,
+          "measuredSec": 2.395
+        },
+        {
+          "text": "Horn, bheed, waqt haath se gaya.",
+          "devanagari": "हॉर्न, भीड़, वक़्त हाथ से गया.",
+          "emotion": "bhaag-daud, tez",
+          "speed": 1.15,
+          "pauseAfterSec": 0.14,
+          "plannedSec": 2.4,
+          "measuredStartSec": 2.665,
+          "measuredEndSec": 4.695,
+          "measuredSec": 2.03
+        },
+        {
+          "text": "Tabhi purani gali ka board dikha!",
+          "devanagari": "तभी पुरानी गली का बोर्ड दिखा!",
+          "emotion": "achanak surprise, pause ke baad",
+          "speed": 1.08,
+          "pauseAfterSec": 0.2,
+          "plannedSec": 2.3,
+          "measuredStartSec": 4.835,
+          "measuredEndSec": 7.202,
+          "measuredSec": 2.367
+        },
+        {
+          "text": "Wahi naam... jo chitthi par tha!",
+          "devanagari": "वही नाम... जो चिट्ठी पर था!",
+          "emotion": "hairaani, dheere payoff",
+          "speed": 1.02,
+          "pauseAfterSec": 0.0,
+          "plannedSec": 2.2,
+          "measuredStartSec": 7.402,
+          "measuredEndSec": 9.522,
+          "measuredSec": 2.12
+        }
+      ],
+      "shots": [
+        {
+          "label": "hook close gaadi front, ruki feel",
+          "line": 0,
+          "startSec": 0.0,
+          "endSec": 1.288,
+          "type": "close"
+        },
+        {
+          "label": "hook close gaadi front, ruki feel -> wide reveal",
+          "line": 0,
+          "startSec": 1.288,
+          "endSec": 2.665,
+          "type": "wide"
+        },
+        {
+          "label": "wide city bheed wala mahaul",
+          "line": 1,
+          "startSec": 2.665,
+          "endSec": 3.68,
+          "type": "track"
+        },
+        {
+          "label": "side tracking gaadi",
+          "line": 1,
+          "startSec": 3.68,
+          "endSec": 4.835,
+          "type": "close"
+        },
+        {
+          "label": "rear shot signal/gali taraf ishara",
+          "line": 2,
+          "startSec": 4.835,
+          "endSec": 6.019,
+          "type": "detail"
+        },
+        {
+          "label": "rear shot signal/gali taraf ishara -> reaction track",
+          "line": 2,
+          "startSec": 6.019,
+          "endSec": 7.402,
+          "type": "track"
+        },
+        {
+          "label": "low front power, naam wala pal",
+          "line": 3,
+          "startSec": 7.402,
+          "endSec": 8.462,
+          "type": "power"
+        },
+        {
+          "label": "payoff front 3/4",
+          "line": 3,
+          "startSec": 8.462,
+          "endSec": 10.0,
+          "type": "payoff"
+        }
+      ],
+      "captionChunks": [
+        "Delhi shaam saat",
+        "baje, gaadi ruki!",
+        "Horn, bheed, waqt",
+        "haath se gaya.",
+        "Tabhi purani gali",
+        "ka board dikha!",
+        "Wahi naam...",
+        "jo chitthi",
+        "par tha!"
+      ],
+      "captionChunkStarts": [
+        0.09,
+        1.288,
+        2.665,
+        3.68,
+        4.835,
+        6.019,
+        7.402,
+        8.109,
+        8.816
+      ]
+    },
+    {
+      "id": "director-mountain",
+      "beat": "danger+payoff",
+      "lines": [
+        {
+          "text": "Pahad, barf, aur aakhri mod aaya.",
+          "devanagari": "पहाड़, बर्फ़, और आख़िरी मोड़ आया.",
+          "emotion": "mehnat wala safar, dheere",
+          "speed": 1.11,
+          "pauseAfterSec": 0.13,
+          "plannedSec": 2.6,
+          "measuredStartSec": 0.09,
+          "measuredEndSec": 2.411,
+          "measuredSec": 2.321
+        },
+        {
+          "text": "Jeep phisli, dil zor se dhadka!",
+          "devanagari": "जीप फिसली, दिल ज़ोर से धड़का!",
+          "emotion": "darr, tez",
+          "speed": 1.15,
+          "pauseAfterSec": 0.09,
+          "plannedSec": 2.2,
+          "measuredStartSec": 2.541,
+          "measuredEndSec": 4.673,
+          "measuredSec": 2.132
+        },
+        {
+          "text": "Steering sambhala, chhota ghar dikha!",
+          "devanagari": "स्टीयरिंग संभाला, छोटा घर दिखा!",
+          "emotion": "raahat, pause ke baad khushi",
+          "speed": 1.08,
+          "pauseAfterSec": 0.15,
+          "plannedSec": 2.6,
+          "measuredStartSec": 4.763,
+          "measuredEndSec": 7.338,
+          "measuredSec": 2.575
+        },
+        {
+          "text": "Pachaas saal baad chitthi pahunchi!",
+          "devanagari": "पचास साल बाद चिट्ठी पहुँची!",
+          "emotion": "garam payoff, sabse dheere",
+          "speed": 1.06,
+          "pauseAfterSec": 0.0,
+          "plannedSec": 2.4,
+          "measuredStartSec": 7.488,
+          "measuredEndSec": 9.636,
+          "measuredSec": 2.149
+        }
+      ],
+      "shots": [
+        {
+          "label": "hook close jeep barf me",
+          "line": 0,
+          "startSec": 0.0,
+          "endSec": 1.251,
+          "type": "close"
+        },
+        {
+          "label": "hook close jeep barf me -> wide reveal",
+          "line": 0,
+          "startSec": 1.251,
+          "endSec": 2.541,
+          "type": "wide"
+        },
+        {
+          "label": "wide pahad reveal",
+          "line": 1,
+          "startSec": 2.541,
+          "endSec": 3.607,
+          "type": "track"
+        },
+        {
+          "label": "side tracking phislan wala pal",
+          "line": 1,
+          "startSec": 3.607,
+          "endSec": 4.763,
+          "type": "close"
+        },
+        {
+          "label": "detail pahiya/steer sambhalna",
+          "line": 2,
+          "startSec": 4.763,
+          "endSec": 6.05,
+          "type": "detail"
+        },
+        {
+          "label": "detail pahiya/steer sambhalna -> reaction track",
+          "line": 2,
+          "startSec": 6.05,
+          "endSec": 7.488,
+          "type": "track"
+        },
+        {
+          "label": "low front power ghar taraf",
+          "line": 3,
+          "startSec": 7.488,
+          "endSec": 8.562,
+          "type": "power"
+        },
+        {
+          "label": "payoff front 3/4, chitthi pahunchi",
+          "line": 3,
+          "startSec": 8.562,
+          "endSec": 10.0,
+          "type": "payoff"
+        }
+      ],
+      "captionChunks": [
+        "Pahad, barf, aur",
+        "aakhri mod aaya.",
+        "Jeep phisli, dil",
+        "zor se dhadka!",
+        "Steering sambhala, chhota",
+        "ghar dikha!",
+        "Pachaas saal baad",
+        "chitthi pahunchi!"
+      ],
+      "captionChunkStarts": [
+        0.09,
+        1.251,
+        2.541,
+        3.607,
+        4.763,
+        6.308,
+        7.488,
+        8.777
+      ]
+    }
+  ]
+}

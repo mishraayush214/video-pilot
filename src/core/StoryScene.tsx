@@ -136,7 +136,14 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
   const t = localFrame / fps;
   const progress = Math.min(1, t / scene.durationSec);
   const lead = scene.actors[0] ? pathAt(scene.actors[0].path, progress) : [0, 0, 0] as [number, number, number];
-  const shots = PRESETS[scene.camera.preset] ?? VEHICLE_10S;
+  // v59: director plan shots (cut on measured narration lines) win over
+  // the fixed preset table when the story carries them.
+  const shots: CamShot[] = scene.directorShots?.length
+    ? scene.directorShots : (PRESETS[scene.camera.preset] ?? VEHICLE_10S);
+  const dIdx = scene.directorShots?.findIndex((sh) => progress < sh.until) ?? -1;
+  const directorShot = scene.directorShots?.length
+    ? scene.directorShots[dIdx === -1 ? scene.directorShots.length - 1 : dIdx]
+    : undefined;
   const shotIdx = Math.max(0, shots.findIndex((s) => progress < s.until));
   const shot = shots[shotIdx === -1 ? shots.length - 1 : shotIdx];
   const shotStart = shotIdx <= 0 ? 0 : shots[shotIdx - 1].until;
@@ -176,12 +183,16 @@ const Scene3D: React.FC<{story: Story; scene: SceneSpec; localFrame: number}> =
           headlightBeams={scene.lighting === 'night' || scene.lighting === 'dusk' || scene.lighting === 'dawn'} />
       ))}
       {(scene.characters ?? []).map((c, i) => {
-        const expr = c.expressions?.reduce<'neutral' | 'smile' | 'scared'>(
+        const expr = directorShot?.expression
+          ?? c.expressions?.reduce<'neutral' | 'smile' | 'scared'>(
           (acc, e) => (t >= e.atSec ? e.expression : acc), 'neutral')
           ?? (t >= 6.6 ? 'smile'
             : scene.environment === 'mountain' && t >= 1.4 ? 'scared' : 'neutral');
+        const anim = directorShot
+          ? (i === 0 ? directorShot.leadAnimation : directorShot.sideAnimation)
+          : c.animation;
         return (
-          <Character key={i} config={c.config} animation={c.animation} t={t}
+          <Character key={i} config={c.config} animation={anim} t={t}
             expression={expr}
             headScale={c.headScale}
             mouthOpen={t > (scene.voiceStartSec ?? 0) && t < (scene.voiceEndSec ?? 8)

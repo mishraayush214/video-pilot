@@ -1,0 +1,1029 @@
+{
+  "meta": {
+    "id": "director-30s",
+    "title": "Ek Chitthi, Teen Safar (30s director test)",
+    "language": "hinglish",
+    "fps": 30,
+    "width": 1080,
+    "height": 1920,
+    "seed": 59
+  },
+  "voice": {
+    "engine": "kokoro",
+    "voice": "hm_omega",
+    "speed": 1.0,
+    "licence": "Apache-2.0 (Kokoro-82M), per-line directed speed/pause, tools/director.py"
+  },
+  "audio": {
+    "narration": "audio/director-30s/narration.wav",
+    "sfx": "audio/director-30s/sfx.wav",
+    "music": "audio/director-30s/music.wav",
+    "sfxVolume": 1.0,
+    "musicVolume": 1.0
+  },
+  "scenes": [
+    {
+      "id": "director-river",
+      "durationSec": 10.0,
+      "narration": "Ruko! Chitthi pachaas saal purani hai! Subah paanch baje, Varanasi se naav chali. Naavik bola, pata kab ka gaya! Phir bhi hum rukey nahi.",
+      "narrationTts": "रुको! चिट्ठी पचास साल पुरानी है! सुबह पाँच बजे, वाराणसी से नाव चली. नाविक बोला, पता कब का गया! फिर भी हम रुके नहीं.",
+      "renderer": "3d",
+      "environment": "river",
+      "lighting": "dawn",
+      "camera": {
+        "preset": "river-drift",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "row-boat",
+          "path": [
+            [
+              0,
+              0.18,
+              -3
+            ],
+            [
+              -0.3,
+              0.18,
+              19
+            ]
+          ],
+          "animation": "float",
+          "scale": 1.0,
+          "paint": "#14666e"
+        }
+      ],
+      "effects": {
+        "particles": "dust",
+        "fog": 0.014,
+        "bloom": 0.32
+      },
+      "captionKeywords": [
+        "chitthi",
+        "naav",
+        "pata",
+        "rukey"
+      ],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 9.623,
+      "hookText": "50 SAAL PURANI CHITTHI!",
+      "captionChunkStarts": [
+        0.09,
+        0.483,
+        1.27,
+        2.67,
+        3.495,
+        4.733,
+        5.739,
+        6.797,
+        8.095,
+        9.012
+      ],
+      "characters": [
+        {
+          "config": {
+            "skin": "#8a5a38",
+            "hairStyle": "side-part",
+            "hairColor": "#2a2320",
+            "outfit": "kurta",
+            "outfitColor": "#d96f26",
+            "outfitAccent": "#7a3b1e",
+            "bottom": "dhoti",
+            "bottomColor": "#f0e6d2",
+            "headwear": "none",
+            "beard": true,
+            "moustache": true,
+            "build": 1.12
+          },
+          "animation": "row",
+          "followLead": [
+            0,
+            -0.17,
+            -0.35
+          ],
+          "scale": 1.14
+        },
+        {
+          "config": {
+            "skin": "#c08a5e",
+            "hairStyle": "bun",
+            "hairColor": "#1c1512",
+            "outfit": "kurta",
+            "outfitColor": "#c22a6b",
+            "outfitAccent": "#ffd84d",
+            "bottom": "pant",
+            "bottomColor": "#3a2a4a",
+            "headwear": "none",
+            "shoeColor": "#4a3423",
+            "height": 1.02,
+            "build": 1.05
+          },
+          "animation": "point",
+          "followLead": [
+            0.3,
+            -0.17,
+            0.95
+          ],
+          "scale": 1.05
+        }
+      ],
+      "directorShots": [
+        {
+          "until": 0.127,
+          "label": "hook close: naavik+Meena front, chitthi wali baat",
+          "lineIndex": 0,
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "point",
+          "az": [
+            145,
+            136
+          ],
+          "r": [
+            7.3,
+            6.6
+          ],
+          "h": [
+            0.8,
+            0.86
+          ],
+          "look": [
+            0,
+            1.52,
+            0.4
+          ],
+          "fov": 46,
+          "ease": "out"
+        },
+        {
+          "until": 0.267,
+          "label": "hook close: naavik+Meena front, chitthi wali baat -> wide reveal",
+          "lineIndex": 0,
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "point",
+          "az": [
+            -38,
+            -30
+          ],
+          "r": [
+            9.6,
+            8.7
+          ],
+          "h": [
+            2.05,
+            1.88
+          ],
+          "look": [
+            0,
+            1.44,
+            1.0
+          ],
+          "fov": 45,
+          "ease": "inOut"
+        },
+        {
+          "until": 0.4114,
+          "label": "wide reveal Varanasi ghat",
+          "lineIndex": 1,
+          "expression": "neutral",
+          "leadAnimation": "row",
+          "sideAnimation": "idle",
+          "az": [
+            75,
+            94
+          ],
+          "r": [
+            6.8,
+            6.5
+          ],
+          "h": [
+            1.95,
+            1.84
+          ],
+          "look": [
+            0,
+            1.52,
+            0.3
+          ],
+          "fov": 44,
+          "ease": "track"
+        },
+        {
+          "until": 0.5739,
+          "label": "side tracking naav",
+          "lineIndex": 1,
+          "expression": "neutral",
+          "leadAnimation": "row",
+          "sideAnimation": "point",
+          "az": [
+            145,
+            136
+          ],
+          "r": [
+            7.3,
+            6.6
+          ],
+          "h": [
+            0.8,
+            0.86
+          ],
+          "look": [
+            0,
+            1.52,
+            0.4
+          ],
+          "fov": 46,
+          "ease": "out"
+        },
+        {
+          "until": 0.6797,
+          "label": "detail: naavik reaction",
+          "lineIndex": 2,
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "scared",
+          "az": [
+            0,
+            0
+          ],
+          "r": [
+            0,
+            0
+          ],
+          "h": [
+            1.3,
+            1.2
+          ],
+          "look": [
+            0,
+            0.82,
+            0.6
+          ],
+          "fov": 46,
+          "ease": "out",
+          "off": [
+            [
+              4.85,
+              1.3,
+              5.8
+            ],
+            [
+              4.6,
+              1.2,
+              5.45
+            ]
+          ]
+        },
+        {
+          "until": 0.8095,
+          "label": "detail: naavik reaction -> reaction track",
+          "lineIndex": 2,
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "scared",
+          "az": [
+            75,
+            94
+          ],
+          "r": [
+            6.8,
+            6.5
+          ],
+          "h": [
+            1.95,
+            1.84
+          ],
+          "look": [
+            0,
+            1.52,
+            0.3
+          ],
+          "fov": 44,
+          "ease": "track"
+        },
+        {
+          "until": 0.8859,
+          "label": "low front power, iraada",
+          "lineIndex": 3,
+          "expression": "smile",
+          "leadAnimation": "row",
+          "sideAnimation": "wave",
+          "az": [
+            162,
+            152
+          ],
+          "r": [
+            7.1,
+            6.6
+          ],
+          "h": [
+            0.52,
+            0.56
+          ],
+          "look": [
+            0,
+            1.54,
+            0.3
+          ],
+          "fov": 46,
+          "ease": "out"
+        },
+        {
+          "until": 1.0,
+          "label": "payoff front 3/4, agla safar hook",
+          "lineIndex": 3,
+          "expression": "smile",
+          "leadAnimation": "row",
+          "sideAnimation": "point",
+          "az": [
+            140,
+            136
+          ],
+          "r": [
+            7.1,
+            6.8
+          ],
+          "h": [
+            0.88,
+            0.88
+          ],
+          "look": [
+            0,
+            1.52,
+            0.4
+          ],
+          "fov": 46,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "director-city",
+      "durationSec": 10.0,
+      "narration": "Delhi shaam saat baje, gaadi ruki! Horn, bheed, waqt haath se gaya. Tabhi purani gali ka board dikha! Wahi naam... jo chitthi par tha!",
+      "narrationTts": "दिल्ली शाम सात बजे, गाड़ी रुकी! हॉर्न, भीड़, वक़्त हाथ से गया. तभी पुरानी गली का बोर्ड दिखा! वही नाम... जो चिट्ठी पर था!",
+      "renderer": "3d",
+      "environment": "city",
+      "lighting": "dusk",
+      "camera": {
+        "preset": "city-tracking",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "car-proc",
+          "path": [
+            [
+              0,
+              0,
+              -4
+            ],
+            [
+              0.2,
+              0,
+              26
+            ]
+          ],
+          "animation": "drive",
+          "scale": 1.0,
+          "paint": "#1f5fa8",
+          "rotationY": 0
+        }
+      ],
+      "effects": {
+        "particles": null,
+        "fog": 0.014,
+        "bloom": 0.32
+      },
+      "captionKeywords": [
+        "ruki",
+        "bheed",
+        "board",
+        "naam"
+      ],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 9.522,
+      "hookText": "DELHI MEIN PATA MILA?",
+      "captionChunkStarts": [
+        0.09,
+        1.288,
+        2.665,
+        3.68,
+        4.835,
+        6.019,
+        7.402,
+        8.109,
+        8.816
+      ],
+      "characters": [
+        {
+          "config": {
+            "skin": "#c08a5e",
+            "hairStyle": "wavy",
+            "hairColor": "#17120f",
+            "outfit": "shirt",
+            "outfitColor": "#c23b4a",
+            "outfitAccent": "#dfe8f2",
+            "bottom": "pant",
+            "bottomColor": "#2e3440",
+            "headwear": "none",
+            "shoeColor": "#26221f",
+            "height": 1.08,
+            "build": 1.16
+          },
+          "animation": "steer",
+          "followLead": [
+            -0.42,
+            0.05,
+            -0.08
+          ],
+          "scale": 1.0
+        },
+        {
+          "config": {
+            "skin": "#c08a5e",
+            "hairStyle": "bun",
+            "hairColor": "#1c1512",
+            "outfit": "kurta",
+            "outfitColor": "#c22a6b",
+            "outfitAccent": "#ffd84d",
+            "bottom": "pant",
+            "bottomColor": "#3a2a4a",
+            "headwear": "none",
+            "shoeColor": "#4a3423",
+            "height": 1.02,
+            "build": 1.05
+          },
+          "animation": "point",
+          "followLead": [
+            0.42,
+            0.05,
+            -0.08
+          ],
+          "scale": 1.0
+        }
+      ],
+      "directorShots": [
+        {
+          "until": 0.1288,
+          "label": "hook close gaadi front, ruki feel",
+          "lineIndex": 0,
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            145,
+            136
+          ],
+          "r": [
+            8.6,
+            8.0
+          ],
+          "h": [
+            0.66,
+            0.72
+          ],
+          "look": [
+            -0.1,
+            1.62,
+            0.5
+          ],
+          "fov": 47,
+          "ease": "out"
+        },
+        {
+          "until": 0.2665,
+          "label": "hook close gaadi front, ruki feel -> wide reveal",
+          "lineIndex": 0,
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            -38,
+            -30
+          ],
+          "r": [
+            9.9,
+            8.7
+          ],
+          "h": [
+            1.32,
+            1.14
+          ],
+          "look": [
+            0,
+            1.72,
+            1.0
+          ],
+          "fov": 43,
+          "ease": "inOut"
+        },
+        {
+          "until": 0.368,
+          "label": "wide city bheed wala mahaul",
+          "lineIndex": 1,
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "scared",
+          "az": [
+            78,
+            98
+          ],
+          "r": [
+            9.7,
+            9.3
+          ],
+          "h": [
+            0.86,
+            0.82
+          ],
+          "look": [
+            0,
+            1.78,
+            0.15
+          ],
+          "fov": 45,
+          "ease": "track"
+        },
+        {
+          "until": 0.4835,
+          "label": "side tracking gaadi",
+          "lineIndex": 1,
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            145,
+            136
+          ],
+          "r": [
+            8.6,
+            8.0
+          ],
+          "h": [
+            0.66,
+            0.72
+          ],
+          "look": [
+            -0.1,
+            1.62,
+            0.5
+          ],
+          "fov": 47,
+          "ease": "out"
+        },
+        {
+          "until": 0.6019,
+          "label": "rear shot signal/gali taraf ishara",
+          "lineIndex": 2,
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            18,
+            12
+          ],
+          "r": [
+            8.9,
+            8.5
+          ],
+          "h": [
+            1.66,
+            1.56
+          ],
+          "look": [
+            0.2,
+            1.58,
+            2.2
+          ],
+          "fov": 45,
+          "ease": "out"
+        },
+        {
+          "until": 0.7402,
+          "label": "rear shot signal/gali taraf ishara -> reaction track",
+          "lineIndex": 2,
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            78,
+            98
+          ],
+          "r": [
+            9.7,
+            9.3
+          ],
+          "h": [
+            0.86,
+            0.82
+          ],
+          "look": [
+            0,
+            1.78,
+            0.15
+          ],
+          "fov": 45,
+          "ease": "track"
+        },
+        {
+          "until": 0.8462,
+          "label": "low front power, naam wala pal",
+          "lineIndex": 3,
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "wave",
+          "az": [
+            162,
+            152
+          ],
+          "r": [
+            8.2,
+            7.8
+          ],
+          "h": [
+            0.6,
+            0.66
+          ],
+          "look": [
+            -0.1,
+            1.64,
+            0.45
+          ],
+          "fov": 45,
+          "ease": "out"
+        },
+        {
+          "until": 1.0,
+          "label": "payoff front 3/4",
+          "lineIndex": 3,
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            140,
+            136
+          ],
+          "r": [
+            8.5,
+            8.2
+          ],
+          "h": [
+            0.72,
+            0.72
+          ],
+          "look": [
+            -0.05,
+            1.62,
+            0.5
+          ],
+          "fov": 45,
+          "ease": "inOut"
+        }
+      ]
+    },
+    {
+      "id": "director-mountain",
+      "durationSec": 10.0,
+      "narration": "Pahad, barf, aur aakhri mod aaya. Jeep phisli, dil zor se dhadka! Steering sambhala, chhota ghar dikha! Pachaas saal baad chitthi pahunchi!",
+      "narrationTts": "पहाड़, बर्फ़, और आख़िरी मोड़ आया. जीप फिसली, दिल ज़ोर से धड़का! स्टीयरिंग संभाला, छोटा घर दिखा! पचास साल बाद चिट्ठी पहुँची!",
+      "renderer": "3d",
+      "environment": "mountain",
+      "lighting": "golden",
+      "camera": {
+        "preset": "hero-arc",
+        "distance": 1.0
+      },
+      "actors": [
+        {
+          "asset": "jeep-proc",
+          "path": [
+            [
+              0,
+              0,
+              -4
+            ],
+            [
+              0.2,
+              0,
+              26
+            ]
+          ],
+          "animation": "drive",
+          "scale": 1.0,
+          "paint": "#0e7a72",
+          "rotationY": 0
+        }
+      ],
+      "effects": {
+        "particles": "snow",
+        "fog": 0.014,
+        "bloom": 0.32
+      },
+      "captionKeywords": [
+        "barf",
+        "phisli",
+        "ghar",
+        "pahunchi"
+      ],
+      "voiceStartSec": 0.09,
+      "voiceEndSec": 9.636,
+      "hookText": "AAKHRI MOD, GHAR DIKHA?",
+      "captionChunkStarts": [
+        0.09,
+        1.251,
+        2.541,
+        3.607,
+        4.763,
+        6.308,
+        7.488,
+        8.777
+      ],
+      "characters": [
+        {
+          "config": {
+            "skin": "#b07a52",
+            "hairStyle": "short",
+            "hairColor": "#1c1512",
+            "outfit": "jacket",
+            "outfitColor": "#e06a1e",
+            "outfitAccent": "#f0e2c8",
+            "innerColor": "#e8ddc8",
+            "bottom": "pant",
+            "bottomColor": "#3a3f4a",
+            "headwear": "cap",
+            "headwearColor": "#14524e",
+            "shoeColor": "#4a3423",
+            "height": 1.08,
+            "build": 1.18
+          },
+          "animation": "steer",
+          "followLead": [
+            -0.45,
+            0.1,
+            -0.18
+          ],
+          "scale": 1.2
+        },
+        {
+          "config": {
+            "skin": "#c08a5e",
+            "hairStyle": "bun",
+            "hairColor": "#1c1512",
+            "outfit": "jacket",
+            "outfitColor": "#c22a6b",
+            "outfitAccent": "#ffd84d",
+            "innerColor": "#f0e2c8",
+            "bottom": "pant",
+            "bottomColor": "#3a2a4a",
+            "headwear": "cap",
+            "headwearColor": "#8a2a1e",
+            "shoeColor": "#4a3423",
+            "height": 1.02,
+            "build": 1.05
+          },
+          "animation": "scared",
+          "followLead": [
+            0.45,
+            0.1,
+            -0.18
+          ],
+          "scale": 1.1
+        }
+      ],
+      "directorShots": [
+        {
+          "until": 0.1251,
+          "label": "hook close jeep barf me",
+          "lineIndex": 0,
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            145,
+            136
+          ],
+          "r": [
+            8.3,
+            7.7
+          ],
+          "h": [
+            0.66,
+            0.72
+          ],
+          "look": [
+            -0.15,
+            1.66,
+            0.55
+          ],
+          "fov": 47,
+          "ease": "out"
+        },
+        {
+          "until": 0.2541,
+          "label": "hook close jeep barf me -> wide reveal",
+          "lineIndex": 0,
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            -38,
+            -30
+          ],
+          "r": [
+            9.9,
+            8.7
+          ],
+          "h": [
+            1.32,
+            1.14
+          ],
+          "look": [
+            0,
+            1.72,
+            1.0
+          ],
+          "fov": 45,
+          "ease": "inOut"
+        },
+        {
+          "until": 0.3607,
+          "label": "wide pahad reveal",
+          "lineIndex": 1,
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "scared",
+          "az": [
+            78,
+            98
+          ],
+          "r": [
+            9.7,
+            9.3
+          ],
+          "h": [
+            0.86,
+            0.82
+          ],
+          "look": [
+            0,
+            1.84,
+            0.1
+          ],
+          "fov": 47,
+          "ease": "track"
+        },
+        {
+          "until": 0.4763,
+          "label": "side tracking phislan wala pal",
+          "lineIndex": 1,
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "scared",
+          "az": [
+            145,
+            136
+          ],
+          "r": [
+            8.3,
+            7.7
+          ],
+          "h": [
+            0.66,
+            0.72
+          ],
+          "look": [
+            -0.15,
+            1.66,
+            0.55
+          ],
+          "fov": 47,
+          "ease": "out"
+        },
+        {
+          "until": 0.605,
+          "label": "detail pahiya/steer sambhalna",
+          "lineIndex": 2,
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            0,
+            0
+          ],
+          "r": [
+            0,
+            0
+          ],
+          "h": [
+            0.95,
+            0.88
+          ],
+          "look": [
+            0.15,
+            0.92,
+            0.95
+          ],
+          "fov": 46,
+          "ease": "out",
+          "off": [
+            [
+              4.75,
+              1.0,
+              5.85
+            ],
+            [
+              4.45,
+              0.92,
+              5.45
+            ]
+          ]
+        },
+        {
+          "until": 0.7488,
+          "label": "detail pahiya/steer sambhalna -> reaction track",
+          "lineIndex": 2,
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point",
+          "az": [
+            78,
+            98
+          ],
+          "r": [
+            9.7,
+            9.3
+          ],
+          "h": [
+            0.86,
+            0.82
+          ],
+          "look": [
+            0,
+            1.84,
+            0.1
+          ],
+          "fov": 47,
+          "ease": "track"
+        },
+        {
+          "until": 0.8562,
+          "label": "low front power ghar taraf",
+          "lineIndex": 3,
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "wave",
+          "az": [
+            162,
+            152
+          ],
+          "r": [
+            7.9,
+            7.5
+          ],
+          "h": [
+            0.6,
+            0.66
+          ],
+          "look": [
+            -0.15,
+            1.68,
+            0.45
+          ],
+          "fov": 47,
+          "ease": "out"
+        },
+        {
+          "until": 1.0,
+          "label": "payoff front 3/4, chitthi pahunchi",
+          "lineIndex": 3,
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "wave",
+          "az": [
+            140,
+            136
+          ],
+          "r": [
+            8.2,
+            7.9
+          ],
+          "h": [
+            0.72,
+            0.72
+          ],
+          "look": [
+            -0.1,
+            1.66,
+            0.55
+          ],
+          "fov": 47,
+          "ease": "inOut"
+        }
+      ]
+    }
+  ],
+  "facts": []
+}

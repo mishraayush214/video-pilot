@@ -6,6 +6,7 @@ import mountain from '../stories/mountain-jeep/story.json';
 import river from '../stories/river-boat/story.json';
 import city from '../stories/city-road/story.json';
 import night from '../stories/night-bazaar/story.json'; // v27 different story
+import director from '../stories/director-30s/story.json'; // v59 director plan
 
 // One generic composition: any story renders via --props=<story.json>.
 // Named compositions are conveniences for the three proof stories.
@@ -24,5 +25,6 @@ export const Root: React.FC = () => (
     {comp('RiverBoat', river)}
     {comp('CityRoad', city)}
     {comp('NightBazaar', night)}
+    {comp('Director30s', director)}
   </>
 );

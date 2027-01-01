@@ -48,6 +48,20 @@ export function validate(story) {
       if (!Array.isArray(cs) || cs.some((v, i) => typeof v !== 'number' || v < 0 || v > s.durationSec || (i > 0 && v <= cs[i - 1])))
         errors.push(`${p} captionChunkStarts must be strictly increasing seconds within duration`);
     }
+    if (s.directorShots !== undefined) {
+      const ds = s.directorShots;
+      if (!Array.isArray(ds) || ds.length < 4) errors.push(`${p} directorShots needs >=4 shots`);
+      else {
+        let prev = 0;
+        ds.forEach((sh, j) => {
+          if (!(sh.until > prev && sh.until <= 1.01)) errors.push(`${p} directorShots[${j}].until ${sh.until} not increasing`);
+          if ((sh.until - prev) * s.durationSec > 2.6) errors.push(`${p} directorShots[${j}] longer than 2.6s (micro-movement rule)`);
+          if (typeof sh.lineIndex !== 'number' || !sh.label) errors.push(`${p} directorShots[${j}] needs lineIndex+label`);
+          prev = sh.until;
+        });
+        if (Math.abs(prev - 1) > 0.011) errors.push(`${p} directorShots must end at until=1, got ${prev}`);
+      }
+    }
     if (!RENDERERS.includes(s.renderer)) errors.push(`${p} unknown renderer ${s.renderer}`);
     if (!ENVS.includes(s.environment)) errors.push(`${p} unknown environment ${s.environment}`);
     if (!LIGHTING.includes(s.lighting)) errors.push(`${p} unknown lighting ${s.lighting}`);

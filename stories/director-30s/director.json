@@ -1,0 +1,487 @@
+{
+  "version": "engine-v59-director",
+  "title": "Ek Chitthi, Teen Safar (30s director test)",
+  "note": "Fictional what-if test story, no history claim. Director plan is source of truth: tools/director.py builds story.json + audio from this file and fails if plan rules break.",
+  "rules": {
+    "hookMaxSec": 3.0,
+    "wordsPerScene": [
+      22,
+      26
+    ],
+    "maxShotSec": 2.6,
+    "captionLanguage": "Roman Hinglish, exact spoken line",
+    "ttsLanguage": "Devanagari converted from Roman Hinglish by word map, unknown word = build fail"
+  },
+  "scenes": [
+    {
+      "id": "director-river",
+      "template": "river-boat",
+      "beat": "hook+setup",
+      "hookText": "50 SAAL PURANI CHITTHI!",
+      "captionKeywords": [
+        "chitthi",
+        "naav",
+        "pata",
+        "rukey"
+      ],
+      "sideCharacter": {
+        "name": "Meena (passenger)",
+        "animation": "point",
+        "followLead": [
+          0.3,
+          -0.17,
+          0.95
+        ],
+        "scale": 1.05,
+        "config": {
+          "skin": "#c08a5e",
+          "hairStyle": "bun",
+          "hairColor": "#1c1512",
+          "outfit": "kurta",
+          "outfitColor": "#c22a6b",
+          "outfitAccent": "#ffd84d",
+          "bottom": "pant",
+          "bottomColor": "#3a2a4a",
+          "headwear": "none",
+          "shoeColor": "#4a3423",
+          "height": 1.02,
+          "build": 1.05
+        }
+      },
+      "lines": [
+        {
+          "text": "Ruko! Chitthi pachaas saal purani hai!",
+          "emotion": "shock, tez hook",
+          "speed": 1.1,
+          "pauseAfterSec": 0.22,
+          "plannedSec": 2.4
+        },
+        {
+          "text": "Subah paanch baje, Varanasi se naav chali.",
+          "emotion": "shaant subah, dheere",
+          "speed": 1.02,
+          "pauseAfterSec": 0.18,
+          "plannedSec": 2.6
+        },
+        {
+          "text": "Naavik bola, pata kab ka gaya!",
+          "emotion": "shak, sawaal",
+          "speed": 1.06,
+          "pauseAfterSec": 0.24,
+          "plannedSec": 2.2
+        },
+        {
+          "text": "Phir bhi hum rukey nahi.",
+          "emotion": "zid, pakka iraada",
+          "speed": 1.03,
+          "pauseAfterSec": 0.0,
+          "plannedSec": 1.8
+        }
+      ],
+      "shots": [
+        {
+          "line": 0,
+          "type": "close",
+          "label": "hook close: naavik+Meena front, chitthi wali baat",
+          "action": "naav aage, naavik row, Meena point",
+          "micro": "paani+diya harkat, camera push",
+          "background": "ghat dawn",
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 0,
+          "type": "wide",
+          "label": "hook close: naavik+Meena front, chitthi wali baat -> wide reveal",
+          "action": "naav aage, naavik row, Meena point",
+          "micro": "paani+diya harkat, camera push",
+          "background": "ghat dawn",
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 1,
+          "type": "track",
+          "label": "wide reveal Varanasi ghat",
+          "action": "naav kinare se door",
+          "micro": "dhundh/dust, camera arc",
+          "background": "ghat+mandir skyline",
+          "expression": "neutral",
+          "leadAnimation": "row",
+          "sideAnimation": "idle"
+        },
+        {
+          "line": 1,
+          "type": "close",
+          "label": "side tracking naav",
+          "action": "chappu chalta rahe",
+          "micro": "lehar, camera track",
+          "background": "ghat steps badalte",
+          "expression": "neutral",
+          "leadAnimation": "row",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 2,
+          "type": "detail",
+          "label": "detail: naavik reaction",
+          "action": "naavik ruk kar dekhe (row slow feel)",
+          "micro": "camera detail push",
+          "background": "paani front",
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "scared"
+        },
+        {
+          "line": 2,
+          "type": "track",
+          "label": "detail: naavik reaction -> reaction track",
+          "action": "naavik ruk kar dekhe (row slow feel)",
+          "micro": "camera detail push",
+          "background": "paani front",
+          "expression": "scared",
+          "leadAnimation": "row",
+          "sideAnimation": "scared"
+        },
+        {
+          "line": 3,
+          "type": "power",
+          "label": "low front power, iraada",
+          "action": "naav phir tez aage",
+          "micro": "paani spray feel, push-in",
+          "background": "suraj kinara",
+          "expression": "smile",
+          "leadAnimation": "row",
+          "sideAnimation": "wave"
+        },
+        {
+          "line": 3,
+          "type": "payoff",
+          "label": "payoff front 3/4, agla safar hook",
+          "action": "dono aage dekhen",
+          "micro": "camera settle arc",
+          "background": "ghat peeche",
+          "expression": "smile",
+          "leadAnimation": "row",
+          "sideAnimation": "point"
+        }
+      ]
+    },
+    {
+      "id": "director-city",
+      "template": "city-road",
+      "beat": "tension+surprise",
+      "hookText": "DELHI MEIN PATA MILA?",
+      "captionKeywords": [
+        "ruki",
+        "bheed",
+        "board",
+        "naam"
+      ],
+      "sideCharacter": {
+        "name": "Meena (passenger)",
+        "animation": "point",
+        "followLead": [
+          0.42,
+          0.05,
+          -0.08
+        ],
+        "scale": 1.0,
+        "config": {
+          "skin": "#c08a5e",
+          "hairStyle": "bun",
+          "hairColor": "#1c1512",
+          "outfit": "kurta",
+          "outfitColor": "#c22a6b",
+          "outfitAccent": "#ffd84d",
+          "bottom": "pant",
+          "bottomColor": "#3a2a4a",
+          "headwear": "none",
+          "shoeColor": "#4a3423",
+          "height": 1.02,
+          "build": 1.05
+        }
+      },
+      "lines": [
+        {
+          "text": "Delhi shaam saat baje, gaadi ruki!",
+          "emotion": "tension, rukawat",
+          "speed": 1.12,
+          "pauseAfterSec": 0.18,
+          "plannedSec": 2.5
+        },
+        {
+          "text": "Horn, bheed, waqt haath se gaya.",
+          "emotion": "bhaag-daud, tez",
+          "speed": 1.15,
+          "pauseAfterSec": 0.14,
+          "plannedSec": 2.4
+        },
+        {
+          "text": "Tabhi purani gali ka board dikha!",
+          "emotion": "achanak surprise, pause ke baad",
+          "speed": 1.08,
+          "pauseAfterSec": 0.2,
+          "plannedSec": 2.3
+        },
+        {
+          "text": "Wahi naam... jo chitthi par tha!",
+          "emotion": "hairaani, dheere payoff",
+          "speed": 1.02,
+          "pauseAfterSec": 0.0,
+          "plannedSec": 2.2
+        }
+      ],
+      "shots": [
+        {
+          "line": 0,
+          "type": "close",
+          "label": "hook close gaadi front, ruki feel",
+          "action": "driver steer, Meena point",
+          "micro": "headlight, camera push",
+          "background": "city dusk buildings",
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 0,
+          "type": "wide",
+          "label": "hook close gaadi front, ruki feel -> wide reveal",
+          "action": "driver steer, Meena point",
+          "micro": "headlight, camera push",
+          "background": "city dusk buildings",
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 1,
+          "type": "track",
+          "label": "wide city bheed wala mahaul",
+          "action": "gaadi aage badhe",
+          "micro": "camera arc, lit windows",
+          "background": "skyline badalta",
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "scared"
+        },
+        {
+          "line": 1,
+          "type": "close",
+          "label": "side tracking gaadi",
+          "action": "pahiye+steer harkat",
+          "micro": "road marking guzre",
+          "background": "building kataar",
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 2,
+          "type": "detail",
+          "label": "rear shot signal/gali taraf ishara",
+          "action": "Meena board taraf point",
+          "micro": "signal lamp glow",
+          "background": "signal gantry",
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 2,
+          "type": "track",
+          "label": "rear shot signal/gali taraf ishara -> reaction track",
+          "action": "Meena board taraf point",
+          "micro": "signal lamp glow",
+          "background": "signal gantry",
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 3,
+          "type": "power",
+          "label": "low front power, naam wala pal",
+          "action": "gaadi aage nikle",
+          "micro": "push-in, headlight",
+          "background": "dusk sky",
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "wave"
+        },
+        {
+          "line": 3,
+          "type": "payoff",
+          "label": "payoff front 3/4",
+          "action": "dono smile, safar jaari",
+          "micro": "camera settle",
+          "background": "city peeche",
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        }
+      ]
+    },
+    {
+      "id": "director-mountain",
+      "template": "mountain-jeep",
+      "beat": "danger+payoff",
+      "hookText": "AAKHRI MOD, GHAR DIKHA?",
+      "captionKeywords": [
+        "barf",
+        "phisli",
+        "ghar",
+        "pahunchi"
+      ],
+      "sideCharacter": {
+        "name": "Meena (passenger)",
+        "animation": "scared",
+        "followLead": [
+          0.45,
+          0.1,
+          -0.18
+        ],
+        "scale": 1.1,
+        "config": {
+          "skin": "#c08a5e",
+          "hairStyle": "bun",
+          "hairColor": "#1c1512",
+          "outfit": "jacket",
+          "outfitColor": "#c22a6b",
+          "outfitAccent": "#ffd84d",
+          "innerColor": "#f0e2c8",
+          "bottom": "pant",
+          "bottomColor": "#3a2a4a",
+          "headwear": "cap",
+          "headwearColor": "#8a2a1e",
+          "shoeColor": "#4a3423",
+          "height": 1.02,
+          "build": 1.05
+        }
+      },
+      "lines": [
+        {
+          "text": "Pahad, barf, aur aakhri mod aaya.",
+          "emotion": "mehnat wala safar, dheere",
+          "speed": 1.11,
+          "pauseAfterSec": 0.13,
+          "plannedSec": 2.6
+        },
+        {
+          "text": "Jeep phisli, dil zor se dhadka!",
+          "emotion": "darr, tez",
+          "speed": 1.15,
+          "pauseAfterSec": 0.09,
+          "plannedSec": 2.2
+        },
+        {
+          "text": "Steering sambhala, chhota ghar dikha!",
+          "emotion": "raahat, pause ke baad khushi",
+          "speed": 1.08,
+          "pauseAfterSec": 0.15,
+          "plannedSec": 2.6
+        },
+        {
+          "text": "Pachaas saal baad chitthi pahunchi!",
+          "emotion": "garam payoff, sabse dheere",
+          "speed": 1.06,
+          "pauseAfterSec": 0.0,
+          "plannedSec": 2.4
+        }
+      ],
+      "shots": [
+        {
+          "line": 0,
+          "type": "close",
+          "label": "hook close jeep barf me",
+          "action": "driver steer, Meena dekhe",
+          "micro": "snow particles, push",
+          "background": "pine+barf",
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 0,
+          "type": "wide",
+          "label": "hook close jeep barf me -> wide reveal",
+          "action": "driver steer, Meena dekhe",
+          "micro": "snow particles, push",
+          "background": "pine+barf",
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 1,
+          "type": "track",
+          "label": "wide pahad reveal",
+          "action": "jeep mod par aage",
+          "micro": "camera arc, barf",
+          "background": "pahad skyline",
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "scared"
+        },
+        {
+          "line": 1,
+          "type": "close",
+          "label": "side tracking phislan wala pal",
+          "action": "jeep aage, steer harkat",
+          "micro": "snow spray, track",
+          "background": "pine guzre",
+          "expression": "scared",
+          "leadAnimation": "steer",
+          "sideAnimation": "scared"
+        },
+        {
+          "line": 2,
+          "type": "detail",
+          "label": "detail pahiya/steer sambhalna",
+          "action": "jeep sambhle",
+          "micro": "detail push",
+          "background": "barf kinara",
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 2,
+          "type": "track",
+          "label": "detail pahiya/steer sambhalna -> reaction track",
+          "action": "jeep sambhle",
+          "micro": "detail push",
+          "background": "barf kinara",
+          "expression": "neutral",
+          "leadAnimation": "steer",
+          "sideAnimation": "point"
+        },
+        {
+          "line": 3,
+          "type": "power",
+          "label": "low front power ghar taraf",
+          "action": "jeep aage nikle",
+          "micro": "push-in",
+          "background": "golden pahad",
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "wave"
+        },
+        {
+          "line": 3,
+          "type": "payoff",
+          "label": "payoff front 3/4, chitthi pahunchi",
+          "action": "dono smile/wave",
+          "micro": "camera settle, snow",
+          "background": "pahad peeche",
+          "expression": "smile",
+          "leadAnimation": "steer",
+          "sideAnimation": "wave"
+        }
+      ]
+    }
+  ]
+}

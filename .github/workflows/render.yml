@@ -15,7 +15,7 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci --no-audit --no-fund
       - name: Validate stories + asset licence gate
-        run: node tools/validate-story.mjs stories/mountain-jeep/story.json stories/river-boat/story.json stories/city-road/story.json stories/night-bazaar/story.json
+        run: node tools/validate-story.mjs stories/mountain-jeep/story.json stories/river-boat/story.json stories/city-road/story.json stories/night-bazaar/story.json stories/director-30s/story.json
       - run: npm run typecheck
   render:
     needs: check
@@ -24,7 +24,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        story: [mountain-jeep, river-boat, city-road, night-bazaar]
+        # v59: ek hi render (director-30s 30s test), chaar purane render
+        # band taaki token/time bache. Wapas chaahiye to matrix badha do.
+        story: [director-30s]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
